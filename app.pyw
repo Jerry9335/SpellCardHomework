@@ -4886,6 +4886,20 @@ class App:
         y = max(0, min(ys) - 40)
         w = min(1800, max(xe) - x + 80)
         h = min(1600, max(ye) - y + 80)
+        # 先按元素截图：iframe 里的 getBoundingClientRect 和 CDP 页面坐标
+        # 不一定同一套，先拿元素本身的 PNG 最稳；图片题不会截偏。
+        try:
+            _pic = str(drv.capture_pic(0) or "")
+            if _pic:
+                return _pic
+        except Exception:
+            pass
+        try:
+            _g = str(drv.capture_graph() or "")
+            if _g:
+                return _g
+        except Exception:
+            pass
         try:
             png = drv.capture_clip(x, y, w, h)
             if png:
@@ -4894,10 +4908,7 @@ class App:
                         if isinstance(png, (bytes, bytearray)) else str(png))
         except Exception:
             pass
-        try:
-            return str(drv.capture_pic(0) or "")
-        except Exception:
-            return ""
+        return ""
 
     def _web_vision_spec(self, drv, st: dict, text: str, ctx: dict) -> dict:
         """图片题兜底：文字模型空答案/异常时，把题区截图交给视觉模型。"""
@@ -5382,6 +5393,18 @@ class App:
         packet = question_reader.build_packet(_st_packet, focus_text)
         self._web_model_fails = getattr(self, "_web_model_fails", 0)
         spec = {}
+        vision_tried = False
+        # 带图题先给视觉模型看，不要先跑 3 路文字采样——
+        # Q4 这种只有一张图加一个空，文字模型会一直“没交出可用答案”。
+        if use_img:
+            vision_tried = True
+            spec = self._web_vision_spec(drv, st, text, ctx) or {}
+            if self._web_spec_has_answer(spec):
+                self._web_status("灵梦：带图题先交给视觉模型看，已拿到答案。", "ok")
+                self.q.put(("append", "ans", "（视觉模型读图作答）\n", "dim"))
+                self._web_model_fails = 0
+            else:
+                self._web_status("魔理沙：视觉模型没答出来，改走文字多路求解…", "warn")
         try:
             def _ask_engine(msgs, temperature=0.7, tag="sample"):
                 if tag == "fallback":
@@ -5401,14 +5424,16 @@ class App:
                 _ask_engine, samples=3, escalate=2, review=True, reasoner=True,
                 on_status=lambda t: self._web_status(t, "info"),
                 cancel=self.web_stop)
-            result = engine.solve(packet)
-            spec = result.spec
-            self.q.put(("append", "ans",
-                        f"（置信度 {result.confidence}，一致度 {result.agreement:.0%}，"
-                        f"验算 {result.verified}）\n", "dim"))
-            self._web_status(f"灵梦：答案置信度 {result.confidence}，"
-                             f"一致度 {result.agreement:.0%}。", "info")
-            self._web_model_fails = 0
+            # 视觉模型已经答出来时，不再跑 3 路文字采样。
+            if not self._web_spec_has_answer(spec):
+                result = engine.solve(packet)
+                spec = result.spec
+                self.q.put(("append", "ans",
+                            f"（置信度 {result.confidence}，一致度 {result.agreement:.0%}，"
+                            f"验算 {result.verified}）\n", "dim"))
+                self._web_status(f"灵梦：答案置信度 {result.confidence}，"
+                                 f"一致度 {result.agreement:.0%}。", "info")
+                self._web_model_fails = 0
         except answer_engine.SolveCancelled:
             return False
         except Exception as e:
@@ -5416,7 +5441,7 @@ class App:
                 return False
             self._web_model_fails += 1
             self._web_status(f"魔理沙：多路求解失败——{e}（第 {self._web_model_fails} 次）", "err")
-            if use_img and not self._web_spec_has_answer(spec):
+            if use_img and not vision_tried and not self._web_spec_has_answer(spec):
                 spec = self._web_vision_spec(drv, st, text, ctx) or spec
             if not self._web_spec_has_answer(spec):
                 if self._web_model_fails >= 3:
@@ -5426,7 +5451,7 @@ class App:
 
         # 文字模型没有抛异常、但返回空答案时也要试视觉兜底。
         # Q4（带图题）以前就是走到这里直接跳过，图片根本没交给视觉模型。
-        if use_img and not self._web_spec_has_answer(spec):
+        if use_img and not vision_tried and not self._web_spec_has_answer(spec):
             spec = self._web_vision_spec(drv, st, text, ctx) or spec
         if not self._web_spec_has_answer(spec):
             self._web_status("魔理沙：这题模型没给出可用答案，先记待人工。", "warn")
