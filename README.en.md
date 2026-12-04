@@ -154,6 +154,7 @@ docs/                  screenshots and docs
 - **Trial anti-reset**: After the trial expires, uninstalling and reinstalling will no longer grant a new trial.
 - **Persistence fix**: `onboarding_reinstall`, `onboarding_tour_skipped` and `whats_new_seen_version` are now in the settings whitelist.
 - **Update UI**: direct download, release page, later and snooze entries are restored; startup check plus hourly runtime check are back.
+- **Q4/Q5 fix**: image questions now fall back to a question-region screenshot for the vision model when the text answer is empty; choice-then-fill questions refresh the part, re-pick options lost to a redraw, and explicitly commit field input/change/blur events.
 
 ### v1.1.7 (2026-11-28, stable)
 
