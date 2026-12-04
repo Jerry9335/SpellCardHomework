@@ -4075,6 +4075,10 @@ class App:
                             "(document.getElementById(%s).getAttribute('aria-label') || '')"
                             ".indexOf('enter your response') < 0) === true"
                             % (json.dumps(fid), json.dumps(fid)), 3.0)
+            try:
+                drv.commit_field(fid)
+            except Exception:
+                pass
         return ""
 
     @staticmethod
@@ -4084,7 +4088,8 @@ class App:
         **不按名字里的 Decoy 过滤**：Pearson 把「选中的那个选项里的空」也起名
         `Decoy1`，按名字过滤会把本该填的空跳过，Check answer 一直是灰的。
         """
-        any_checked = any(r.get("checked") for r in (st.get("radios") or []))
+        any_checked = (any(r.get("checked") for r in (st.get("radios") or []))
+                       or any(c.get("checked") for c in (st.get("checks") or [])))
         out = []
         for f in st.get("fields") or []:
             if f.get("filled"):
@@ -4097,7 +4102,8 @@ class App:
     @staticmethod
     def _report_fields(st: dict) -> list:
         """复核时要看的空：只算「选中的那个选项里」的和题干里的。"""
-        any_checked = any(r.get("checked") for r in (st.get("radios") or []))
+        any_checked = (any(r.get("checked") for r in (st.get("radios") or []))
+                       or any(c.get("checked") for c in (st.get("checks") or [])))
         return [f for f in st.get("fields") or []
                 if not (any_checked and f.get("in_opt") == "unchecked")]
 
@@ -4286,7 +4292,9 @@ class App:
         # 判断依据是 in_opt（往上数六层、正好只有一个 radio 的容器），
         # **不是** id 里有没有 Decoy —— Pearson 把「选中的那个选项」里的空
         # 也起名叫 Decoy1，按名字过滤会把该填的空跳过。
-        if any(r.get("checked") for r in (st.get("radios") or [])):
+        _any_selected = (any(r.get("checked") for r in (st.get("radios") or []))
+                         or any(c.get("checked") for c in self._web_active_checks(st)))
+        if _any_selected:
             usable = [b for b in usable if b.get("in_opt") != "unchecked"]
         ph = [b for b in usable
               if "enter your response" in str(b.get("label") or "").lower()]
@@ -4846,6 +4854,76 @@ class App:
         self._web_round_failed = True
         return False
 
+    @staticmethod
+    def _web_spec_has_answer(spec: dict) -> bool:
+        return bool(
+            spec and (spec.get("choices") or spec.get("choice")
+                      or spec.get("matrix") or spec.get("value")
+                      or spec.get("values") or spec.get("drops"))
+        )
+
+    def _web_question_shot(self, drv, st: dict) -> str:
+        """截当前题目区（优先 qrect，退回到所有可见图片的并集）。"""
+        imgs = st.get("imgs") or []
+        if not imgs:
+            return ""
+        rect = st.get("rect") or {}
+        # qrect 有时只包住题面，不包题目配图；取它和所有图片的并集，
+        # 否则截图里只有文字、视觉模型当然答不出 Q4 这种带图题。
+        boxes = []
+        if rect and rect.get("w") and rect.get("h"):
+            boxes.append((int(rect.get("x") or 0), int(rect.get("y") or 0),
+                          int(rect.get("w") or 0), int(rect.get("h") or 0)))
+        boxes += [(int(i["x"]), int(i["y"]), int(i["w"]), int(i["h"]))
+                  for i in imgs]
+        if not boxes:
+            return ""
+        xs = [b[0] for b in boxes]
+        ys = [b[1] for b in boxes]
+        xe = [b[0] + b[2] for b in boxes]
+        ye = [b[1] + b[3] for b in boxes]
+        x = max(0, min(xs) - 40)
+        y = max(0, min(ys) - 40)
+        w = min(1800, max(xe) - x + 80)
+        h = min(1600, max(ye) - y + 80)
+        try:
+            png = drv.capture_clip(x, y, w, h)
+            if png:
+                # capture_clip 返回 PNG 字节；capture_pic 返回 base64。
+                return (base64.b64encode(png).decode("ascii")
+                        if isinstance(png, (bytes, bytearray)) else str(png))
+        except Exception:
+            pass
+        try:
+            return str(drv.capture_pic(0) or "")
+        except Exception:
+            return ""
+
+    def _web_vision_spec(self, drv, st: dict, text: str, ctx: dict) -> dict:
+        """图片题兜底：文字模型空答案/异常时，把题区截图交给视觉模型。"""
+        if not ctx.get("vision"):
+            return {}
+        png_b64 = self._web_question_shot(drv, st)
+        if not png_b64:
+            self._web_status("魔理沙：题目截图没取到，视觉兜底放弃。", "warn")
+            return {}
+        try:
+            data_url = "data:image/png;base64," + png_b64
+            self._web_status("灵梦：文字模型没给出可用答案，改看题目截图…", "info")
+            raw = self._ask_cancellable(
+                ctx.get("vision_base") or ctx["base"],
+                ctx.get("vision_key") or ctx["key"],
+                ctx["vision"],
+                prompts.web_messages_image(text, data_url),
+                {"effort": None, "extra": ctx.get("extra") or {}},
+            )
+            return prompts.parse_web_answer(raw)
+        except answer_engine.SolveCancelled:
+            return {}
+        except Exception as exc:
+            self._web_status(f"魔理沙：视觉兜底失败——{exc}", "warn")
+            return {}
+
     def _web_step(self, drv: "web.WebPlayer") -> bool:
         """处理一道题。返回 False 表示该停了（做完/被卡住）。"""
         st = drv.state()
@@ -5338,36 +5416,21 @@ class App:
                 return False
             self._web_model_fails += 1
             self._web_status(f"魔理沙：多路求解失败——{e}（第 {self._web_model_fails} 次）", "err")
-            if use_img:
-                # 文字模型实在答不出时，才把截图交给视觉模型兜底
-                try:
-                    xs = [i["x"] for i in imgs]
-                    ys = [i["y"] for i in imgs]
-                    xe = [i["x"] + i["w"] for i in imgs]
-                    ye = [i["y"] + i["h"] for i in imgs]
-                    x = max(0, min(xs) - 40)
-                    y = max(0, min(ys) - 160)
-                    w = min(1600, max(xe) - x + 60)
-                    h = min(1400, max(ye) - y + 60)
-                    png = drv.capture_clip(x, y, w, h)
-                    data_url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-                    self._web_status("灵梦：文字模型答不出，改看题目截图…", "info")
-                    raw = self._ask_cancellable(
-                        ctx.get("vision_base") or ctx["base"],
-                        ctx.get("vision_key") or ctx["key"],
-                        ctx["vision"],
-                        prompts.web_messages_image(text, data_url),
-                        {"effort": None, "extra": ctx["extra"]},
-                    )
-                    spec = prompts.parse_web_answer(raw)
-                except Exception as e2:
-                    self._web_status(f"魔理沙：视觉兜底也失败——{e2}", "warn")
-            if not (spec.get("choices") or spec.get("value") or spec.get("matrix")
-                    or spec.get("drops") or spec.get("values")):
+            if use_img and not self._web_spec_has_answer(spec):
+                spec = self._web_vision_spec(drv, st, text, ctx) or spec
+            if not self._web_spec_has_answer(spec):
                 if self._web_model_fails >= 3:
                     self._web_model_fails = 0
                     self._web_status("魔理沙：连续失败三次，先把这题留给人工。", "warn")
                 return self._web_skip(drv, key)
+
+        # 文字模型没有抛异常、但返回空答案时也要试视觉兜底。
+        # Q4（带图题）以前就是走到这里直接跳过，图片根本没交给视觉模型。
+        if use_img and not self._web_spec_has_answer(spec):
+            spec = self._web_vision_spec(drv, st, text, ctx) or spec
+        if not self._web_spec_has_answer(spec):
+            self._web_status("魔理沙：这题模型没给出可用答案，先记待人工。", "warn")
+            return self._web_skip(drv, key)
 
         # 如果模型思考期间又加载出新控件，当前答案可能不完整；用最新状态重算一次
         try:
@@ -5495,6 +5558,31 @@ class App:
                 # 不刷新会被下面的 P0 快照闸门误判成“页面又变了”。
                 if _st_after:
                     st = _st_after
+                    # 选完选项后可能立即切到下一小问；part_n 必须跟着刷新，
+                    # 否则 _web_targets 会按上一小问的序号去挑填空框。
+                    try:
+                        _p = st.get("part") or [0, 0]
+                        part_n = int(_p[0]) if len(_p) == 2 and _p[1] else 0
+                        part_m = int(_p[1]) if len(_p) == 2 and _p[1] else 0
+                    except Exception:
+                        pass
+                    # 有些“选择后填空”的输入框是异步挂载的，等它出现再读。
+                    for _wait in range(8):
+                        _af = [f for f in (st.get("fields") or [])
+                               if not f.get("disabled") and not f.get("readonly")]
+                        _ai = [i for i in (st.get("inputs") or [])
+                               if not i.get("disabled") and not i.get("readonly")]
+                        if _af or _ai or st.get("selects") or st.get("dropdowns"):
+                            break
+                        time.sleep(0.25)
+                        try:
+                            _st_after = drv.state() or st
+                            st = _st_after
+                            _p = st.get("part") or [0, 0]
+                            part_n = int(_p[0]) if len(_p) == 2 and _p[1] else 0
+                            part_m = int(_p[1]) if len(_p) == 2 and _p[1] else 0
+                        except Exception:
+                            break
                     _af = [f for f in (st.get("fields") or [])
                            if not f.get("disabled") and not f.get("readonly")]
                     _ai = [i for i in (st.get("inputs") or [])
@@ -5502,6 +5590,27 @@ class App:
                     has_inputs = bool(_af or _ai or st.get("selects") or st.get("dropdowns"))
                     has_choices = bool(st.get("radios")) or bool(self._web_active_checks(st))
                     drops = st.get("dropdowns") or []
+                    # 有的 Pearson 控件选完后会重绘，checked 状态被冲掉；
+                    # 若选项没有保持选中，填空会填到错误选项的框里。
+                    try:
+                        _checked_now = [r for r in (st.get("radios") or [])
+                                        if r.get("checked")]
+                        _checked_now += [c for c in (st.get("checks") or [])
+                                         if c.get("checked") and not c.get("disabled")]
+                        if letters and not _checked_now:
+                            self._web_status(
+                                "魔理沙：选项被页面重绘冲掉了，重新选一次再填…", "warn")
+                            if len(letters) > 1:
+                                drv.pick_multi(letters)
+                            else:
+                                drv.pick_choice(letters[0])
+                            time.sleep(0.6)
+                            st = drv.state() or st
+                            _p = st.get("part") or [0, 0]
+                            part_n = int(_p[0]) if len(_p) == 2 and _p[1] else 0
+                            part_m = int(_p[1]) if len(_p) == 2 and _p[1] else 0
+                    except Exception:
+                        pass
             except Exception:
                 pass
 
@@ -5635,6 +5744,10 @@ class App:
                 if err:
                     self._web_status("魔理沙：填矩阵失败——" + err, "warn")
                     return self._web_skip(drv, key)
+                try:
+                    drv.commit_field(fid)
+                except Exception:
+                    pass
                 self.q.put(("append", "ans", "已填入矩阵\n", "dim"))
 
             elif len(vals) > 1:

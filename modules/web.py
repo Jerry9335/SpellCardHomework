@@ -2813,6 +2813,29 @@ class WebPlayer:
             return
         self._type_seq(s, 0, len(s))
 
+    def commit_field(self, field_id: str) -> str:
+        """把已填内容提交给 Pearson 的编辑器状态。
+
+        选择后出现的填空框有时只显示字符、不触发 change/blur，Check 仍是灰的；
+        用户手动点下一题就会把未提交的内容判错。这里显式派发 input/change/blur。
+        """
+        js = """(() => {
+          const e = document.getElementById(%s);
+          if (!e) return 'no';
+          const i = e.querySelector('input.focusNode') || e;
+          try {
+            i.dispatchEvent(new Event('input', {bubbles: true}));
+            i.dispatchEvent(new Event('change', {bubbles: true}));
+            i.dispatchEvent(new Event('blur', {bubbles: true}));
+            i.blur();
+          } catch (_) {}
+          return 'ok';
+        })()""" % json.dumps(str(field_id or ""))
+        try:
+            return str(self.js(js) or "no")
+        except Exception:
+            return "no"
+
 
     # ================================================================
     # 下面这一整段学自《作业侠客》的 WebPlayer：
