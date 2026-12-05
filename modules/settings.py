@@ -7,12 +7,13 @@ import ctypes.wintypes as wt
 import json
 import math
 import os
+import re
 import shutil
 import time
 
 APP_DIRNAME = "SpellCardHomework"
 APP_TITLE = "符卡作业簿"
-APP_VERSION = "1.1.7-hotfix"
+APP_VERSION = "1.2.0"
 
 
 def config_dir() -> str:
@@ -45,6 +46,15 @@ DEFAULTS: dict = {
     "effort": "自动（默认）",
     "ocr_mode": "自动",
     "translate": True,
+    # 主界面是否显示① 魔理沙的摘录（只影响显示，OCR 仍照常）
+    "show_source": True,
+    # 开机自启 / 最小化到悬浮窗（默认都开）
+    "startup_enabled": True,
+    "minimize_to_float": True,
+    "float_pos": None,
+    "float_hint_seen": False,
+    # 一次性的渠道默认迁移：旧默认 github → auto
+    "update_channel_auto_migrated": False,
     "temperature": 0.2,
     "extra_json": "",
     "capture_method": "screen",
@@ -76,6 +86,7 @@ DEFAULTS: dict = {
     "update_max_threads": 8,
     # 通知
     "toast_enabled": True,
+    "toast_sound": True,
     "toast_update": True,
     "toast_trial": True,
     "toast_balance": True,
@@ -96,6 +107,8 @@ DEFAULTS: dict = {
     "onboarding_resume_step": 1,
     # 更新说明已读版本；不持久化会导致每次启动都重弹。
     "whats_new_seen_version": "",
+    # 境界看板：磁贴顺序、尺寸（4 列网格，跨度 1..4 × 1..2）
+    "dashboard_layout": {"order": [], "spans": {}},
 }
 
 
@@ -172,9 +185,12 @@ _INT_KEYS = {
     "onboarding_resume_step": (1, 9),
 }
 _BOOL_KEYS = frozenset({
-    "translate", "auto_enabled", "minimize_on_capture", "save_key",
+    "translate", "show_source", "startup_enabled", "minimize_to_float",
+    "float_hint_seen", "update_channel_auto_migrated", "auto_enabled",
+    "minimize_on_capture", "save_key",
     "web_autostart", "web_continue_on_wrong", "clipboard_on",
-    "auto_browser_only", "update_enabled", "toast_enabled", "toast_update",
+    "auto_browser_only", "update_enabled", "toast_enabled", "toast_sound",
+    "toast_update",
     "toast_trial", "toast_balance", "toast_auto", "theme_unlocked",
     "onboarding_api_skipped", "onboarding_tour_skipped", "onboarding_reinstall",
 })
@@ -259,8 +275,54 @@ def _as_region(value):
     return [x, y, w, h]
 
 
+def _as_float_pos(value):
+    """悬浮窗位置：只收两枚有限整数；越界/损坏当作没有位置。"""
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        return None
+    try:
+        x, y = int(float(value[0])), int(float(value[1]))
+    except (TypeError, ValueError):
+        return None
+    if abs(x) > 1_000_000 or abs(y) > 1_000_000:
+        return None
+    return [x, y]
+
+
 def _as_dict(value, default: dict) -> dict:
     return dict(value) if isinstance(value, dict) else dict(default)
+
+
+_DASH_ID = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
+
+
+def _as_dashboard_layout(value, default: dict) -> dict:
+    """境界看板的排列：只收合法 id、限 4 列 × 2 行，乱七八糟的丢掉。"""
+    empty = {"order": [], "spans": {}}
+    if not isinstance(value, dict):
+        return empty
+    order: list[str] = []
+    raw_order = value.get("order")
+    if isinstance(raw_order, list):
+        for item in raw_order:
+            if isinstance(item, str) and _DASH_ID.match(item) and item not in order:
+                order.append(item)
+            if len(order) >= 16:
+                break
+    spans: dict[str, list[int]] = {}
+    raw_spans = value.get("spans")
+    if isinstance(raw_spans, dict):
+        for key, val in list(raw_spans.items())[:32]:
+            if not (isinstance(key, str) and _DASH_ID.match(key)):
+                continue
+            if not isinstance(val, (list, tuple)) or len(val) != 2:
+                continue
+            try:
+                cw, ch = int(val[0]), int(val[1])
+            except (TypeError, ValueError):
+                continue
+            if 1 <= cw <= 4 and 1 <= ch <= 2:
+                spans[key] = [cw, ch]
+    return {"order": order, "spans": spans}
 
 
 def _sanitize_value(key: str, raw):
@@ -268,8 +330,12 @@ def _sanitize_value(key: str, raw):
     default = DEFAULTS[key]
     if key == "region":
         return _as_region(raw)
+    if key == "float_pos":
+        return _as_float_pos(raw)
     if key == "toast_seen":
         return _as_dict(raw, default)
+    if key == "dashboard_layout":
+        return _as_dashboard_layout(raw, default)
     if key in _FLOAT_KEYS:
         return _as_float(raw, float(default))
     if key in _INT_KEYS:

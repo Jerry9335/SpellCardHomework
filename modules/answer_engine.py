@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -120,14 +121,20 @@ def _control_hint(packet: dict) -> str:
 class AnswerEngine:
     def __init__(self, ask, *, samples: int = 3, escalate: int = 2,
                  review: bool = True, reasoner: bool = True,
+                 sample_temperature: float = 0.25,
                  on_status=None, cancel: threading.Event | None = None):
         """
         ask(messages, temperature, tag) -> str
             调用一次模型；tag 可能是 "sample" / "review" / "reasoner"。
+
+        sample_temperature：独立采样的温度。数学题不是写作文，0.7 会
+        让同一个模型在不同采样里给出不同的错答案（2026-12-04 Q7 实测：
+        高温三票选了 B，低温一次就是正确的 H）。
         """
         self.ask = ask
         self.samples = max(1, int(samples))
         self.escalate = max(0, int(escalate))
+        self.sample_temperature = float(sample_temperature)
         self.review = bool(review)
         self.reasoner = bool(reasoner)
         self.on_status = on_status
@@ -195,15 +202,23 @@ class AnswerEngine:
         )
         self._status(f"灵梦：独立求解 {n} 路，正在采样…")
         attempt = 0
-        while len(specs) < n and attempt < 3:  # 初采 + 最多 2 轮补采
+        # 整批采样有总时限：以前 `with ThreadPoolExecutor` 会等**所有**路
+        # 结束，一路被截断后走非流式重问（最长 180 秒）就把整轮拖住，
+        # 页面上看起来就是「选了答案却不再评判」（2026-12-04 Q7 实测）。
+        # 到点就用手上已有的答案，慢的那路不再等。
+        deadline = time.time() + 75.0
+        while len(specs) < n and attempt < 3 and time.time() < deadline:
             need = n - len(specs)
             if attempt:
                 self._status(
                     f"魔理沙：还有 {need} 路式神没交出可用答案，再催一轮…（{attempt}/2）")
-            with ThreadPoolExecutor(max_workers=max(1, need)) as pool:
-                futs = {pool.submit(self._ask_raw, msgs, 0.7, "sample"): i
-                        for i in range(need)}
-                for fut in as_completed(futs):
+            pool = ThreadPoolExecutor(max_workers=max(1, need))
+            futs = {pool.submit(self._ask_raw, msgs,
+                                self.sample_temperature, "sample"): i
+                    for i in range(need)}
+            try:
+                remaining = max(1.0, deadline - time.time())
+                for fut in as_completed(futs, timeout=remaining):
                     try:
                         raw = fut.result()
                     except SolveCancelled:
@@ -222,6 +237,13 @@ class AnswerEngine:
                             # 几十秒以为程序卡死了。
                             self._status(
                                 f"灵梦：已收回 {len(specs)}/{n} 路可用答案，继续等…")
+                    if len(specs) >= n:
+                        break
+            except TimeoutError:
+                errors.append("采样等待超时，先不等慢的那一路")
+                self._status("魔理沙：有一路式神太慢，先用手上的答案…")
+            finally:
+                pool.shutdown(wait=False, cancel_futures=True)
             attempt += 1
         return specs, errors
 

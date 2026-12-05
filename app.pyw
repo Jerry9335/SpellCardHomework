@@ -31,10 +31,12 @@ if HERE not in sys.path:
 
 from PIL import Image, ImageTk  # noqa: E402
 
-from modules import (answer_engine, answer_format, banner_time, capture, clipboard,
-                     first_run, greetings, hotkey, latex, llm, ocr_local, onboarding,
-                     prompts, question_reader, region, settings, setup_wizard, skip_ledger,
-                     theme, user_name, verify_math, web)  # noqa: E402
+from modules import (answer_engine, answer_format, auto_diag, banner_time, capture,
+                     clipboard, dashboard_art, dashboard_tiles, dashboard_view,
+                     first_run, float_window, greetings, hotkey, latex, llm,
+                     ocr_local, onboarding, prompts, question_reader, region,
+                     settings, setup_wizard, skip_ledger, startup, theme, tray,
+                     user_name, verify_math, web)  # noqa: E402
 
 APP_TITLE = settings.APP_TITLE
 ASSETS = os.path.join(HERE, "assets")
@@ -64,8 +66,23 @@ C = {
 }
 CLASSIC_C = dict(C)
 
+# 三块面板的“固定身份”与可见时的编号；隐藏后按可见顺序重新编号。
+PANEL_TITLES = {
+    "src": "魔理沙的摘录",
+    "trans": "慧音的翻译",
+    "ans": "灵梦的答案",
+}
+PANEL_NUMBERS = ("①", "②", "③")
+
 VK_F8 = 0x77
 VK_F9 = 0x78
+
+# 自动答题的模型输出预算。deepseek-flash 这类带思考的模型会把 reasoning
+# tokens 一起算进 max_tokens：2200 连一道综合题的思考都不够（实测 Q10 Part 4
+# 用了 7359 个 reasoning tokens），三路采样全部被判「流被截断」，单路兜底
+# 也用同一个预算，于是整轮停在原题。这里给足预算，并在真被截断时再退化到
+# 一次非流式完整请求。
+WEB_MAX_TOKENS = 16384
 
 TIPS = {
     "ready": "灵梦：把题目截图丢过来吧，早点退治完早点休息。",
@@ -232,6 +249,12 @@ class App:
         self._auto_changed = False
         self._auto_last_trigger = 0.0
         self._settings_win: tk.Toplevel | None = None
+        # 境界看板：主窗口里的符卡墙（原生 Canvas，不依赖 Web/Edge）
+        self._dash_open = False
+        self._dash_frame = None
+        self._dash_view = None
+        self._dash_layout_job = None
+        self._dash_refresh_job = None
         self._setup_win = None
         self._onboarding_win = None
         self._whats_new_win = None
@@ -265,6 +288,34 @@ class App:
         self._theme_content_display = None
         self._theme_panel_frames = []
         self._theme_panel_windows = []
+        # 三块面板始终创建；隐藏只改布局，Text 内容与识别/翻译链路都不受影响。
+        self._panel_order = ["src", "trans", "ans"]
+        self._panel_frames: dict[str, tk.Frame] = {}
+        self._panel_title_labels: dict[str, tk.Label] = {}
+        self._visible_keys = ["src", "trans", "ans"]
+        self._panel_weights = {"src": 30, "trans": 22, "ans": 32}
+        self._paned = None
+        # 悬浮窗 / 开机自启
+        self._float = None
+        self._float_visible = False
+        self._float_pos = self.cfg.get("float_pos")
+        self._float_hint_seen = bool(self.cfg.get("float_hint_seen", False))
+        self._suppress_unmap = False
+        self._suppress_map = False
+        self._force_exit = False
+        self._ui_ready = False
+        self._boot_autostart = "--autostart" in sys.argv
+        self._startup_registered = None
+        self._capturing = False
+        self._force_show_main = False
+        self._restore_poll_job = None
+        self._tray = None
+        self._job_stage = "idle"
+        self._last_error = ""
+        self._last_error_t = 0.0
+        self._float_tick_job = None
+        self._float_metric_t = 0.0
+        self._float_metrics = (0, 0.0, 0)
         self._full_bg_canvas = None
         self._full_bg_item = None
         self._full_bg_photo = None
@@ -301,12 +352,30 @@ class App:
         self._web_round_failed = False
         self._web_stale: dict[str, int] = {}
         self._web_last_fills: list[tuple] = []
+        # 本轮自动答题的诊断标识；只记阶段/错误码，不记题目和答案。
+        self._diag_run = ""
+        self._diag_qno = 0
+        self._diag_part: list[int] = []
+        self._diag_kind = ""
 
         self._resolve_fonts()
         self._load_avatars()
         self._build_style()
         self._build_ui()
         self._apply_config()
+        self._apply_panel_visibility()
+        self.root.bind("<Unmap>", self._on_main_unmap, add="+")
+        self.root.bind("<Map>", self._on_main_map, add="+")
+        self._ui_ready = True
+        try:
+            self._restore_poll_job = self.root.after(1200, self._poll_restore_request)
+        except Exception:
+            self._restore_poll_job = None
+        if getattr(self, "_channel_auto_migrated", False):
+            try:
+                self._save_config()
+            except Exception:
+                pass
         self.root.after(1500, self._banner_phase_tick)
         self.root.after(60000, self._banner_watchdog)
         self.root.after(1500, self._greeting_tick)
@@ -462,6 +531,7 @@ class App:
         if self.theme == theme.THEME_NEW:
             self._build_full_bg()
         self._build_header()
+        self._add_dashboard_button()
         self._build_toolbar()
         self._build_panels()
         self._build_status()
@@ -1092,6 +1162,8 @@ class App:
 
     def _refresh_theme_layout(self) -> None:
         """展开/收起第二行后重新计算新主题面板位置，避免盖住目标栏。"""
+        if getattr(self, "_dash_open", False):
+            self._schedule_dash_layout()
         if self.theme != theme.THEME_NEW:
             return
         try:
@@ -1127,6 +1199,10 @@ class App:
             self.root.title(title)
         except Exception:
             pass
+        try:
+            self._update_float_state()
+        except Exception:
+            pass
 
     def _build_panels(self) -> None:
         if self.theme == theme.THEME_NEW:
@@ -1134,7 +1210,9 @@ class App:
             return
         pw = ttk.Panedwindow(self.root, orient="horizontal")
         pw.pack(fill="both", expand=True, padx=14, pady=(4, 6))
+        self._paned = pw
         self.panels: dict[str, tk.Text] = {}
+        self._panel_title_labels = {}
 
         f1 = self._make_panel(pw, "① 魔理沙的摘录", "src", editable=True,
                               buttons=[("抹去", lambda: self._clear_panel("src"))])
@@ -1142,22 +1220,24 @@ class App:
                               buttons=[("誊抄", lambda: self._copy_panel("trans"))])
         f3 = self._make_panel(pw, "③ 灵梦的答案", "ans", editable=False,
                               buttons=[("誊抄", lambda: self._copy_panel("ans"))])
-        pw.add(f1, weight=30)
-        pw.add(f2, weight=22)
-        pw.add(f3, weight=32)
+        self._panel_frames = {"src": f1, "trans": f2, "ans": f3}
+        self._apply_panel_visibility()
 
     def _build_theme_panels(self) -> None:
         # 三块面板直接放在全窗口背景上，不再用 content Canvas，
         # 这样从标题到底部始终是同一张背景图。
         self.panels = {}
+        self._panel_title_labels = {}
         f1 = self._make_panel(self.root, "① 魔理沙的摘录", "src", editable=True,
                               buttons=[("抹去", lambda: self._clear_panel("src"))])
         f2 = self._make_panel(self.root, "② 慧音的翻译", "trans", editable=False,
                               buttons=[("誊抄", lambda: self._copy_panel("trans"))])
         f3 = self._make_panel(self.root, "③ 灵梦的答案", "ans", editable=False,
                               buttons=[("誊抄", lambda: self._copy_panel("ans"))])
+        self._panel_frames = {"src": f1, "trans": f2, "ans": f3}
         self._theme_panel_frames = [f1, f2, f3]
         self.root.bind("<Configure>", self._schedule_theme_panels, add="+")
+        self._apply_panel_visibility()
         self.root.after(120, self._layout_theme_panels)
 
     def _schedule_theme_panels(self, ev=None) -> None:
@@ -1190,18 +1270,109 @@ class App:
             return
         margin = 18
         gap = 16
-        avail = max(320, rw - 2 * margin - 2 * gap)
-        w1 = max(220, int(avail * 30 / 84))
-        w2 = max(180, int(avail * 22 / 84))
-        w3 = max(220, avail - w1 - w2)
-        specs = [
-            (margin, top, w1, h),
-            (margin + w1 + gap, top, w2, h),
-            (margin + w1 + w2 + 2 * gap, top, w3, h),
-        ]
-        for frame, (x, y, w, hh) in zip(self._theme_panel_frames, specs):
-            frame.place(x=x, y=y, width=w, height=hh)
+        keys = [k for k in getattr(self, "_visible_keys", ["src", "trans", "ans"])
+                if k in self._panel_frames]
+        if not keys:
+            return
+        weights = getattr(self, "_panel_weights", {})
+        total = sum(max(1, int(weights.get(k, 1))) for k in keys) or 1
+        avail = max(320, rw - 2 * margin - (len(keys) - 1) * gap)
+        x = margin
+        used = 0
+        for i, key in enumerate(keys):
+            frame = self._panel_frames[key]
+            if i == len(keys) - 1:
+                w = max(220, avail - used)
+            else:
+                w = max(180, int(avail * max(1, int(weights.get(key, 1))) / total))
+            frame.place(x=x, y=top, width=w, height=h)
             frame.lift()
+            x += w + gap
+            used += w
+        for key, frame in self._panel_frames.items():
+            if key not in keys:
+                try:
+                    frame.place_forget()
+                except Exception:
+                    pass
+        # 看板打开时，主题面板的 lift 不能把它压到下面
+        if getattr(self, "_dash_open", False) and getattr(self, "_dash_frame", None) is not None:
+            try:
+                self._dash_frame.lift()
+            except Exception:
+                pass
+
+    def _panel_flags(self):
+        try:
+            show_src = bool(self.show_source_var.get())
+        except Exception:
+            show_src = bool(self.cfg.get("show_source", True))
+        try:
+            show_trans = bool(self.trans_var.get())
+        except Exception:
+            show_trans = bool(self.cfg.get("translate", True))
+        return show_src, show_trans
+
+    def _visible_panel_keys(self) -> list[str]:
+        show_src, show_trans = self._panel_flags()
+        keys: list[str] = []
+        if show_src:
+            keys.append("src")
+        if show_trans:
+            keys.append("trans")
+        keys.append("ans")
+        return keys
+
+    @staticmethod
+    def _panel_weights_for(keys: list[str]) -> dict[str, int]:
+        if len(keys) >= 3:
+            return {"src": 28, "trans": 26, "ans": 30}
+        if keys == ["trans", "ans"]:
+            return {"trans": 30, "ans": 70}
+        if keys == ["src", "ans"]:
+            return {"src": 38, "ans": 62}
+        return {"ans": 100}
+
+    def _apply_panel_visibility(self) -> None:
+        """只改布局，不销毁面板；隐藏面板里的 OCR/翻译文本保留。"""
+        keys = self._visible_panel_keys()
+        weights = self._panel_weights_for(keys)
+        self._visible_keys = keys
+        self._panel_weights = weights
+        for idx, key in enumerate(keys):
+            label = self._panel_title_labels.get(key)
+            if label is not None:
+                try:
+                    label.configure(text=f"{PANEL_NUMBERS[idx]} {PANEL_TITLES[key]}")
+                except Exception:
+                    pass
+        if self.theme == theme.THEME_NEW:
+            self._layout_theme_panels()
+            return
+        self._apply_classic_panel_visibility(keys, weights)
+
+    def _apply_classic_panel_visibility(self, keys: list[str],
+                                        weights: dict[str, int]) -> None:
+        pw = getattr(self, "_paned", None)
+        if pw is None:
+            return
+        for key in self._panel_order:
+            frame = self._panel_frames.get(key)
+            if frame is None:
+                continue
+            try:
+                if str(frame) in pw.panes():
+                    pw.forget(frame)
+            except Exception:
+                pass
+        for key in keys:
+            frame = self._panel_frames.get(key)
+            if frame is None:
+                continue
+            try:
+                pw.add(frame, weight=max(1, int(weights.get(key, 1))))
+            except Exception:
+                pass
 
     def _apply_phase(self, phase: str, fade: bool = True) -> None:
         if self.theme == theme.THEME_NEW:
@@ -1230,9 +1401,10 @@ class App:
                 row=0, column=0, padx=(10, 4), pady=4, sticky="w")
         # grid：标题占中间可伸缩列，右侧按钮固定成独立列。
         # 这样“慧音的翻译”的“译”不会被“誊抄”压住。
-        tk.Label(hdr, text=title, bg=C["panel"], fg=C["gold"], anchor="w",
-                 justify="left", font=(self.F_TITLE, 15)).grid(
-            row=0, column=1, sticky="ew", padx=(6, 6), pady=(8, 6))
+        title_lbl = tk.Label(hdr, text=title, bg=C["panel"], fg=C["gold"], anchor="w",
+                             width=1, justify="left", font=(self.F_TITLE, 14))
+        title_lbl.grid(row=0, column=1, sticky="ew", padx=(6, 6), pady=(8, 6))
+        self._panel_title_labels[key] = title_lbl
         tipmap = {"抹去": "清空这个面板的内容", "誊抄": "复制面板内容到剪贴板"}
         btns = tk.Frame(hdr, bg=C["panel"])
         btns.grid(row=0, column=2, sticky="e", padx=(0, 6), pady=(8, 6))
@@ -1384,6 +1556,376 @@ class App:
         from modules import usage_window
 
         usage_window.UsageWindow(self, C)
+
+    # ------------------------------------------------------------ 境界看板
+    def _add_dashboard_button(self) -> None:
+        """顶部导航加「境界看板」；两个主题的 header_btns 都在，统一加。"""
+        try:
+            parent = getattr(self, "header_btns", None)
+            if parent is None:
+                return
+            bg = C["panel2"] if self.theme == theme.THEME_NEW else "#1b1730"
+            btn = tk.Button(
+                parent, text="⛩  境界看板", command=self._toggle_dashboard,
+                bg=bg, fg=C["gold"], activebackground=C["accent_dark"],
+                activeforeground="#ffffff", relief="flat", bd=0,
+                padx=10, pady=5, cursor="hand2", font=(self.F_UI, 10, "bold"),
+            )
+            children = parent.winfo_children()
+            if children:
+                btn.pack(side="left", padx=(4, 0), before=children[0])
+            else:
+                btn.pack(side="left", padx=(4, 0))
+            self.btn_dashboard = btn
+            Tooltip(btn, "境界看板：今日抽符、香火钱、结界、退治战绩与残党，做成一张符卡墙")
+        except Exception:
+            pass
+
+    def _toggle_dashboard(self) -> None:
+        if getattr(self, "_dash_open", False):
+            self._close_dashboard()
+        else:
+            self._open_dashboard()
+
+    def _ensure_dashboard(self) -> bool:
+        """懒加载看板覆盖层；只创建一次，之后复用。"""
+        if getattr(self, "_dash_frame", None) is not None:
+            return True
+        try:
+            frame = tk.Frame(self.root, bg=C["bg"], highlightbackground=C["border"],
+                             highlightthickness=1)
+            head = tk.Frame(frame, bg=C["panel"])
+            head.pack(fill="x", padx=10, pady=(8, 4))
+            tk.Label(head, text="⛩  境界看板 · 博麗神社", bg=C["panel"], fg=C["gold"],
+                     font=(self.F_TITLE, 15), anchor="w").pack(side="left", padx=(4, 10))
+            tk.Label(head, text="灵梦：今日的香火钱和残党，都在这里。",
+                     bg=C["panel"], fg=C["muted"], font=(self.F_UI, 10)).pack(side="left")
+            tk.Label(head, text="单击翻面 · 双击详情 · 右键尺寸 · 拖动换位",
+                     bg=C["panel"], fg=C["muted"], font=(self.F_UI, 9)).pack(
+                side="left", padx=(10, 0))
+            back = tk.Button(head, text="← 返回退治台", command=self._close_dashboard,
+                             bg=C["panel2"], fg=C["text"], activebackground=C["accent_dark"],
+                             activeforeground="#ffffff", relief="flat", bd=0, padx=10, pady=4,
+                             cursor="hand2", font=(self.F_UI, 10))
+            back.pack(side="right", padx=(6, 0))
+            refresh = tk.Button(head, text="↻ 刷新", command=self._refresh_dashboard_now,
+                                bg=C["panel2"], fg=C["gold"], activebackground=C["accent_dark"],
+                                activeforeground="#ffffff", relief="flat", bd=0, padx=10, pady=4,
+                                cursor="hand2", font=(self.F_UI, 10))
+            refresh.pack(side="right")
+            self._dash_auto_var = tk.BooleanVar(value=True)
+            auto = tk.Checkbutton(
+                head, text="自动翻面", variable=self._dash_auto_var,
+                command=self._toggle_dash_auto, indicatoron=False,
+                bg=C["panel2"], fg=C["text"], selectcolor=C["accent_dark"],
+                activebackground=C["accent_dark"], activeforeground="#ffffff",
+                relief="flat", bd=0, padx=10, pady=4, cursor="hand2",
+                font=(self.F_UI, 10))
+            auto.pack(side="right", padx=(6, 0))
+            view = dashboard_view.DashboardView(
+                frame, assets_dir=ASSETS, colors=C,
+                font_ui=self.F_UI, font_title=self.F_TITLE,
+                on_detail=self._open_dash_detail,
+                layout=self.cfg.get("dashboard_layout"),
+                on_layout_change=self._save_dashboard_layout,
+                on_status=lambda text, kind="info": self._status(text, kind))
+            view.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+            self._dash_frame = frame
+            self._dash_view = view
+            self.root.bind("<Configure>", self._schedule_dash_layout, add="+")
+            return True
+        except Exception as exc:
+            self._status(f"魔理沙：境界看板没张开——{exc}", "err")
+            return False
+
+    def _open_dashboard(self) -> None:
+        if not self._ensure_dashboard():
+            return
+        try:
+            if getattr(self, "_actions_open", False):
+                self._collapse_actions()
+        except Exception:
+            pass
+        self._dash_open = True
+        self._layout_dashboard()
+        self._refresh_dashboard_now()
+        try:
+            self._dash_view.set_auto(self._dash_auto_var.get())
+        except Exception:
+            pass
+        self.root.after(180, self._layout_dashboard)
+        self._status("灵梦：境界看板已张开。单击翻面，双击看详情。", "info")
+
+    def _close_dashboard(self) -> None:
+        self._dash_open = False
+        try:
+            self._dash_view.set_auto(False)
+        except Exception:
+            pass
+        for attr in ("_dash_layout_job", "_dash_refresh_job"):
+            job = getattr(self, attr, None)
+            if job is not None:
+                try:
+                    self.root.after_cancel(job)
+                except Exception:
+                    pass
+                setattr(self, attr, None)
+        try:
+            if self._dash_frame is not None:
+                self._dash_frame.place_forget()
+        except Exception:
+            pass
+        self._status("灵梦：回到退治台。", "info")
+
+    def _toggle_dash_auto(self) -> None:
+        try:
+            self._dash_view.set_auto(self._dash_auto_var.get())
+        except Exception:
+            pass
+
+    def _save_dashboard_layout(self, order, spans) -> None:
+        """拖动/改尺寸后立即写盘；写失败也只在状态栏说一声，不打断。"""
+        try:
+            clean = {}
+            for sid, span in (spans or {}).items():
+                try:
+                    cw, ch = int(span[0]), int(span[1])
+                except (TypeError, ValueError, IndexError):
+                    continue
+                if 1 <= cw <= 4 and 1 <= ch <= 2:
+                    clean[str(sid)] = [cw, ch]
+            self.cfg["dashboard_layout"] = {
+                "order": [str(x) for x in (order or [])][:16],
+                "spans": clean,
+            }
+            if settings.save(self.cfg):
+                self._status("灵梦：磁贴的排列记进契约了。", "info")
+            else:
+                self._status("魔理沙：排列没能写进契约……", "warn")
+        except Exception:
+            pass
+
+    def _open_dash_detail(self, spec: dict) -> None:
+        """双击磁贴：开一个只读详情窗。"""
+        try:
+            old = getattr(self, "_dash_detail_win", None)
+            if old is not None and old.winfo_exists():
+                old.destroy()
+        except Exception:
+            self._dash_detail_win = None
+        sid = str(spec.get("id") or "")
+        win = tk.Toplevel(self.root)
+        win.title(f"符卡详情 · {spec.get('title', '')}")
+        win.configure(bg=C["bg"])
+        win.geometry("820x620")
+        try:
+            win.transient(self.root)
+            win.geometry(f"+{self.root.winfo_rootx() + 80}+{self.root.winfo_rooty() + 60}")
+        except Exception:
+            pass
+
+        head = tk.Frame(win, bg=C["panel"])
+        head.pack(fill="x")
+        tk.Label(head, text=f"⛩  {spec.get('title', '')}", bg=C["panel"], fg=C["gold"],
+                 font=(self.F_TITLE, 15)).pack(side="left", padx=12, pady=8)
+        tk.Label(head, text="只读 · 不碰自动答题", bg=C["panel"], fg=C["muted"],
+                 font=(self.F_UI, 9)).pack(side="left")
+        close_btn = tk.Button(head, text="关闭", command=win.destroy, bg=C["panel2"], fg=C["text"],
+                              activebackground=C["accent_dark"], activeforeground="#ffffff",
+                              relief="flat", bd=0, padx=12, pady=4, cursor="hand2",
+                              font=(self.F_UI, 10))
+        close_btn.pack(side="right", padx=10)
+
+        body = tk.Frame(win, bg=C["bg"])
+        body.pack(fill="both", expand=True, padx=12, pady=10)
+        lines: list[str] = []
+        license_access = "tampered"
+        if sid == "chart":
+            series = list(spec.get("series") or [])
+            try:
+                img = dashboard_art.render_chart(series, 760, 250)
+                photo = ImageTk.PhotoImage(img)
+                win._chart_photo = photo
+                tk.Label(body, image=photo, bg=C["bg"], bd=0).pack(anchor="w")
+            except Exception:
+                pass
+            lines = ["日期        香火钱        灵力"]
+            for point in series:
+                lines.append(
+                    f"{point.get('label', ''):<8}  ¥{float(point.get('value') or 0):>7.2f}"
+                    f"    {int(point.get('tokens') or 0):>8} 灵")
+            if len(lines) == 1:
+                lines.append("暂无记录。")
+        elif sid == "pending":
+            try:
+                items = [x for x in skip_ledger.load() if isinstance(x, dict)]
+            except Exception:
+                items = []
+            lines = [f"共 {len(items)} 题待人工。", ""]
+            for item in items:
+                qno = item.get("qno", "?")
+                part, total = item.get("part"), item.get("total")
+                ptxt = f" {part}/{total}" if part and total else ""
+                reason = str(item.get("reason") or "自动流程未能完成")
+                when = str(item.get("time") or "")
+                lines.append(f"Q{qno}{ptxt} · {reason} · {when}")
+            if not items:
+                lines.append("暂无残党，境界安稳。")
+        elif sid == "license":
+            try:
+                from modules import license as _lic
+                access, msg, days = _lic.check_access(update=False)
+                tail = str(_lic.machine_code())[-4:]
+            except Exception:
+                access, msg, days, tail = "tampered", "", 0, "????"
+            license_access = access
+            state = {"licensed": "已激活", "trial": f"试用（剩 {max(0, int(days))} 天）",
+                     "tampered": "校验异常"}.get(access, "未激活")
+            lines = [
+                f"状态：{state}",
+                f"机器码尾号：…{tail}",
+                f"版本：{settings.APP_VERSION}",
+                "一机一码：换机需要重新登记。",
+            ]
+            if msg:
+                lines.insert(1, f"说明：{msg}")
+        else:
+            lines = [
+                f"读数：{spec.get('value', '')} {spec.get('unit', '')}".rstrip(),
+                f"说明：{spec.get('sub', '')}",
+                "",
+                *(str(x) for x in (spec.get("back_lines") or [])),
+            ]
+
+        if sid == "license":
+            logo = tk.Frame(body, bg=C["panel"], width=282,
+                            highlightbackground=C["border"], highlightthickness=1)
+            logo.pack(side="right", fill="y", padx=(12, 0))
+            logo.pack_propagate(False)
+            photo = self._license_badge_photo(license_access)
+            if photo is not None:
+                win._license_photo = photo
+                tk.Label(logo, image=photo, bg=C["panel"], bd=0).pack(pady=(14, 2))
+            else:
+                tk.Label(logo, text="灵符", bg=C["panel"], fg=C["gold"],
+                         font=(self.F_TITLE, 40)).pack(pady=(50, 10))
+            if license_access == "licensed":
+                cap, sub, color = "灵符 · 已激活", "境界认证 · 博麗神社", C["gold"]
+            elif license_access == "trial":
+                cap, sub, color = "灵符 · 试用中", "尚未正式登记", C["warn"]
+            else:
+                cap, sub, color = "灵符 · 未登记", "请回神社登记", C["err"]
+            tk.Label(logo, text=cap, bg=C["panel"], fg=color,
+                     font=(self.F_TITLE, 14)).pack(pady=(2, 0))
+            tk.Label(logo, text=sub, bg=C["panel"], fg=C["muted"],
+                     font=(self.F_UI, 9)).pack(pady=(2, 0))
+            tk.Label(logo, text="博麗神社", bg=C["panel"], fg=C["border"],
+                     font=(self.F_TITLE, 10)).pack(side="bottom", pady=12)
+
+        text = tk.Text(body, bg=C["panel"], fg=C["text"], relief="flat", bd=0,
+                       font=(self.F_UI, 11), wrap="word", padx=12, pady=10,
+                       insertbackground=C["text"], takefocus=0)
+        text.pack(side="left", fill="both", expand=True)
+        # 只读窗不抢输入法焦点：点文字也不聚焦，滚轮照常滚动。
+        text.bind("<Button-1>", lambda _ev: "break")
+
+        def _wheel(ev):
+            try:
+                text.yview_scroll(int(-ev.delta / 120), "units")
+            except Exception:
+                pass
+            return "break"
+
+        text.bind("<MouseWheel>", _wheel)
+        text.bind("<Button-4>", lambda _ev: text.yview_scroll(-1, "units"))
+        text.bind("<Button-5>", lambda _ev: text.yview_scroll(1, "units"))
+        text.insert("1.0", "\n".join(lines))
+        text.configure(state="disabled")
+        try:
+            close_btn.focus_set()
+        except Exception:
+            pass
+        self._dash_detail_win = win
+
+    def _license_badge_photo(self, access: str, size: int = 230):
+        """灵符详情右侧的授权徽章：licensed 用绿鸟居，其余用带锁的紫鸟居。"""
+        try:
+            from PIL import ImageColor, ImageDraw, ImageOps
+            name = "license_ok.png" if access == "licensed" else "license_no.png"
+            path = os.path.join(ASSETS, "license", name)
+            src = Image.open(path).convert("RGBA")
+            src = ImageOps.contain(src, (size, size), Image.LANCZOS)
+            pad = 15
+            side = size + pad * 2
+            bg = ImageColor.getrgb(C["panel"])
+            canvas = Image.new("RGBA", (side, side), bg + (255,))
+            draw = ImageDraw.Draw(canvas)
+            draw.ellipse((3, 3, side - 4, side - 4),
+                         outline=(232, 196, 106, 90), width=2)
+            canvas.alpha_composite(src, ((side - src.width) // 2,
+                                         (side - src.height) // 2))
+            return ImageTk.PhotoImage(canvas)
+        except Exception:
+            return None
+
+    def _schedule_dash_layout(self, ev=None) -> None:
+        if not getattr(self, "_dash_open", False):
+            return
+        if ev is not None and getattr(ev, "widget", None) is not self.root:
+            return
+        job = getattr(self, "_dash_layout_job", None)
+        if job is not None:
+            try:
+                self.root.after_cancel(job)
+            except Exception:
+                pass
+        self._dash_layout_job = self.root.after(100, self._layout_dashboard)
+
+    def _layout_dashboard(self) -> None:
+        self._dash_layout_job = None
+        if not getattr(self, "_dash_open", False) or self._dash_frame is None:
+            return
+        try:
+            self.root.update_idletasks()
+        except Exception:
+            pass
+        row2 = getattr(self, "_row2", None)
+        status = getattr(self, "_status_bar", None)
+        if row2 is None or status is None:
+            return
+        top = row2.winfo_y() + row2.winfo_height() + 8
+        bottom = status.winfo_y() - 6
+        rw = self.root.winfo_width()
+        h = bottom - top
+        if h < 120 or rw < 320:
+            return
+        try:
+            self._dash_frame.place(x=12, y=top, width=rw - 24, height=h)
+            self._dash_frame.lift()
+        except Exception:
+            pass
+
+    def _refresh_dashboard_now(self) -> None:
+        if not getattr(self, "_dash_open", False) or self._dash_view is None:
+            return
+        try:
+            specs = dashboard_tiles.collect(self)
+        except Exception:
+            specs = []
+        try:
+            self._dash_view.set_data(specs)
+        except Exception:
+            pass
+        job = getattr(self, "_dash_refresh_job", None)
+        if job is not None:
+            try:
+                self.root.after_cancel(job)
+            except Exception:
+                pass
+        try:
+            self._dash_refresh_job = self.root.after(10_000, self._refresh_dashboard_now)
+        except Exception:
+            self._dash_refresh_job = None
 
     # ------------------------------------------------------------ 首次安装/引路
     def _reload_credentials_into_ui(self) -> None:
@@ -1960,6 +2502,21 @@ class App:
     # ------------------------------------------------------------------ 配置
     def _apply_config(self) -> None:
         c = self.cfg
+        # 一次性把旧默认 github 迁到 auto；只在第一次升级时做，之后尊重用户选择。
+        if not bool(c.get("update_channel_auto_migrated")):
+            if str(c.get("update_channel") or "").strip().lower() == "github":
+                c["update_channel"] = "auto"
+                self._channel_auto_migrated = True
+            c["update_channel_auto_migrated"] = True
+        self.startup_enabled_var = tk.BooleanVar(value=bool(c.get("startup_enabled", True)))
+        self.minimize_to_float_var = tk.BooleanVar(value=bool(c.get("minimize_to_float", True)))
+        pos = c.get("float_pos")
+        if isinstance(pos, (list, tuple)) and len(pos) == 2:
+            try:
+                self._float_pos = [int(pos[0]), int(pos[1])]
+            except Exception:
+                self._float_pos = None
+        self._float_hint_seen = bool(c.get("float_hint_seen", self._float_hint_seen))
         self.base_var = tk.StringVar(value=c.get("base_url", "https://api.deepseek.com/v1"))
         self.key_var = tk.StringVar(value=c.get("api_key", ""))
         self.model_var = tk.StringVar(value=c.get("model", ""))
@@ -1972,6 +2529,7 @@ class App:
         ocr = c.get("ocr_mode")
         self.ocr_var = tk.StringVar(value=ocr if ocr in ("自动", "视觉模型", "本地 OCR") else "自动")
         self.trans_var = tk.BooleanVar(value=bool(c.get("translate", True)))
+        self.show_source_var = tk.BooleanVar(value=bool(c.get("show_source", True)))
         self.temp_var = tk.DoubleVar(value=_cfg_float(c.get("temperature"), 0.2))
         self.extra_var = tk.StringVar(value=c.get("extra_json", ""))
         _m = c.get("capture_method") or ""
@@ -2016,6 +2574,7 @@ class App:
         self._toast_seen = dict(c.get("toast_seen") or {})
         # 通知
         self.toast_enabled_var = tk.BooleanVar(value=bool(c.get("toast_enabled", True)))
+        self.toast_sound_var = tk.BooleanVar(value=bool(c.get("toast_sound", True)))
         self.toast_update_var = tk.BooleanVar(value=bool(c.get("toast_update", True)))
         self.toast_trial_var = tk.BooleanVar(value=bool(c.get("toast_trial", True)))
         self.toast_balance_var = tk.BooleanVar(value=bool(c.get("toast_balance", True)))
@@ -2052,6 +2611,11 @@ class App:
             effort=self.effort_var.get(),
             ocr_mode=self.ocr_var.get(),
             translate=bool(self.trans_var.get()),
+            show_source=bool(self.show_source_var.get()),
+            startup_enabled=bool(self.startup_enabled_var.get()),
+            minimize_to_float=bool(self.minimize_to_float_var.get()),
+            float_pos=list(self._float_pos) if self._float_pos else None,
+            float_hint_seen=bool(self._float_hint_seen),
             temperature=_var_float(self.temp_var, 0.2),
             extra_json=self.extra_var.get().strip(),
             capture_method=self.method_var.get(),
@@ -2076,6 +2640,7 @@ class App:
             update_snooze_until=int(getattr(self, "_update_snooze_until", 0) or 0),
             update_last_version=str(getattr(self, "_update_last_version", "")),
             toast_enabled=bool(self.toast_enabled_var.get()),
+            toast_sound=bool(self.toast_sound_var.get()),
             toast_update=bool(self.toast_update_var.get()),
             toast_trial=bool(self.toast_trial_var.get()),
             toast_balance=bool(self.toast_balance_var.get()),
@@ -2209,13 +2774,16 @@ class App:
 
     def _notify(self, kind: str, title: str, body: str,
                 key: str = "", critical: bool = False,
-                avatar: str = "reimu", force: bool = False) -> None:
+                avatar: str = "reimu", force: bool = False,
+                sound: str = "") -> None:
         """线程安全：丢进队列，由主线程决定弹不弹。"""
-        self.q.put(("notify", kind, title, body, key, critical, avatar, force))
+        self.q.put(("notify", kind, title, body, key, critical, avatar, force, sound))
 
     def _do_notify(self, kind: str, title: str, body: str,
                    key: str = "", critical: bool = False,
-                   avatar: str = "reimu", force: bool = False) -> None:
+                   avatar: str = "reimu", force: bool = False,
+                   sound: str = "") -> None:
+        from modules import sound as _sound
         from modules import toast as _toast
 
         if not getattr(self, "toast_enabled_var", None) or not self.toast_enabled_var.get():
@@ -2240,14 +2808,18 @@ class App:
             self._toast_seen = seen
             self.cfg["toast_seen"] = seen
             self._save_config()
-        threading.Thread(target=_toast.show, args=(title, body), kwargs={"avatar": avatar}, daemon=True).start()
+        cue = str(sound or "").strip() or _sound.DEFAULT_CUES.get(kind, "sparrow_note")
+        if not getattr(self, "toast_sound_var", None) or not self.toast_sound_var.get():
+            cue = ""
+        threading.Thread(target=_toast.show, args=(title, body),
+                         kwargs={"avatar": avatar, "sound": cue}, daemon=True).start()
 
     def _test_toast(self) -> None:
         from modules import toast as _toast
         threading.Thread(
             target=_toast.show,
             args=("博麗神社 · 式神", "灵梦：试音试音——能听见就说明式神没偷懒。"),
-            kwargs={"avatar": "reimu"},
+            kwargs={"avatar": "reimu", "sound": "hakurei_bell"},
             daemon=True,
         ).start()
 
@@ -2354,13 +2926,13 @@ class App:
                 else:
                     toast_body = f"文文：{tag} 的号外还压在文文那儿，去下载页看看吧。"
                 self._notify("update", "博麗神社 · 号外", toast_body,
-                             avatar="aya", force=bool(manual))
+                             avatar="aya", force=bool(manual), sound="aya_extra")
             else:
                 self._status(f"文文：没有新号外，v{settings.APP_VERSION} 还是最新的。", "info")
                 self._notify(
                     "update", "博麗神社 · 号外",
                     f"文文：今天的号外翻遍了，v{settings.APP_VERSION} 还是最新的一期。",
-                    avatar="aya", force=bool(manual),
+                    avatar="aya", force=bool(manual), sound="sparrow_note",
                 )
         else:
             self._update_last_source = "没打听到"
@@ -2369,7 +2941,7 @@ class App:
             self._notify(
                 "update", "博麗神社 · 号外",
                 f"文文：路被结界挡住了……（{msg[:60]}）",
-                avatar="aya", force=bool(manual),
+                avatar="aya", force=bool(manual), sound="sparrow_note",
             )
         self._refresh_update_labels()
         self._save_config()
@@ -2559,7 +3131,7 @@ class App:
             if rem:
                 key, body = rem
                 self._notify("trial", "博麗神社 · 结界", body, key=key,
-                             critical=True, avatar="yukari")
+                             critical=True, avatar="yukari", sound="hakurei_bell")
                 self._status(body, "warn")
         except Exception:
             pass
@@ -2653,25 +3225,46 @@ class App:
             return self.root.winfo_id()
 
     def _grab_now(self, allow_yield: bool = True):
-        if self.region:
-            return capture.grab_region(self.region)
-        win = self._resolve_target()
-        method = "window" if self.method_var.get().startswith("后台") else "screen"
-        if win is None:
-            return capture.grab(None, method)
-
-        need_yield = (allow_yield and method == "screen" and self.minimize_var.get()
-                      and capture.overlap(self._own_rect(), win.rect))
-        if need_yield:
-            self.root.iconify()
-            self.root.update()
-            time.sleep(0.35)
+        float_was = bool(self._float_visible and self._float is not None)
+        self._capturing = True
+        if float_was:
             try:
-                return capture.grab(win, method)
-            finally:
-                self.root.deiconify()
-                self.root.lift()
-        return capture.grab(win, method)
+                self._float.hide()
+            except Exception:
+                pass
+            self._float_visible = False
+        try:
+            if self.region:
+                return capture.grab_region(self.region)
+            win = self._resolve_target()
+            method = "window" if self.method_var.get().startswith("后台") else "screen"
+            if win is None:
+                return capture.grab(None, method)
+
+            need_yield = (allow_yield and not float_was and method == "screen"
+                          and self.minimize_var.get()
+                          and capture.overlap(self._own_rect(), win.rect))
+            if need_yield:
+                self._suppress_unmap = True
+                self.root.iconify()
+                self.root.update()
+                time.sleep(0.35)
+                try:
+                    return capture.grab(win, method)
+                finally:
+                    self.root.deiconify()
+                    self.root.lift()
+                    self._suppress_unmap = False
+            return capture.grab(win, method)
+        finally:
+            self._capturing = False
+            if float_was and self._float is not None:
+                try:
+                    self._float.show(self._float_pos)
+                    self._float_visible = True
+                    self._update_float_state()
+                except Exception:
+                    pass
 
     # ------------------------------------------------------------------ 热键
     def _start_hotkeys(self) -> None:
@@ -2772,7 +3365,10 @@ class App:
 
     def _job(self, kind: str, ctx: dict, image, text: str, source: str, dedupe: bool) -> None:
         try:
+            self._last_error = ""
+            self._last_error_t = 0.0
             if kind == "recognize":
+                self._job_stage = "recognize"
                 text = self._do_recognize(ctx, image, source)
                 if not text.strip():
                     raise RuntimeError("魔理沙：这张符卡上什么都没写……换个区域或窗口再试试")
@@ -2783,15 +3379,22 @@ class App:
             self.last_answer = ""
             translation = ""
             if ctx["translate"] and ocr_local.looks_english(text):
+                self._job_stage = "translate"
                 translation = self._do_translate(ctx, text)
+            self._job_stage = "answer"
             self._do_answer(ctx, text, translation)
         except llm.LLMError as e:
+            self._last_error = str(e)
+            self._last_error_t = time.time()
             self.q.put(("status", str(e), "err"))
             self.q.put(("append", "ans", f"\n[出错了] {e}\n", "err"))
         except Exception as e:
+            self._last_error = str(e)
+            self._last_error_t = time.time()
             self.q.put(("status", f"魔理沙：呜哇，出岔子了……{e}", "err"))
             self.q.put(("append", "ans", f"\n[出错] {e}\n", "err"))
         finally:
+            self._job_stage = "idle"
             self.q.put(("busy", False))
 
     def _stream_cb(self, panel: str, tag: str):
@@ -3078,7 +3681,7 @@ class App:
             self._status("紫：全自动已开启——等题目出现就会自动读题、作答、交卷、翻页。", "ok")
             self._notify("auto", "博麗神社 · 退治",
                          "灵梦：退治开始——结界已连通，接下来交给我。",
-                         force=True, avatar="reimu")
+                         force=True, avatar="reimu", sound="spell_declare")
         else:
             self.web_on = False
             self._web_user_stop = True
@@ -3087,12 +3690,14 @@ class App:
             self._status("全自动模式已关闭", "info")
             self._notify("auto", "博麗神社 · 退治",
                          "魔理沙：退治已停止，结界先留着。",
-                         force=True, avatar="marisa")
+                         force=True, avatar="marisa", sound="marisa_spark")
 
-    def _barrier_toast(self, body: str, avatar: str = "yukari") -> None:
+    def _barrier_toast(self, body: str, avatar: str = "yukari",
+                       sound: str = "sparrow_note") -> None:
         """结界/退治动作的即时 Toast：不被静音时段或去重键吞掉。"""
         try:
-            self._notify("auto", "博麗神社 · 结界", body, force=True, avatar=avatar)
+            self._notify("auto", "博麗神社 · 结界", body, force=True,
+                         avatar=avatar, sound=sound)
         except Exception:
             pass
 
@@ -3122,7 +3727,7 @@ class App:
                 if launching:
                     self._barrier_launching = False
                     self._barrier_toast("魔理沙：结界张开超时，浏览器可能没起来。",
-                                        avatar="marisa")
+                                        avatar="marisa", sound="youkai_warning")
                 self._barrier_last = False
                 try:
                     self.browser_var.set(False)
@@ -3131,9 +3736,11 @@ class App:
                     pass
             if last is not None and open_now != last:
                 if open_now:
-                    self._barrier_toast("紫：结界已张开，专用答题浏览器已连上调试端口。")
+                    self._barrier_toast("紫：结界已张开，专用答题浏览器已连上调试端口。",
+                                        sound="border_open")
                 else:
-                    self._barrier_toast("紫：结界已关闭，调试端口已断开。")
+                    self._barrier_toast("紫：结界已关闭，调试端口已断开。",
+                                        sound="border_close")
                     if getattr(self, "web_on", False):
                         self.web_var.set(False)
                         self._toggle_web()
@@ -3187,7 +3794,8 @@ class App:
             if self._web_port_open(port):
                 self.btn_browser.configure(text="☂  关闭结界")
                 self._barrier_last = True
-                self._barrier_toast("紫：结界已张开，专用答题浏览器已经在跑。")
+                self._barrier_toast("紫：结界已张开，专用答题浏览器已经在跑。",
+                                    sound="border_open")
                 self._status("紫：结界早就张开了（浏览器已经在跑）。", "info")
                 return
             ok = self._launch_answer_browser()
@@ -3200,7 +3808,7 @@ class App:
                 self.browser_var.set(False)
                 self._status("魔理沙：找不到「启动答题浏览器.bat」。", "err")
                 self._barrier_toast("魔理沙：结界张开失败，找不到「启动答题浏览器.bat」。",
-                                    avatar="marisa")
+                                    avatar="marisa", sound="youkai_warning")
         else:
             if getattr(self, "web_on", False):
                 self.web_var.set(False)
@@ -3234,7 +3842,7 @@ class App:
             self.btn_browser.configure(text="☂  张开结界")
             self._status("紫：结界已关闭，专用答题浏览器已退出。", "info")
             if not was_open:
-                self._barrier_toast("紫：结界已关闭。")
+                self._barrier_toast("紫：结界已关闭。", sound="border_close")
         elif res == "foreign":
             self.browser_var.set(True)
             self.btn_browser.configure(text="☂  关闭结界")
@@ -3242,12 +3850,14 @@ class App:
                 "紫：这扇结界门牌对不上——不是我张开的，我不擅自关。"
                 "你要关就自己在浏览器那边关。", "warn")
             self._barrier_toast(
-                "紫：那扇门不是我开的，留着不动。", avatar="yukari")
+                "紫：那扇门不是我开的，留着不动。", avatar="yukari",
+                sound="sparrow_note")
         else:
             self.browser_var.set(True)
             self.btn_browser.configure(text="☂  关闭结界")
             self._status("魔理沙：结界关不掉——浏览器可能还在跑，你再试一次。", "warn")
-            self._barrier_toast("魔理沙：结界关闭失败，浏览器可能还在跑。", avatar="marisa")
+            self._barrier_toast("魔理沙：结界关闭失败，浏览器可能还在跑。",
+                                avatar="marisa", sound="youkai_warning")
 
     def _web_port_open(self, port: int) -> bool:
         try:
@@ -3324,6 +3934,12 @@ class App:
         """
         drv = None
         errs = 0
+        run_id = auto_diag.start_run({
+            "port": int(getattr(self, "_web_port", 0) or 0),
+            "model": str((getattr(self, "_web_ctx", {}) or {}).get("model") or ""),
+        })
+        self._diag_run = run_id
+        auto_diag.set_thread_run(run_id)
         try:
             while not self.web_stop.is_set():
                 if gen and gen != getattr(self, "_web_gen", 0):
@@ -3337,14 +3953,32 @@ class App:
                         errs = 0
                     except Exception as e:
                         drv = None
+                        auto_diag.event(run_id, "connect_failed",
+                                        error_code="CDP_CONNECT_FAILED",
+                                        detail=str(e)[:160])
                         self._web_status(
                             f"灵梦：还没连上浏览器（{e}）——先点☂张开结界，3 秒后重试…", "warn")
                         if self.web_stop.wait(3):
                             break
                         continue
 
+                _t0 = time.time()
+                _ok0 = int(getattr(self, "_web_ok", 0))
+                _fail0 = int(getattr(self, "_web_fail", 0))
                 try:
-                    if not self._web_step(drv):
+                    _step_ok = self._web_step(drv)
+                    auto_diag.event(
+                        run_id, "step",
+                        qno=int(getattr(self, "_diag_qno", 0) or 0),
+                        part=getattr(self, "_diag_part", []),
+                        kind=getattr(self, "_diag_kind", ""),
+                        duration_ms=int((time.time() - _t0) * 1000),
+                        ok_delta=int(getattr(self, "_web_ok", 0)) - _ok0,
+                        fail_delta=int(getattr(self, "_web_fail", 0)) - _fail0,
+                        stop=not _step_ok,
+                        round_failed=bool(getattr(self, "_web_round_failed", False)),
+                        all_done=bool(getattr(self, "_web_all_done", False)))
+                    if not _step_ok:
                         if self.web_stop.is_set():
                             break
                         if self._web_recover_blocked(drv):
@@ -3354,6 +3988,11 @@ class App:
                     errs = 0
                 except Exception as e:
                     errs += 1
+                    auto_diag.event(run_id, "exception",
+                                    qno=int(getattr(self, "_diag_qno", 0) or 0),
+                                    part=getattr(self, "_diag_part", []),
+                                    duration_ms=int((time.time() - _t0) * 1000),
+                                    error_code="EXCEPTION", detail=str(e)[:200])
                     self._web_status(f"魔理沙：全自动出错——{e}", "err")
                     # 这一题的 key 是“提交前”就写进 _web_seen 的；一次 CDP/
                     # 网络抖动如果直接重试，会被当成“这题处理过了”而跳过。
@@ -3386,6 +4025,17 @@ class App:
                     drv.close()
                 except Exception:
                     pass
+            try:
+                auto_diag.end_run(
+                    run_id,
+                    ok=int(getattr(self, "_web_ok", 0) or 0),
+                    fail=int(getattr(self, "_web_fail", 0) or 0),
+                    blocked=list(getattr(self, "_web_blocked", []) or []),
+                    all_done=bool(getattr(self, "_web_all_done", False)),
+                    user_stop=bool(getattr(self, "_web_user_stop", True)))
+            except Exception:
+                pass
+            self._diag_run = ""
             if not getattr(self, "_web_user_stop", True):
                 _ok = int(getattr(self, "_web_ok", 0))
                 _fail = int(getattr(self, "_web_fail", 0))
@@ -3403,8 +4053,17 @@ class App:
                 else:
                     _body = f"魔理沙：这一轮退治完了。对 {_ok} 错 {_fail}，还行嘛。"
                 if not _stopped:
+                    if (_blocked or _fail
+                            or (getattr(self, "_web_round_failed", False)
+                                and not getattr(self, "_web_all_done", False))):
+                        _cue = "youkai_warning"
+                    elif getattr(self, "_web_all_done", False):
+                        _cue = "last_word"
+                    else:
+                        _cue = "seal_complete"
                     self._notify("auto", "博麗神社 · 退治", _body,
-                                 key=f"auto:{int(time.time())}", force=True, avatar="marisa")
+                                 key=f"auto:{int(time.time())}", force=True,
+                                 avatar="marisa", sound=_cue)
             if not getattr(self, "_web_user_stop", True):
                 if _stopped:
                     self._web_status(
@@ -3798,23 +4457,56 @@ class App:
             now = drv.state() or {}
         except Exception:
             return True
-        old_sig = self._web_sig(st)
-        new_sig = self._web_sig(now)
-        if old_sig and new_sig and old_sig != new_sig:
+
+        def _fingerprint(s: dict) -> tuple:
+            try:
+                part = tuple(s.get("part") or [])
+            except Exception:
+                part = ()
+            return (int(s.get("qno") or 0), part,
+                    str(s.get("text") or "")[:500])
+
+        # 只比「题号 + 小问 + 题干开头」。以前比整份 signature，把页面所有
+        # 字段（含未选中选项里的 Decoy）和 label 都算进去；Pearson 在选中
+        # 选项/重绘时会重建这些节点，于是每一轮都被判「控件变了」，答案
+        # 丢掉重读，永远填不下去（2026-12-04 Q5 实测无限 stale 循环）。
+        if _fingerprint(st) != _fingerprint(now):
             return False
-        present = getattr(drv, "field_present", None)
-        if not callable(present):
-            return True
-        for key in ("fields", "inputs", "radios", "checks", "selects", "dropdowns"):
-            for c in (st.get(key) or []):
-                uid = str((c or {}).get("uid") or "")
-                if not uid:
-                    continue
-                try:
-                    if not present(uid):
-                        return False
-                except Exception:
-                    pass
+
+        # 只校验本轮真正要填的控件和已选中的选项。整页的 decoy/旧小问
+        # 控件被重绘不影响这一轮。
+        try:
+            pv = st.get("part") or []
+            pn = int(pv[0]) if len(pv) == 2 and pv[1] else 0
+        except Exception:
+            pn = 0
+        try:
+            targets = self._web_targets(st, pn)
+        except Exception:
+            targets = []
+        live: dict[str, dict] = {}
+        for key in ("fields", "inputs"):
+            for c in (now.get(key) or []):
+                if isinstance(c, dict) and c.get("id"):
+                    live[str(c["id"])] = c
+        for c in targets:
+            cid = str(c.get("id") or "")
+            if not cid:
+                continue
+            cur = live.get(cid)
+            if cur is None or cur.get("disabled") or cur.get("readonly"):
+                return False
+        old_checked = {str(r.get("id")) for r in (st.get("radios") or [])
+                       if r.get("checked")}
+        old_checked |= {str(c.get("id")) for c in (st.get("checks") or [])
+                        if c.get("checked") and not c.get("disabled")}
+        if old_checked:
+            now_checked = {str(r.get("id")) for r in (now.get("radios") or [])
+                           if r.get("checked")}
+            now_checked |= {str(c.get("id")) for c in (now.get("checks") or [])
+                            if c.get("checked")}
+            if not old_checked.issubset(now_checked):
+                return False
         return True
 
     @staticmethod
@@ -3880,6 +4572,10 @@ class App:
             except Exception:
                 cks = {}
             if int((cks or {}).get("count") or 0) > 1:
+                auto_diag.event(self._diag_run, "check", qno=self._diag_qno,
+                                part=self._diag_part,
+                                error_code="CHECK_AMBIGUOUS",
+                                detail=f"页面上有 {cks.get('count')} 个 Check")
                 self._web_status("灵梦：页面上出现多个 Check 按钮，先不乱点，停一步检查。", "warn")
                 self._web_round_failed = True
                 return False
@@ -3905,6 +4601,9 @@ class App:
                 except Exception:
                     pass
             time.sleep(0.45)
+        auto_diag.event(self._diag_run, "check", qno=self._diag_qno,
+                        part=self._diag_part, error_code="CHECK_MISSING",
+                        detail="没有找到可点的 Check answer")
         return False
 
     def _web_feedback(self, drv, timeout: float = 15.0, base_posted=None) -> str:
@@ -4023,21 +4722,192 @@ class App:
     # 我们原来的实现是「边踩坑边补特判」，不成体系；他这套是跑顺过的，照搬。
     # （帕秋莉：别人的笔记已经校对过了，就别再自己推一遍。）
     # ==================================================================
-    def _fill_math_value(self, drv, fid: str, val: str) -> None:
-        """填一个非矩阵值；无穷符号必须走调色板，不能键入 \\inf。
+    @staticmethod
+    def _edge_chars(text: str) -> tuple[str, str]:
+        """取一个值的左右括号字符；兼容 Pearson 的朗读文本。
 
-        Pearson 把键盘输入的 ``\\inf`` 渲染成字面文本 “infinity”，Check 不认；
-        调色板的 ∞ 按钮才插入真正的符号（Q17 实测）。其他值仍走结构感知键入。
+        例：``[9/5, ∞)`` 与 ``left bracket nine fifths,infinity right parenthesis``
+        都应返回 ``("[", ")")``。用来发现「按键输入被编辑器把 ) 补成 ]」。
         """
-        raw = str(val or "").strip()
+        t = str(text or "").strip()
+        if not t:
+            return "", ""
+        low = t.lower()
+        left = ""
+        for token, ch in (("left bracket", "["), ("left parenthesis", "("),
+                          ("left brace", "{")):
+            if token in low:
+                left = ch
+                break
+        if not left and t[0] in "[({":
+            left = t[0]
+        right = ""
+        hit = -1
+        for token, ch in (("right bracket", "]"), ("right parenthesis", ")"),
+                          ("right brace", "}")):
+            i = low.rfind(token)
+            if i > hit:
+                hit, right = i, ch
+        if not right and t[-1] in "])}":
+            right = t[-1]
+        return left, right
+
+    def _fill_math_value(self, drv, fid: str, val: str, hint: str = "") -> bool:
+        """填一个非矩阵值；返回「写入后读回是否一致」。
+
+        Pearson 的公式编辑器会把 ``[`` 自动补成 ``]``：键入 ``[9/5, ∞)``
+        时最后的 ``)`` 会被吞掉，页面实际存成 ``[9/5, ∞]``，Check 必判错
+        （2026-12-04 Q8 实测：模型答对，写进去却变了形）。
+        所以区间/有序对优先**粘贴**，并读回左右括号核对；两种写法都对不上
+        就返回 False，让调用方**不要交卷**，别把错值当正确答案提交。
+        """
+        self._fill_used_paste = False
+        self._fill_used_api = False
+        raw = prompts.strip_answer_tail(str(val or "")).strip()
         ed = latex.to_editor_input(raw)
         paste = latex.to_paste_input(raw)
         _inf_tokens = {"∞", "infinity", r"\infty", r"\inf"}
         if raw.lower() in _inf_tokens or ed.strip().lower() in _inf_tokens \
                 or paste.strip().lower() in _inf_tokens:
             if drv.palette_infinity(fid) == "ok":
-                return
+                return True
+            drv.insert_math(ed)
+            return True
+
+        # 2026-12-05：**优先**用编辑器自身的 parse() 直接写入（结构最可靠）。
+        # 逗号列表、区间、负分数指数全都走这里；不再依赖剪贴板粘贴
+        # （Q19 的 `select:` 就是从粘贴分支混进去的）。失败才回退下面的
+        # 有序对 / 粘贴 / 按键路径。
+        try:
+            drv.focus_field(fid)
+            time.sleep(0.2)
+            _api_val = drv.set_math_text(fid, latex.to_editor_linear(raw))
+        except Exception:
+            _api_val = ""
+        if _api_val:
+            self._fill_used_api = True
+            self._fill_skip_commit = True   # parse + changed 已经同步过
+            return True
+
+
+        # 有序对：Pearson 认「粘贴」出来的 (a,b)，逐键敲括号/逗号会判
+        # "must be in the form of an ordered pair"（2026-12-05 C1 Q12 实测）。
+        _pair = re.fullmatch(
+            r"\(\s*[^,()]+\s*,\s*[^,()]+\s*\)"
+            r"(?:\s*,\s*\(\s*[^,()]+\s*,\s*[^,()]+\s*\))*", raw)
+        _pair_hint = str(hint or "").lower()
+        if _pair and ("ordered pair" in _pair_hint or "point" in _pair_hint):
+            try:
+                drv.focus_field(fid)
+                time.sleep(0.35)
+                if not drv.clear_field():
+                    drv.focus_field(fid)
+                    time.sleep(0.3)
+                    drv.clear_field()
+                time.sleep(0.55)
+                drv.focus_field(fid)
+                time.sleep(0.25)
+                drv.paste_math(latex.to_paste_input(raw))
+                time.sleep(0.8)
+                got = drv.field_text(fid) or ""
+                if got and "enter your response" not in got.lower():
+                    self._fill_used_paste = True
+                    self._fill_skip_commit = True
+                    return True
+            except Exception:
+                pass
+            return False
+
+        # 顶级逗号：一个空里填两个解（如 (4-√34)/3, (4+√34)/3）。
+        # 逐键输入会把第二个分式的括号/分母搅乱，粘贴才能保持结构。
+        _depth = 0
+        _top_comma = False
+        for _ch in raw:
+            if _ch in "([":
+                _depth += 1
+            elif _ch in ")]":
+                _depth = max(0, _depth - 1)
+            elif _ch == "," and _depth == 0:
+                _top_comma = True
+                break
+        if _top_comma:
+            try:
+                drv.focus_field(fid)
+                time.sleep(0.35)
+                if not drv.clear_field():
+                    drv.focus_field(fid)
+                    time.sleep(0.3)
+                    drv.clear_field()
+                time.sleep(0.55)
+                drv.focus_field(fid)
+                time.sleep(0.25)
+                drv.paste_math(raw)
+                time.sleep(0.8)
+                got = drv.field_text(fid) or ""
+                if got and "enter your response" not in got.lower():
+                    self._fill_used_paste = True
+                    return True
+            except Exception:
+                pass
+            return False
+
+        # 负分数指数：x^(-1/2) 按键输入会在指数里套括号，Pearson 判格式错；
+        # 实测粘贴 `4x^{-1/2}+(54/7)x^{-1/7}` 能一次判对（2026-12-05 C1 Q5）。
+        if re.search(r"\^\s*(?:\(\s*-?\d+(?:\.\d+)?\s*/\s*\d+\s*\)"
+                     r"|\{\s*-?\d+(?:\.\d+)?\s*/\s*\d+\s*\})", raw):
+            paste_text = re.sub(
+                r"\^\s*\(\s*(-?\d+(?:\.\d+)?\s*/\s*\d+)\s*\)",
+                r"^{\1}", raw)
+            try:
+                drv.focus_field(fid)
+                time.sleep(0.35)
+                if not drv.clear_field():
+                    drv.focus_field(fid)
+                    time.sleep(0.3)
+                    drv.clear_field()
+                time.sleep(0.55)
+                drv.focus_field(fid)
+                time.sleep(0.25)
+                drv.paste_math(paste_text)
+                time.sleep(0.8)
+                got = drv.field_text(fid) or ""
+                if got and "enter your response" not in got.lower():
+                    self._fill_used_paste = True
+                    return True
+            except Exception:
+                pass
+            return False
+
+        # 区间 / 有序对：括号必须和期望一致，不能让它自动补成另一对。
+        if re.match(r"^[\[(].*,.*[\])]$", raw):
+            want = self._edge_chars(raw)
+            for how in ("paste", "insert"):
+                try:
+                    drv.focus_field(fid)
+                    time.sleep(0.35)
+                    if not drv.clear_field():
+                        # 焦点被页面抢走时再扶一次，不强按 Ctrl+A
+                        drv.focus_field(fid)
+                        time.sleep(0.3)
+                        drv.clear_field()
+                    time.sleep(0.55)
+                    drv.focus_field(fid)
+                    time.sleep(0.25)
+                    if how == "paste":
+                        drv.paste_math(paste)
+                    else:
+                        drv.insert_math(ed)
+                    time.sleep(0.7)
+                    got = drv.field_text(fid) or ""
+                    if got and self._edge_chars(got) == want:
+                        self._fill_used_paste = (how == "paste")
+                        return True
+                except Exception:
+                    continue
+            return False
+
         drv.insert_math(ed)
+        return True
 
     def _fill_fields(self, drv, fields, vals) -> str:
         """把 vals 逐个填进 fields。成功返回 ""，失败返回一句人话。
@@ -4045,23 +4915,53 @@ class App:
         与旧 `_web_fill` 的区别（都是他的做法）：
         - 先 `focus_field` 再 `wait_js(/focusNode/)` 确认焦点真进去；
         - `clear_field()` 返回 False 就停，绝不硬打字（免得 Ctrl+A 选中整页）；
-        - 只用 `insert_math(normalize_math(v))`，不粘贴、不比对值；
-        - 填完等 aria-label 不再是占位符，而不是硬等固定秒数。
+        - 区间/有序对优先粘贴并核对左右括号，填完再读回；
+        - 读回为空就停，绝不把"没写进去"当成已填；读回只是格式不同则记诊断、继续交给复核。
         """
         if len(vals) != len(fields):
             return f"页面有 {len(fields)} 个空，模型给了 {len(vals)} 个值，对不上"
+        vals = [prompts.strip_answer_tail(str(v)) if isinstance(v, str) else v
+                for v in vals]
         if any(not v for v in vals):
             missing = [str(i + 1) for i, v in enumerate(vals) if not v]
             return "第 " + "、".join(missing) + " 个空模型没给值"
+        # 兜底：剥完还残留题干说明词（各种空格/标点/全角变体），绝不往格子里写
+        for _v in vals:
+            if isinstance(_v, str) and re.search(
+                    r"(?:select|choose|click)",
+                    re.sub(r"[^a-z]", "", _v.lower())):
+                return "答案里还混着题干说明词（select:），先不填"
         total = len(vals)
         for i, (fld, val) in enumerate(zip(fields, vals), 1):
             fid = fld["id"]
+            self._fill_skip_commit = False
             self._web_status(f"灵梦：落笔第 {i}/{total} 格…", "info")
             drv.focus_field(fid)
             drv.wait_js("document.activeElement"
                         " && /focusNode/.test(String(document.activeElement.className || ''))", 2.0)
             if not drv.clear_field():
                 return f"第 {i} 个空的输入框聚焦不上（不硬打字，免得把整页选起来）"
+            try:
+                _left = drv.field_text(fid) or ""
+            except Exception:
+                _left = ""
+            if _left and "enter your response" not in _left.lower():
+                # clear_field 在个别 Pearson 编辑器上会“返回成功但没清掉”，
+                # 再写就变成旧答案 + 新答案，Check 报括号/格式错
+                # （2026-12-05 C1 Q14 实测：字段里出现两遍坐标和 select:）。
+                for _ in range(30):
+                    drv.key("Backspace", "Backspace", 8)
+                time.sleep(0.4)
+                try:
+                    _left = drv.field_text(fid) or ""
+                except Exception:
+                    _left = ""
+                if _left and "enter your response" not in _left.lower():
+                    auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                                    part=self._diag_part,
+                                    error_code="CLEAR_FAILED",
+                                    detail=f"第 {i} 个空清不干净")
+                    return f"第 {i} 个空清不干净，先不往上写（避免旧答案和新答案叠在一起）"
             if isinstance(val, tuple):
                 rows, cols, mv = val
                 if len(mv) < rows * cols:
@@ -4070,15 +4970,86 @@ class App:
                 if err:
                     return f"填第 {i} 个空失败：{err}"
             else:
-                self._fill_math_value(drv, fid, str(val))
+                if not self._fill_math_value(drv, fid, str(val),
+                                             str(fld.get("hint") or "")):
+                    auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                                    part=self._diag_part,
+                                    error_code="FILL_BRACKET_MISMATCH",
+                                    detail=f"第 {i} 空区间括号读回不一致")
+                    return (f"第 {i} 个空写入后读回不一致（括号/无穷可能被编辑器"
+                            "改掉），先不交卷")
                 drv.wait_js("((document.getElementById(%s) || {}).getAttribute && "
                             "(document.getElementById(%s).getAttribute('aria-label') || '')"
                             ".indexOf('enter your response') < 0) === true"
                             % (json.dumps(fid), json.dumps(fid)), 3.0)
-            try:
-                drv.commit_field(fid)
-            except Exception:
-                pass
+            if not getattr(self, "_fill_skip_commit", False):
+                try:
+                    drv.commit_field(fid)
+                except Exception:
+                    pass
+            if not isinstance(val, tuple) and isinstance(fld, dict) and "in_opt" in fld:
+                # 只对公式编辑器（span.eqEditor）做严格读回；原生 input 的
+                # innerText 本来就为空，不能因此判成"没写进去"。
+                try:
+                    got = drv.field_text(fid) or ""
+                except Exception:
+                    got = ""
+                if not got or "enter your response" in got.lower():
+                    # 少数页面在读回瞬间还没刷新 aria-label，先等一小下再判空
+                    time.sleep(0.35)
+                    try:
+                        got = drv.field_text(fid) or got
+                    except Exception:
+                        pass
+                if not got or "enter your response" in got.lower():
+                    auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                                    part=self._diag_part, error_code="FILL_EMPTY",
+                                    detail=f"第 {i} 空读回仍为空")
+                    return f"第 {i} 个空没有真正写进去（读回仍是空），先不交卷"
+                _is_interval = bool(re.match(r"^[\[(].*,.*[\])]$", str(val).strip()))
+                _is_sqrt = bool(re.search(r"\\?sqrt|√", str(val), re.I))
+                if _is_sqrt and not getattr(self, "_fill_used_paste", False) \
+                        and "startroot" not in got.lower() and "√" not in got:
+                    auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                                    part=self._diag_part, error_code="SQRT_AS_TEXT",
+                                    detail=f"第 {i} 空把根号写成了文字")
+                    return f"第 {i} 个空的根号被写成了文字「sqrt」，先不交卷"
+                if not _is_interval and not _is_sqrt:
+                    # 2026-12-05 C2-12.2 Q12/Q13 实测：`^(...)` 里再套分式时，
+                    # 编辑器会把括号写成 eqParenUnmatched（红色），Check 报
+                    # not in the correct form。读回发现括号没配上就清掉，
+                    # 绝不把畸形公式留在页面上再交。
+                    try:
+                        _unmatched = int(drv.field_unmatched(fid))
+                    except Exception:
+                        _unmatched = 0
+                    if _unmatched > 0:
+                        try:
+                            drv.focus_field(fid)
+                            time.sleep(0.2)
+                            drv.clear_field()
+                        except Exception:
+                            pass
+                        auto_diag.event(
+                            self._diag_run, "fill", qno=self._diag_qno,
+                            part=self._diag_part,
+                            error_code="FILL_STRUCTURE_BAD",
+                            detail=f"第 {i} 空有 {_unmatched} 个未配对括号，已清空")
+                        return (f"第 {i} 个空的公式结构没写对（有 {_unmatched} 个"
+                                "括号没配上），已清空，这题留给人工")
+                if not _is_interval and not _is_sqrt:
+                    try:
+                        matched = bool(self._fill_matches(str(val), got))
+                    except Exception:
+                        matched = False
+                    if not matched:
+                        # 朗读式回读和输入的写法可能不同，不因此阻断交卷；
+                        # 只记录一条，方便事后判断是"真填错"还是"读回格式问题"。
+                        # 区间已经由 _fill_math_value 核对左右括号，不再重复比较。
+                        auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                                        part=self._diag_part,
+                                        error_code="FILL_READBACK_MISMATCH",
+                                        detail=f"第 {i} 空读回与期望写法不同")
         return ""
 
     @staticmethod
@@ -4121,101 +5092,181 @@ class App:
                     "\n\n【整页其余内容（可能含前面已做过的小问，别照抄它们的答案）】\n" + text)
         return text
 
-    def _verify_fix(self, drv, why: str) -> bool:
-        """复核说「应该是 X」时，如果 X 正好是某个选项，就直接改过来。
+    def _verify_fix(self, drv, why: str) -> str:
+        """复核说「应该是 X」时，尽量直接改过来。
 
-        只处理「选项选错」这一种，文本框暂不动（改字容易越改越乱）。
+        返回 ``"field"``（改了某个空）/ ``"option"``（换了选项）/ ``""``（改不了）。
+
+        以前只处理「选项选错」，而且 ``pick_choice`` 的第二个参数传成了 list
+        （签名要 bool），等于从来没改成功。现在先处理复核最常给出的、
+        也最确定的结论——「第N空应该是 X」，直接写进页面。
         """
+        why = str(why or "")
+        # 1) 第N空应该是 X（例：第1空应该是 0,6）
+        m = re.search(
+            r"第\s*(\d+)\s*(?:个)?\s*空\s*(?:应该|应|要|需|得)?\s*"
+            r"(?:是|填|填成|为|改成)?\s*[:：]?\s*(.+)", why)
+        if m:
+            try:
+                idx = int(m.group(1)) - 1
+            except Exception:
+                idx = -1
+            val = m.group(2).strip()
+            # 去掉「，因为…」「（…）」「。…」这类解释尾巴
+            val = re.split(r"[。；;\n]|（|\(|，因为|,因为|因为", val)[0]
+            val = val.strip(" ，,。;；")
+            val = re.sub(r"\s*(?:和|及|与)\s*", ",", val)
+            if idx >= 0 and val:
+                try:
+                    st = drv.state() or {}
+                    fields = self._report_fields(st)
+                    if idx < len(fields):
+                        err = self._fill_fields(drv, [fields[idx]], [val])
+                        if not err:
+                            self._web_status(
+                                f"魔理沙：复核说第 {idx + 1} 空应是「{val}」，"
+                                "已直接改正，再复核一次", "warn")
+                            return "field"
+                except Exception:
+                    pass
+        # 2) 选项选错：先认「应该是 B」，再认「应该是 <完整选项文本>」
         tail = why.split("应该是", 1)[-1] if "应该是" in why else why
-        tail = tail.lower()
+        tail_l = tail.lower().strip()
         try:
-            radios = drv.state()["radios"]
+            radios = (drv.state() or {}).get("radios") or []
         except Exception:
-            return False
+            radios = []
+        m = re.match(r"^\s*([A-I])(?:[.、)]|\s|$)", tail_l, re.I)
+        if m:
+            letter = m.group(1).upper()
+            if drv.pick_choice(letter) == "ok":
+                self._web_status(
+                    f"魔理沙：复核说选错了，已改成 {letter}，再交一次", "warn")
+                return "option"
         for r in radios:
             lab = (r.get("label") or "").strip()
             if not lab or r.get("checked") or r.get("disabled"):
                 continue
-            if lab.lower() in tail:
-                if drv.pick_choice("X", [dict(r, letter="X")]) == "ok":
-                    self._web_status(f"魔理沙：复核说选错了，已改成「{lab}」，再交一次", "warn")
-                    return True
-        return False
+            if lab.lower() in tail_l:
+                if drv.pick_choice(lab) == "ok":
+                    self._web_status(
+                        f"魔理沙：复核说选错了，已改成「{lab[:40]}」，再交一次",
+                        "warn")
+                    return "option"
+        return ""
 
     def _verify_before_submit(self, drv, st: dict, ctx: dict) -> str:
         """交卷前让式神复核已填的答案（他的 `verify_filled`）。
 
         返回 "ok" / "fixed" / "stop:<说明>" / "skip"（没东西可复核）。
+
+        复核说「第N空应该是 X」时，**直接改页面并立刻重验**，不再把结论
+        丢给模型重算一遍——重算很容易被页面上上一轮的旧值带偏，把刚改对
+        的答案又覆盖掉（2026-12-04 Q5 实测：复核说 0,6，模型仍填 6）。
         """
         try:
             from modules import prompts as _p
         except Exception:
             return "skip"
-        checked = [r for r in (st.get("radios") or []) if r.get("checked")]
-        fields = self._report_fields(st)
-        fills = [f for f in (st.get("fills") or st.get("dropdowns") or [])
-                 if (f.get("value") or "").strip()]
-        if not fields and not fills and not checked:
-            return "skip"
-        lines = []
-        for i, f in enumerate(fields, 1):
-            lab = (f.get("label") or "").strip()
-            if not lab:
-                continue
-            hint = (f.get("hint") or "").replace("\n", " ").strip()[:120]
-            lines.append("第%d空：%s%s" % (i, lab[:120],
-                                          ("　（所在句子：%s）" % hint) if hint else ""))
-        for i, f in enumerate(fills, 1):
-            lines.append("下拉%d：%s" % (i, (f.get("value") or "").strip()[:60]))
-        if checked:
-            lines.append("已选选项：%s" % ((checked[0].get("label") or "").strip()[:300]))
-        if not lines:
-            return "skip"
-        body = (_p.VERIFY_PROMPT + "\n\n题目：\n" + self._ask_text(st)[:4000]
-                + "\n\n当前已填：\n" + "\n".join(lines))
         ctx = ctx or getattr(self, "_web_ctx", None) or {}
         base = str((ctx or {}).get("base") or "")
         key = str((ctx or {}).get("key") or "")
         model = str((ctx or {}).get("model") or "")
         if not (key and model):
             return "skip"
-        try:
-            raw = self._ask_cancellable(base, key, model,
-                                        [{"role": "user", "content": body}],
-                                        ctx, timeout=90.0)
-        except Exception:
-            return "skip"
-        verdict, why = _p.parse_verify(raw)
+
+        def _report(s2: dict):
+            checked = [r for r in (s2.get("radios") or []) if r.get("checked")]
+            fields = self._report_fields(s2)
+            fills = [f for f in (s2.get("fills") or s2.get("dropdowns") or [])
+                     if (f.get("value") or "").strip()]
+            lines = []
+            for i, f in enumerate(fields, 1):
+                lab = (f.get("label") or "").strip()
+                if not lab:
+                    continue
+                hint = (f.get("hint") or "").replace("\n", " ").strip()[:120]
+                lines.append("第%d空：%s%s" % (i, lab[:120],
+                                              ("　（所在句子：%s）" % hint) if hint else ""))
+            for i, f in enumerate(fills, 1):
+                lines.append("下拉%d：%s" % (i, (f.get("value") or "").strip()[:60]))
+            if checked:
+                lines.append("已选选项：%s" % ((checked[0].get("label") or "").strip()[:300]))
+            return lines
+
+        def _ask(s2: dict):
+            lines = _report(s2)
+            if not lines:
+                return None, ""
+            body = (_p.VERIFY_PROMPT + "\n\n题目：\n" + self._ask_text(s2)[:4000]
+                    + "\n\n当前已填：\n" + "\n".join(lines))
+            try:
+                raw = self._ask_cancellable(base, key, model,
+                                            [{"role": "user", "content": body}],
+                                            ctx, timeout=120.0)
+            except Exception:
+                return None, ""
+            return _p.parse_verify(raw)
+
+        verdict, why = _ask(st)
         if verdict == "ok":
             self._web_status("玉：复核通过，交卷。", "ok")
             return "ok"
-        if verdict == "wrong":
-            if self._verify_fix(drv, why):
-                return "fixed"
-            # 复核只改了选项；文字填空改不了。把复核结论当成下一轮的提示，
-            # 让模型重算并重填，而不是整题停在原地等人工。
-            try:
-                _st = drv.state() or {}
-                _qno = int(_st.get("qno") or 0)
-                _part = tuple(_st.get("part") or [])
-            except Exception:
-                _qno, _part = 0, ()
-            _vkey = ("verify", _qno, _part)
-            _vtry = self._web_try.get(_vkey, 0) + 1
-            self._web_try[_vkey] = _vtry
-            if _vtry > 2:
-                self._web_status(
-                    f"玉：复核连续 {_vtry} 次认为不对，先停，交给你看。", "warn")
-                return "stop:" + why
-            self._web_hint = ("交卷前复核认为当前填写不对：" + str(why)[:200]
-                              + "。请按这个结论重新计算，并只输出 CHOICE/MATRIX/"
-                                "DROPDOWN/VALUE 四行。")
-            self._web_hint_qno = _qno
-            self._web_hint_part = _part
-            self._web_status("玉：复核发现填得不对，带着复核结论重算一次…", "warn")
-            return "fixed"
-        self._web_status("玉：复核没拿到结论（式神没按格式回），先停，你自己看一眼再交", "warn")
-        return "stop:复核没有结论"
+        if verdict != "wrong":
+            auto_diag.event(self._diag_run, "verify",
+                            qno=int(st.get("qno") or 0), part=st.get("part") or [],
+                            error_code="VERIFY_NO_VERDICT",
+                            detail=str(verdict or "empty")[:80])
+            self._web_status("玉：复核没拿到结论（式神没按格式回），先停，你自己看一眼再交", "warn")
+            return "stop:复核没有结论"
+
+        auto_diag.event(self._diag_run, "verify",
+                        qno=int(st.get("qno") or 0), part=st.get("part") or [],
+                        error_code="VERIFY_WRONG", detail=str(why)[:160])
+        kind = self._verify_fix(drv, why)
+        if kind == "field":
+            auto_diag.event(self._diag_run, "verify",
+                            qno=int(st.get("qno") or 0), part=st.get("part") or [],
+                            error_code="VERIFY_FIX_FIELD", detail="复核结论已直接写入")
+            # 已经直接改对了：重新读页面、再复核一次；通过就交，不再重算。
+            for _ in range(2):
+                try:
+                    st2 = drv.state() or {}
+                except Exception:
+                    break
+                v2, w2 = _ask(st2)
+                if v2 == "ok":
+                    self._web_status("玉：复核通过，交卷。", "ok")
+                    return "ok"
+                if v2 != "wrong":
+                    break
+                if self._verify_fix(drv, w2) != "field":
+                    break
+
+        # 换选项后字段会变，或者改了字段仍不对：退回让模型带着结论重算。
+        try:
+            _st = drv.state() or {}
+            _qno = int(_st.get("qno") or 0)
+            _part = tuple(_st.get("part") or [])
+        except Exception:
+            _qno, _part = 0, ()
+        _vkey = ("verify", _qno, _part)
+        _vtry = self._web_try.get(_vkey, 0) + 1
+        self._web_try[_vkey] = _vtry
+        if _vtry > 2:
+            auto_diag.event(self._diag_run, "verify", qno=_qno, part=_part,
+                            error_code="VERIFY_LIMIT",
+                            detail=f"复核连续 {_vtry} 次认为不对")
+            self._web_status(
+                f"玉：复核连续 {_vtry} 次认为不对，先停，交给你看。", "warn")
+            return "stop:" + why
+        self._web_hint = ("交卷前复核认为当前填写不对：" + str(why)[:200]
+                          + "。请按这个结论重新计算，并只输出 CHOICE/MATRIX/"
+                            "DROPDOWN/VALUE 四行。")
+        self._web_hint_qno = _qno
+        self._web_hint_part = _part
+        self._web_status("玉：复核发现填得不对，带着复核结论重算一次…", "warn")
+        return "fixed"
 
     def _advance(self, drv, qn, before: str) -> bool:
         """把页面推到下一题。只用页面自己的「下一题」按钮，**绝不点 Save / 左边题号 / 改 URL**。
@@ -4293,7 +5344,7 @@ class App:
         # **不是** id 里有没有 Decoy —— Pearson 把「选中的那个选项」里的空
         # 也起名叫 Decoy1，按名字过滤会把该填的空跳过。
         _any_selected = (any(r.get("checked") for r in (st.get("radios") or []))
-                         or any(c.get("checked") for c in self._web_active_checks(st)))
+                         or any(c.get("checked") for c in App._web_active_checks(st)))
         if _any_selected:
             usable = [b for b in usable if b.get("in_opt") != "unchecked"]
         ph = [b for b in usable
@@ -4334,9 +5385,17 @@ class App:
             # 也不能出现“跳过但谁都不知道”的静默漏题。
             self._web_ledger_failed = True
             self._web_round_failed = True
+            auto_diag.event(self._diag_run, "skip", qno=qno, part=part,
+                            kind=self._diag_kind,
+                            error_code="LEDGER_FAILED", outcome="failed",
+                            detail=str(exc)[:160])
             self._web_status(
                 f"魔理沙：跳过账本写入失败（{exc}），先停下，不离开本题。", "err")
             return False
+        auto_diag.event(self._diag_run, "skip", qno=qno, part=part,
+                        kind=self._diag_kind,
+                        error_code="SKIP", outcome="skipped",
+                        detail="自动流程未能完成，已记待人工")
         if qno:
             self._web_status(
                 f"魔理沙：第 {qno} 题先记入待人工账本；未完成前不跳下一个 Question。{_extra}",
@@ -4358,19 +5417,35 @@ class App:
         _stale = getattr(self, "_web_stale", None)
         if not isinstance(_stale, dict):
             _stale = {}
+        # 计数必须按「题号 + 小问」记。以前按 key 记，而 key 里含字段 label：
+        # 每轮选完选项/重绘 label 都会变，于是每轮都是「第 1 次」，永远到不了
+        # 3 次上限，形成无限 stale 循环（2026-12-04 Q5 实测）。
+        _st: dict = {}
         try:
-            _stale[key] = int(_stale.get(key, 0)) + 1
+            _st = drv.state() or {}
+            _skey = "%d|%s" % (int(_st.get("qno") or 0),
+                               tuple(_st.get("part") or []))
         except Exception:
-            _stale[key] = 1
+            _skey = key
+        try:
+            _stale[_skey] = int(_stale.get(_skey, 0)) + 1
+        except Exception:
+            _stale[_skey] = 1
         self._web_stale = _stale
-        n = _stale[key]
+        n = _stale[_skey]
         if n >= 3:
-            _stale.pop(key, None)
+            _stale.pop(_skey, None)
+            auto_diag.event(self._diag_run, "stale", qno=int(_st.get("qno") or 0),
+                            part=_st.get("part") or [], error_code="STALE_LIMIT",
+                            detail="重算三次仍无法落笔")
             self._web_status(
                 "魔理沙：这题的控件老是变，重算三次都没能落下笔，"
                 "记成待人工、跳到下一题。", "warn")
             self._web_skip(drv, key)
             return False
+        auto_diag.event(self._diag_run, "stale", qno=int(_st.get("qno") or 0),
+                        part=_st.get("part") or [], error_code="STALE_SNAPSHOT",
+                        detail=f"第 {n} 次丢弃答案重读")
         self._web_status(
             f"灵梦：控件在填写前又变了，丢掉这轮答案重新读题…（第 {n} 次）", "warn")
         self._web_seen.discard(key)
@@ -4622,29 +5697,66 @@ class App:
 
 
     def _ask_cancellable(self, base: str, api_key: str, model: str, msgs: list,
-                         ctx: dict, timeout: float = 120.0,
-                         temperature: float = 0.2) -> str:
-        """可被「收工」立即打断的模型调用：流式收集，cancel 用 web_stop。"""
+                         ctx: dict, timeout: float = 90.0,
+                         temperature: float = 0.2,
+                         retry_truncated: bool = False) -> str:
+        """可被「收工」立即打断的模型调用：流式收集，cancel 用 web_stop。
+
+        截断处理（2026-12-04 实测）：deepseek-flash 把 reasoning tokens 也算进
+        max_tokens，Q10 Part 4 的思考就要 7359 个；预算 2200 时三路采样全部
+        「流被截断」，兜底也截断，整轮停在原题。现在：
+        1) 默认预算给到 WEB_MAX_TOKENS（用户自定义 max_tokens 仍优先）；
+        2) 只有视觉这类**单次关键调用**才允许整段重问一次；
+        3) 三路采样/审核不做非流式重问——采样一路截断就交给引擎的
+           「单路非流式兜底」，否则每一路都在后台重问 180 秒，
+           页面上看起来就是卡死，而且白烧钱。
+        """
         buf: list[str] = []
 
         def on_delta(chunk: str) -> None:
             buf.append(chunk)
 
-        # 全自动协议只要 CHOICE/MATRIX/DROPDOWN/VALUE/FIELD 几行；有的模型
-        # 会突然输出上万 token（实测单次 64 秒），把整轮拖死。
-        # 给网页求解设一个上限；用户在“附加咒文”里写了 max_tokens 就以用户为准。
+        # 用户在“附加咒文”里写了 max_tokens 就以用户为准。
         extra = dict(ctx.get("extra") or {})
-        extra.setdefault("max_tokens", 2200)
+        extra.setdefault("max_tokens", WEB_MAX_TOKENS)
 
-        res = llm.chat_stream(
-            base, api_key, model, msgs,
-            reasoning_effort=ctx.get("effort"),
-            temperature=temperature,
-            extra_body=extra or None,
-            timeout=timeout,
-            on_delta=on_delta,
-            cancel=self.web_stop,
-        )
+        try:
+            res = llm.chat_stream(
+                base, api_key, model, msgs,
+                reasoning_effort=ctx.get("effort"),
+                temperature=temperature,
+                extra_body=extra or None,
+                timeout=timeout,
+                on_delta=on_delta,
+                cancel=self.web_stop,
+            )
+        except llm.LLMError as exc:
+            partial = "".join(buf).strip()
+            if "截断" not in str(exc) or self.web_stop.is_set():
+                raise
+            auto_diag.event(self._diag_run, "llm", qno=self._diag_qno,
+                            part=self._diag_part, error_code="TRUNCATED",
+                            detail=f"retry={bool(retry_truncated)} partial={bool(partial)}")
+            if not retry_truncated:
+                if partial:
+                    return partial
+                raise
+            self._web_status(
+                "魔理沙：这次输出被截断了，改成整段重问一次…", "warn")
+            try:
+                res = llm.chat_once(
+                    base, api_key, model, msgs,
+                    reasoning_effort=ctx.get("effort"),
+                    temperature=temperature,
+                    extra_body=extra,
+                    timeout=max(timeout, 90.0),
+                )
+            except Exception as retry_exc:
+                if partial:
+                    self._web_status(
+                        "魔理沙：整段重问也失败，先用已经流出来的半截答案…", "warn")
+                    return partial
+                raise retry_exc
         return (res.text or "".join(buf) or "").strip()
 
     @staticmethod
@@ -4820,6 +5932,10 @@ class App:
         fb = self._web_feedback(drv)
         if fb == "correct":
             self._web_ok += 1
+            auto_diag.event(self._diag_run, "check", qno=self._diag_qno,
+                            part=self._diag_part, kind=self._diag_kind,
+                            stage="graph", outcome="correct",
+                            detail="图形题平台判对")
             self._web_status(f"灵梦：第 {self._web_question} 题答对了。（对 {self._web_ok} / 错 {self._web_fail}）", "ok")
             try:
                 if drv.dialog_next() and self._web_next(drv, key):
@@ -4841,6 +5957,10 @@ class App:
             return False
         if fb == "incorrect":
             self._web_fail += 1
+            auto_diag.event(self._diag_run, "check", qno=self._diag_qno,
+                            part=self._diag_part, kind=self._diag_kind,
+                            stage="graph", error_code="INCORRECT",
+                            outcome="incorrect", detail="图形题平台判错")
             self._web_round_failed = True
             self._web_status("魔理沙：图形题被判错，停在原题检查。", "err")
             return False
@@ -4863,52 +5983,68 @@ class App:
         )
 
     def _web_question_shot(self, drv, st: dict) -> str:
-        """截当前题目区（优先 qrect，退回到所有可见图片的并集）。"""
+        """截当前题目区（图形题优先截 .xygraph，其他题优先截整题区域）。"""
         imgs = st.get("imgs") or []
-        if not imgs:
+        has_graph = bool(st.get("graph"))
+        # 图形题不一定有 img/canvas：Pearson 的坐标图常是 SVG，且可能挂在
+        # scope 之外，`imgs` 会得到 0。只有 graph 也必须能截图。
+        if not imgs and not has_graph:
             return ""
         rect = st.get("rect") or {}
-        # qrect 有时只包住题面，不包题目配图；取它和所有图片的并集，
-        # 否则截图里只有文字、视觉模型当然答不出 Q4 这种带图题。
-        boxes = []
-        if rect and rect.get("w") and rect.get("h"):
-            boxes.append((int(rect.get("x") or 0), int(rect.get("y") or 0),
-                          int(rect.get("w") or 0), int(rect.get("h") or 0)))
-        boxes += [(int(i["x"]), int(i["y"]), int(i["w"]), int(i["h"]))
-                  for i in imgs]
-        if not boxes:
-            return ""
-        xs = [b[0] for b in boxes]
-        ys = [b[1] for b in boxes]
-        xe = [b[0] + b[2] for b in boxes]
-        ye = [b[1] + b[3] for b in boxes]
-        x = max(0, min(xs) - 40)
-        y = max(0, min(ys) - 40)
-        w = min(1800, max(xe) - x + 80)
-        h = min(1600, max(ye) - y + 80)
-        # 先按元素截图：iframe 里的 getBoundingClientRect 和 CDP 页面坐标
-        # 不一定同一套，先拿元素本身的 PNG 最稳；图片题不会截偏。
-        try:
-            _pic = str(drv.capture_pic(0) or "")
-            if _pic:
-                return _pic
-        except Exception:
-            pass
-        try:
-            _g = str(drv.capture_graph() or "")
-            if _g:
-                return _g
-        except Exception:
-            pass
-        try:
-            png = drv.capture_clip(x, y, w, h)
-            if png:
-                # capture_clip 返回 PNG 字节；capture_pic 返回 base64。
-                return (base64.b64encode(png).decode("ascii")
-                        if isinstance(png, (bytes, bytearray)) else str(png))
-        except Exception:
-            pass
-        return ""
+        # 截图来源（2026-12-04 真机核对）：
+        # - 选项图/多图题：文档里第一张 img 很可能只是「选项 A」的缩略图，
+        #   按元素截会让式神只看到一张选项图；这类题先截 qrect ∪ 所有图片
+        #   的整题区域。
+        # - 图形题：直接截 .xygraph 最准（SVG 的像素只能按元素截）。
+        # - 单张配图且没有选项：按元素截最稳（iframe 坐标与整页坐标不一定同源）。
+        has_choices = bool(st.get("radios") or st.get("checks"))
+
+        def _clip_b64() -> str:
+            boxes = []
+            if rect and rect.get("w") and rect.get("h"):
+                boxes.append((int(rect.get("x") or 0), int(rect.get("y") or 0),
+                              int(rect.get("w") or 0), int(rect.get("h") or 0)))
+            boxes += [(int(i["x"]), int(i["y"]), int(i["w"]), int(i["h"]))
+                      for i in imgs]
+            if not boxes:
+                return ""
+            xs = [b[0] for b in boxes]
+            ys = [b[1] for b in boxes]
+            xe = [b[0] + b[2] for b in boxes]
+            ye = [b[1] + b[3] for b in boxes]
+            x = max(0, min(xs) - 40)
+            y = max(0, min(ys) - 40)
+            w = min(1800, max(xe) - x + 80)
+            h = min(1600, max(ye) - y + 80)
+            try:
+                png = drv.capture_clip(x, y, w, h)
+            except Exception:
+                return ""
+            if not png:
+                return ""
+            # capture_clip 返回 PNG 字节；capture_pic 返回 base64。
+            return (base64.b64encode(png).decode("ascii")
+                    if isinstance(png, (bytes, bytearray)) else str(png))
+
+        if len(imgs) > 1 or has_choices:
+            _clip = _clip_b64()
+            if _clip:
+                return _clip
+        if has_graph:
+            try:
+                _g = str(drv.capture_graph() or "")
+                if _g:
+                    return _g
+            except Exception:
+                pass
+        if imgs:
+            try:
+                _pic = str(drv.capture_pic(0) or "")
+                if _pic:
+                    return _pic
+            except Exception:
+                pass
+        return _clip_b64()
 
     def _web_vision_spec(self, drv, st: dict, text: str, ctx: dict) -> dict:
         """图片题兜底：文字模型空答案/异常时，把题区截图交给视觉模型。"""
@@ -4927,6 +6063,8 @@ class App:
                 ctx["vision"],
                 prompts.web_messages_image(text, data_url),
                 {"effort": None, "extra": ctx.get("extra") or {}},
+                timeout=120.0,
+                retry_truncated=True,
             )
             return prompts.parse_web_answer(raw)
         except answer_engine.SolveCancelled:
@@ -4938,6 +6076,25 @@ class App:
     def _web_step(self, drv: "web.WebPlayer") -> bool:
         """处理一道题。返回 False 表示该停了（做完/被卡住）。"""
         st = drv.state()
+        try:
+            self._diag_qno = int(st.get("qno") or 0)
+            self._diag_part = list(st.get("part") or [])
+            _has_graph = bool(st.get("graph"))
+            _has_choices = bool(st.get("radios") or st.get("checks"))
+            _has_fields = bool(st.get("fields") or st.get("inputs")
+                               or st.get("selects") or st.get("dropdowns"))
+            if _has_graph:
+                self._diag_kind = "graph"
+            elif _has_choices and _has_fields:
+                self._diag_kind = "mixed"
+            elif _has_choices:
+                self._diag_kind = "choice"
+            elif _has_fields:
+                self._diag_kind = "fill"
+            else:
+                self._diag_kind = "other"
+        except Exception:
+            self._diag_qno, self._diag_part, self._diag_kind = 0, [], "other"
         # 重试提示只属于“同一道题”。一旦页面已经换题，旧提示必须丢掉，
         # 否则下一题会被当成重试、题号不自增，还会把上一题的答案提示带过去。
         try:
@@ -5298,7 +6455,11 @@ class App:
                 text += _formula
         if self._web_hint:
             text = self._web_hint + "\n\n" + text
-            self._web_hint = ""
+            # **不要在这里清掉提示**：接下来可能因为「控件在填写前又变了」
+            # 丢弃这一轮重读；提示一清，重读后的模型又会被页面上上一轮的
+            # 旧值带偏（2026-12-04 Q5 实测：复核已说「第1空应该是 0,6」，
+            # 但 stale 重读后提示没了，模型又填回 6）。
+            # 提示只在答对/判错换新提示/跳题时清。
         part_n, part_m = 0, 0
         try:
             pv = st.get("part") or []
@@ -5338,9 +6499,12 @@ class App:
             focus_text = "【当前这一节】\n" + _cur + "\n\n" + focus_text
         # 图题的多小问共享同一张图/图注；只给“当前小问”会丢掉图形描述，
         # 模型就只能回 CHOICE: -> / VALUE: ->（Q4 Part 2 实测）。
-        if part_n > 1:
+        # **第 1 小问同样要带整题上下文**：Pearson 常把图形描述放在
+        # 「Part 2」标题下面，只切 Part 1 会把图注整段丢掉（2026-12-04
+        # Q4 Part 1 实测：看不到 "coordinate system ..." 就完全答不出）。
+        if part_n > 1 or (part_n == 1 and part_m > 1):
             focus_text = (
-                "【整题上下文（含前面小问的已知条件；前面小问的答案只作参考、"
+                "【整题上下文（含前面小问的已知条件与图形描述；前面小问的答案只作参考、"
                 "绝对不要照抄；只回答【当前小问】）】\n"
                 + rich_text + "\n\n【当前小问】\n" + focus_text)
         # 小问提示只加在面板显示上；focus_text 自己会带一份，别重复。
@@ -5378,7 +6542,10 @@ class App:
 
         ctx = self._web_ctx
         imgs = st.get("imgs") or []
-        use_img = bool(imgs) and bool(ctx.get("vision"))
+        # 图形题不一定有 img/canvas：Pearson 的坐标图常是 SVG，而且可能挂在
+        # 答题区 scope 之外（`imgs` 只扫 scope，会得到 0）。只要页面里有
+        # `graph`，也要允许走视觉截图。（2026-12-04 Q4 实测 imgs=0、graph 有值）
+        use_img = (bool(imgs) or bool(st.get("graph"))) and bool(ctx.get("vision"))
         # P2-10：题面顺序和回填顺序必须是同一个顺序。
         # 以前 packet 用的是页面顺序，真正回填时 `_web_targets` 又把占位框
         # 提前、把第 N 个框提到最前 —— 多空题的「值1; 值2」就可能填到相反的框里。
@@ -5414,14 +6581,21 @@ class App:
                     res = llm.chat_once(
                         ctx["base"], ctx["key"], ctx["model"], msgs,
                         reasoning_effort=None, temperature=0.2,
-                        extra_body={"max_tokens": 2200}, timeout=90.0)
+                        extra_body={"max_tokens": WEB_MAX_TOKENS}, timeout=120.0)
                     return (res.text or "").strip()
                 return self._ask_cancellable(
                     ctx["base"], ctx["key"], ctx["model"], msgs, ctx,
-                    temperature=temperature)
+                    timeout=75.0 if tag == "sample" else 60.0,
+                    temperature=temperature,
+                    retry_truncated=False)
 
+            # 数学题用低温采样：高温三票很容易一起选到同一个错项。
+            # 第一次 0.25 / 3 路；带着判错提示重算时再降到 0.15 / 4 路。
             engine = answer_engine.AnswerEngine(
-                _ask_engine, samples=3, escalate=2, review=True, reasoner=True,
+                _ask_engine,
+                samples=4 if _is_retry else 3,
+                escalate=2, review=True, reasoner=True,
+                sample_temperature=0.15 if _is_retry else 0.25,
                 on_status=lambda t: self._web_status(t, "info"),
                 cancel=self.web_stop)
             # 视觉模型已经答出来时，不再跑 3 路文字采样。
@@ -5440,9 +6614,13 @@ class App:
             if self.web_stop.is_set():
                 return False
             self._web_model_fails += 1
+            auto_diag.event(self._diag_run, "solve", qno=self._diag_qno,
+                            part=self._diag_part, error_code="SOLVE_FAILED",
+                            outcome="failed", detail=str(e)[:180])
             self._web_status(f"魔理沙：多路求解失败——{e}（第 {self._web_model_fails} 次）", "err")
             if use_img and not vision_tried and not self._web_spec_has_answer(spec):
                 spec = self._web_vision_spec(drv, st, text, ctx) or spec
+                vision_tried = True
             if not self._web_spec_has_answer(spec):
                 if self._web_model_fails >= 3:
                     self._web_model_fails = 0
@@ -5453,7 +6631,25 @@ class App:
         # Q4（带图题）以前就是走到这里直接跳过，图片根本没交给视觉模型。
         if use_img and not vision_tried and not self._web_spec_has_answer(spec):
             spec = self._web_vision_spec(drv, st, text, ctx) or spec
+            vision_tried = True
+        # 配图是异步加载的：快照时 imgs 为空、等文字模型算完图才出现。
+        # 这时不能直接判“没给出答案”，要用最新快照再试一次视觉。
+        if (not self._web_spec_has_answer(spec) and not vision_tried
+                and ctx.get("vision")):
+            try:
+                _fresh = drv.state() or {}
+                _same = (int(_fresh.get("qno") or 0) == int(st.get("qno") or 0)
+                         and list(_fresh.get("part") or []) == list(st.get("part") or []))
+                if _same and _fresh.get("imgs"):
+                    self._web_status("灵梦：题目配图刚加载出来，改看截图再答一次…", "info")
+                    spec = self._web_vision_spec(drv, _fresh, text, ctx) or spec
+                    vision_tried = True
+            except Exception:
+                pass
         if not self._web_spec_has_answer(spec):
+            auto_diag.event(self._diag_run, "solve", qno=self._diag_qno,
+                            part=self._diag_part, error_code="NO_CANDIDATE",
+                            outcome="failed", detail="模型未给出可用答案")
             self._web_status("魔理沙：这题模型没给出可用答案，先记待人工。", "warn")
             return self._web_skip(drv, key)
 
@@ -5493,6 +6689,7 @@ class App:
                 try:
                     result2 = answer_engine.AnswerEngine(
                         _ask_engine, samples=2, escalate=1, review=False, reasoner=False,
+                        sample_temperature=0.2,
                         on_status=lambda t: self._web_status(t, "info"),
                         cancel=self.web_stop).solve(packet2)
                     spec = result2.spec
@@ -5987,6 +7184,12 @@ class App:
                     pass
             if fb == "correct":
                 self._web_ok += 1
+                auto_diag.event(self._diag_run, "check",
+                                qno=int(st_now.get("qno") or 0),
+                                part=st_now.get("part") or [],
+                                kind=self._diag_kind,
+                                stage="answer", outcome="correct",
+                                detail="平台判对")
                 self._web_round_failed = False
                 self._web_hint = ""
                 self._web_hint_qno = 0
@@ -6008,6 +7211,11 @@ class App:
                 time.sleep(0.6)
                 if self._web_wait_change(drv, key, timeout=12):
                     return True
+                # 判分框只有 OK、没有 Next 时，上面的 _web_next 会因为“弹窗还开着”
+                # 而拒绝点页面里的 Next。关掉弹窗后要再试一次，否则页面不自动
+                # 翻题时整轮会停在“没有下一题”。（2026-12-04 mock 实测）
+                if self._web_next(drv, key):
+                    return True
                 if self._web_jump_next_unanswered(drv):
                     return True
                 self._web_status(
@@ -6019,6 +7227,14 @@ class App:
             if fb in ("incorrect", "partial"):
                 _is_partial = fb == "partial"
                 self._web_fail += 1
+                auto_diag.event(self._diag_run, "check",
+                                qno=int(st_now.get("qno") or 0),
+                                part=st_now.get("part") or [],
+                                kind=self._diag_kind,
+                                stage="answer",
+                                error_code="PARTIAL" if _is_partial else "INCORRECT",
+                                outcome="partial" if _is_partial else "incorrect",
+                                detail="平台判错" if not _is_partial else "平台判部分正确")
                 self._web_round_failed = True
                 fb_text = drv.feedback_text()
                 wrong = ("多选 " + ",".join(spec["choices"])) if spec.get("choices") else \
@@ -6034,7 +7250,7 @@ class App:
                 self.q.put(("append", "ans", f"{_mark}（第 {tries} 次）：{fb_text[:60]}\n", "err"))
                 drv.click_text(r"^\s*ok\s*$")
                 time.sleep(0.8)
-                if tries <= 2 and not st_now.get("inDialog"):
+                if tries <= 1 and not st_now.get("inDialog"):
                     self._web_hint = (f"上一次填的答案是 【{wrong}】，被判错了。"
                                       f"题目给的提示是：【{fb_text[:120]}】。"
                                       "请换个思路重新计算，务必给出正确结果。")
@@ -6049,21 +7265,14 @@ class App:
                         self._web_status(
                             f"魔理沙：答错了，带着提示再算一次（第 {tries} 次重试）…", "warn")
                     return True
-                if not self._web_continue_wrong:
-                    self._web_status(
-                        f"魔理沙：第 {self._web_question} 题答错了，停下来给你看。", "err")
-                    return False
+                # 第二次仍被判错：**停在这里，绝不自动跳下一题**。
+                # 再点一次 Check 也只是把第三个错答案记进成绩；交给人工
+                # 改完再继续，才是「完成率但必须对」。
+                self._web_round_failed = True
                 self._web_status(
-                    f"魔理沙：第 {self._web_question} 题答错了，继续下一题。（对 {self._web_ok} / 错 {self._web_fail}）",
-                    "warn")
-                if drv.dialog_next():
-                    self._web_next(drv, key)
-                else:
-                    self._web_dismiss(drv)
-                    time.sleep(0.6)
-                    if not self._web_wait_change(drv, key, timeout=15):
-                        self._web_next(drv, key)
-                return True
+                    f"魔理沙：第 {self._web_question} 题连续 {tries} 次不对，"
+                    "停在这里等你手动改；不自动跳到下一题。", "err")
+                return False
 
             drv.click_text(r"^\s*ok\s*$")
             self._web_status("灵梦：没看到判分结果，先检查题目标记…", "warn")
@@ -6158,7 +7367,8 @@ class App:
                 speaker = "yukari"
             elif "魔理沙" in head:
                 speaker = "marisa"
-            self._notify("balance", "博麗神社 · 香火钱", text, avatar=speaker)
+            self._notify("balance", "博麗神社 · 香火钱", text, avatar=speaker,
+                         sound="kourindou_coin")
 
         if not key:
             text = "灵梦：连通行密钥都没填，你是来参拜的还是来许愿的？"
@@ -6240,6 +7450,9 @@ class App:
             self._clear_panel(ev[1])
         elif kind == "status":
             self._status(ev[1], ev[2] if len(ev) > 2 else "info")
+            if len(ev) > 2 and ev[2] == "err":
+                self._last_error = str(ev[1])
+                self._last_error_t = time.time()
         elif kind == "meta":
             self.meta_var.set(ev[1])
         elif kind == "balance_result":
@@ -6270,13 +7483,21 @@ class App:
                 pass
             self._refresh_action_status()
         elif kind == "notify":
-            self._do_notify(*ev[1:8])
+            self._do_notify(*ev[1:9])
         elif kind == "update_result":
             self._on_update_result(ev[1], ev[2], ev[3])
         elif kind == "barrier_closed":
             self._on_barrier_closed(ev[1], ev[2] if len(ev) > 2 else 0)
         elif kind == "clip_image":
             self._on_clip_image(ev[1])
+        elif kind == "tray":
+            action = ev[1] if len(ev) > 1 else ""
+            if action == "restore":
+                self._restore_from_float()
+            elif action == "dashboard":
+                self._on_float_dashboard()
+            elif action == "exit":
+                self._on_close()
         elif kind == "hotkey":
             if ev[1] == "capture":
                 self.action_capture()
@@ -6448,6 +7669,10 @@ class App:
                 self._beautify_ans()
             except Exception as exc:
                 _boot_log(f"beautify failed: {exc!r}")
+        try:
+            self._update_float_state()
+        except Exception:
+            pass
 
     def _status(self, text: str, level: str = "info") -> None:
         color = {"info": C["muted"], "ok": C["ok"], "warn": C["warn"], "err": C["err"]}.get(level, C["muted"])
@@ -6489,8 +7714,475 @@ class App:
             self.model_var.set(models[0])
         self._status(f"魔理沙：拿到 {len(models)} 个模型了！", "ok")
 
+    # ------------------------------------------------------------------ 悬浮窗 / 开机自启
+    def _on_close_request(self) -> None:
+        """右上角 ×：默认缩到悬浮窗；真正退出走小窗右键菜单。"""
+        if self._force_exit:
+            return
+        try:
+            if self.minimize_to_float_var.get():
+                self._hide_to_float("close")
+            else:
+                self._on_close()
+        except Exception:
+            self._on_close()
+
+    def _on_main_unmap(self, ev=None) -> None:
+        if ev is not None and getattr(ev, "widget", None) is not self.root:
+            return
+        if (not getattr(self, "_ui_ready", False) or self._suppress_unmap
+                or self._force_exit or getattr(self, "_capturing", False)):
+            return
+        try:
+            if not self.minimize_to_float_var.get():
+                return
+            if self.root.state() != "iconic":
+                return
+        except Exception:
+            return
+        try:
+            self.root.after(0, lambda: self._hide_to_float("minimize"))
+        except Exception:
+            pass
+
+    def _on_main_map(self, ev=None) -> None:
+        if ev is not None and getattr(ev, "widget", None) is not self.root:
+            return
+        if self._suppress_map:
+            return
+        # 关键：启动瞬移（先 deiconify 再缩窗）会留下一个迟到的 <Map>；
+        # 只有主窗口真的 normal 且已映射时，才隐藏悬浮窗。
+        try:
+            if self.root.state() != "normal" or not self.root.winfo_ismapped():
+                return
+        except Exception:
+            return
+        if self._float_visible and self._float is not None:
+            try:
+                self._float.hide()
+            except Exception:
+                pass
+            self._float_visible = False
+
+    def _ensure_float(self):
+        if self._float is not None:
+            return self._float
+        icon = os.path.join(ASSETS, "toast_icon.png")
+        if not os.path.exists(icon):
+            icon = os.path.join(ASSETS, "icon.png")
+        self._float = float_window.FloatWindow(
+            self.root, icon_path=icon, colors=C, font_ui=self.F_UI,
+            on_restore=self._restore_from_float,
+            on_exit=self._on_float_exit,
+            on_dashboard=self._on_float_dashboard,
+            on_move=self._save_float_pos,
+            pos=self._float_pos,
+            on_action=self._float_action)
+        self._update_float_state()
+        return self._float
+
+    def _hide_to_float(self, reason: str = "close") -> None:
+        if self._force_exit:
+            return
+        if not self.minimize_to_float_var.get():
+            self._on_close()
+            return
+        if self._float_visible:
+            return
+        try:
+            self._suppress_unmap = True
+            self.root.withdraw()
+            self.root.update_idletasks()
+        except Exception:
+            self._suppress_unmap = False
+            self._on_close()
+            return
+        finally:
+            self._suppress_unmap = False
+        try:
+            f = self._ensure_float()
+            f.show(self._float_pos)
+            self._float_visible = True
+            self._update_float(force=True)
+            self._start_float_tick()
+            self._float_hint(reason)
+        except Exception as exc:
+            self._float_visible = False
+            try:
+                self.root.deiconify()
+            except Exception:
+                pass
+            self._status(f"魔理沙：悬浮窗没张开——{exc}", "warn")
+
+    def _restore_from_float(self) -> None:
+        self._stop_float_tick()
+        try:
+            if self._float is not None:
+                self._float.hide()
+        except Exception:
+            pass
+        self._float_visible = False
+        try:
+            self._suppress_map = True
+            self.root.deiconify()
+            try:
+                self.root.state("normal")
+            except Exception:
+                pass
+            self.root.lift()
+            self.root.focus_force()
+        except Exception:
+            pass
+        finally:
+            self._suppress_map = False
+        try:
+            from modules import single_instance
+            single_instance.record_window(self.root)
+        except Exception:
+            pass
+
+    def _on_float_exit(self) -> None:
+        self._on_close()
+
+    def _on_float_dashboard(self) -> None:
+        try:
+            self._restore_from_float()
+            self._open_dashboard()
+        except Exception:
+            pass
+
+    def _save_float_pos(self, x: int, y: int) -> None:
+        try:
+            self._float_pos = [int(x), int(y)]
+            self.cfg["float_pos"] = list(self._float_pos)
+            settings.save(self.cfg)
+        except Exception:
+            pass
+
+    def _float_hint(self, reason: str = "close") -> None:
+        # 用户主动 X/最小化：每次都报信；开机自启：只在首次报信。
+        if reason not in ("close", "minimize", "autostart"):
+            return
+        first = not self._float_hint_seen
+        if reason == "autostart" and not first:
+            return
+        if first:
+            body = "灵梦：已经缩到右下角的小窗；左键/双击恢复，右键可以退出。"
+            self._float_hint_seen = True
+            self.cfg["float_hint_seen"] = True
+            try:
+                self._save_config()
+            except Exception:
+                pass
+        else:
+            body = "灵梦：又缩到小窗了；左键/双击恢复，右键退出。"
+        self._notify("float", "博麗神社 · 悬浮窗", body,
+                     force=True, avatar="reimu", sound="shrine_whisper")
+
+    def _update_float_state(self) -> None:
+        self._update_float(force=True)
+
+    def _start_float_tick(self) -> None:
+        self._stop_float_tick()
+        try:
+            self._float_tick_job = self.root.after(500, self._float_tick)
+        except Exception:
+            self._float_tick_job = None
+
+    def _stop_float_tick(self) -> None:
+        job = self._float_tick_job
+        self._float_tick_job = None
+        if job is not None:
+            try:
+                self.root.after_cancel(job)
+            except Exception:
+                pass
+
+    def _float_tick(self) -> None:
+        self._float_tick_job = None
+        if not self._float_visible:
+            return
+        self._update_float()
+        try:
+            self._float_tick_job = self.root.after(500, self._float_tick)
+        except Exception:
+            self._float_tick_job = None
+
+    def _float_metrics_now(self):
+        import time as _time
+        from modules import usage as _usage
+        now = _time.time()
+        if now - self._float_metric_t > 10:
+            try:
+                d = _usage.summary()
+                today = d.get("today") or {}
+                calls = int(today.get("calls") or 0)
+                cost = float(today.get("cost") or 0.0)
+            except Exception:
+                calls, cost = 0, 0.0
+            try:
+                pending = len(skip_ledger.load())
+            except Exception:
+                pending = 0
+            self._float_metrics = (calls, cost, pending)
+            self._float_metric_t = now
+        return self._float_metrics
+
+    def _float_answer_brief(self) -> str:
+        import re as _re
+        raw = (self.last_answer or "").strip()
+        if not raw:
+            raw = (getattr(self, "_ans_body", "") or "").strip()
+        if not raw:
+            return ""
+        raw = raw.replace("【思考过程】", "").strip()
+        m = _re.fullmatch(r"\s*(?:选项|option|答案|answer)?\s*[：:]?\s*([A-Ha-h])\s*[.。]?\s*", raw, _re.I)
+        if m:
+            return "选项 " + m.group(1).upper()
+        m = _re.match(r"^\s*(?:选项|option)\s*[：:]?\s*([A-Ha-h])\b(.*)", raw, _re.I)
+        if m:
+            rest = _re.sub(r"\s+", " ", m.group(2)).strip(" .、)）")
+            rest = rest[:26]
+            return "选项 " + m.group(1).upper() + ((" · " + rest) if rest else "")
+        m = _re.match(r"^\s*([A-Ha-h])\s*[.、)）]\s*(.+)$", raw)
+        if m:
+            rest = _re.sub(r"\s+", " ", m.group(2)).strip()
+            rest = rest[:26]
+            return "选项 " + m.group(1).upper() + ((" · " + rest) if rest else "")
+        m = _re.search(r"(?:答案|correct\s*answer|answer)\s*(?:是|为|[:：])?\s*([A-Ha-h])\b",
+                       raw, _re.I)
+        if m:
+            return "选项 " + m.group(1).upper()
+        first = ""
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line or line.startswith("【") or line.startswith("```"):
+                continue
+            first = line
+            break
+        if not first:
+            return ""
+        first = _re.sub(r"^[#>*\-\s]+", "", first)
+        first = _re.sub(r"\\boxed\{([^{}]*)\}", r"\1", first)
+        first = first.replace("$", "").replace("\\(", "").replace("\\)", "")
+        first = _re.sub(r"\s+", " ", first).strip()
+        if len(first) > 56:
+            first = first[:56] + "…"
+        return first
+
+    def _float_snapshot(self) -> dict:
+        import time as _time
+        now = _time.time()
+        calls, cost, pending = self._float_metrics_now()
+        if self.web_on or self.web_var.get():
+            stage = "web"
+        elif self.busy:
+            stage = {"recognize": "ocr", "ocr": "ocr", "translate": "translate",
+                     "answer": "answer"}.get(getattr(self, "_job_stage", ""), "answer")
+        elif self.auto_var.get():
+            stage = "auto"
+        elif self._last_error and now - self._last_error_t < 15:
+            stage = "error"
+        else:
+            stage = "idle"
+        hint = ""
+        if stage == "web":
+            qno = int(getattr(self, "_diag_qno", 0) or 0)
+            seen = len(getattr(self, "_web_seen", ()) or ())
+            hint = (f"第 {qno} 题" if qno else "准备中") + (f" · 已见 {seen}" if seen else "")
+        elif stage == "error":
+            hint = "点「主界面」查看详情"
+        elif stage == "answer":
+            hint = self.model_var.get() if getattr(self, "model_var", None) else ""
+        elif stage == "auto":
+            hint = "监听中"
+        progress = 1.0 if stage == "idle" else None
+        answer = self._float_answer_brief()
+        if stage == "web":
+            answer = ""
+            vals = []
+            for _k, _fid, _val in (getattr(self, "_web_last_fills", None) or []):
+                s = str(_val or "").strip()
+                if s:
+                    vals.append(s)
+            if vals:
+                joined = " · ".join(vals)
+                answer = joined[:56] + ("…" if len(joined) > 56 else "")
+            else:
+                # 全自动退治时，答案面板里有「【第 N 题】选 A,B / 填 ...」的摘要。
+                import re as _re
+                try:
+                    text = self._panel_text("ans")
+                except Exception:
+                    text = ""
+                for line in reversed(text.splitlines()):
+                    line = line.strip()
+                    if line.startswith("【第"):
+                        m = _re.match(r"【第\s*(\d+)\s*题】\s*(.*)", line)
+                        if m and m.group(2):
+                            body = _re.sub(r"\s+", " ", m.group(2)).strip()
+                            answer = (f"第 {m.group(1)} 题 · " + body)[:56]
+                        break
+        return {
+            "stage": stage,
+            "stage_text": float_window.STAGE_TEXT.get(stage, "待命"),
+            "hint": hint,
+            "metrics": f"今日 {calls} 抽 · ¥{cost:.2f} · 残党 {pending}",
+            "answer": answer,
+            "pending": int(pending),
+            "progress": progress,
+            "barrier": bool(self.browser_var.get() or self._barrier_last),
+            "web": bool(self.web_var.get() or self.web_on),
+            "auto": bool(self.auto_var.get()),
+        }
+
+    def _update_float(self, force: bool = False) -> None:
+        if not self._float_visible or self._float is None:
+            return
+        try:
+            self._float.apply_state(self._float_snapshot())
+        except Exception:
+            pass
+
+    def _float_action(self, action: str) -> None:
+        try:
+            if action == "restore":
+                self._restore_from_float()
+            elif action == "settings":
+                self._restore_from_float()
+                self._open_settings()
+            elif action == "dashboard":
+                self._restore_from_float()
+                self._open_dashboard()
+            elif action == "barrier":
+                self._run_action(self._toggle_browser)
+            elif action == "web":
+                self._run_action(self._toggle_web)
+            elif action == "stop":
+                self.action_stop()
+            elif action == "exit":
+                self._on_close()
+        except Exception as exc:
+            self._status(f"魔理沙：悬浮窗动作失败——{exc}", "warn")
+        finally:
+            self._update_float(force=True)
+
+    def _start_tray(self) -> None:
+        if self._tray is not None:
+            return
+        if os.environ.get("SHINICHI_NO_TRAY") == "1":
+            return
+        try:
+            self._tray = tray.TrayIcon(
+                os.path.join(ASSETS, "icon.ico"), APP_TITLE, self._tray_action)
+            self._tray.start()
+        except Exception as exc:
+            self._tray = None
+            try:
+                _boot_log(f"tray start failed: {exc!r}")
+            except Exception:
+                pass
+
+    def _tray_action(self, action: str) -> None:
+        try:
+            self.q.put(("tray", action))
+        except Exception:
+            pass
+
+    def _stop_tray(self) -> None:
+        t = self._tray
+        self._tray = None
+        if t is not None:
+            try:
+                t.stop()
+            except Exception:
+                pass
+
+    def _should_start_hidden(self) -> bool:
+        if not self._boot_autostart:
+            return False
+        if getattr(self, "_force_show_main", False):
+            return False
+        try:
+            if not self.startup_enabled_var.get():
+                return False
+            if not self.minimize_to_float_var.get():
+                return False
+        except Exception:
+            return False
+        try:
+            if str(self.cfg.get("onboarding_state") or "") != "done":
+                return False
+        except Exception:
+            pass
+        return True
+
+    def _start_hidden_to_float(self) -> None:
+        self._ui_ready = True
+        self._hide_to_float("autostart")
+
+    def _poll_restore_request(self) -> None:
+        self._restore_poll_job = None
+        try:
+            from modules import single_instance
+            if single_instance.take_restore() is not None:
+                self._restore_from_float()
+                self._status("灵梦：从悬浮窗回来了。", "info")
+        except Exception:
+            pass
+        try:
+            self._restore_poll_job = self.root.after(1200, self._poll_restore_request)
+        except Exception:
+            self._restore_poll_job = None
+
+    def _sync_startup_registration(self):
+        try:
+            enabled = bool(self.startup_enabled_var.get())
+            was = startup.is_enabled()
+            ok, msg = startup.sync(enabled, os.path.join(HERE, "app.pyw"))
+            self._startup_registered = bool(ok)
+            if not ok:
+                self._status(f"魔理沙：开机自启登记失败——{msg}", "warn")
+                try:
+                    _boot_log(f"autostart sync failed: {msg}")
+                except Exception:
+                    pass
+            elif enabled and not was:
+                self._notify("startup", "博麗神社 · 开机自启",
+                             "灵梦：已经把开机自启记进登录项了；不想开机启动可以在设置里关掉。",
+                             key="startup_auto", avatar="reimu",
+                             sound="shrine_whisper")
+            return ok, msg
+        except Exception as exc:
+            self._startup_registered = False
+            return False, str(exc)
+
     # ------------------------------------------------------------------ 退出
     def _on_close(self) -> None:
+        self._force_exit = True
+        self._ui_ready = False
+        try:
+            self._stop_float_tick()
+        except Exception:
+            pass
+        try:
+            self._stop_tray()
+        except Exception:
+            pass
+        try:
+            if self._restore_poll_job is not None:
+                self.root.after_cancel(self._restore_poll_job)
+        except Exception:
+            pass
+        self._restore_poll_job = None
+        try:
+            if self._float is not None:
+                self._float.hide()
+                self._float.destroy()
+        except Exception:
+            pass
+        self._float = None
+        self._float_visible = False
         try:
             self.cancel.set()
             self.web_stop.set()
@@ -6799,12 +8491,16 @@ def main() -> None:
     from modules import single_instance
 
     if not single_instance.begin():
-        if not single_instance.focus_existing():
-            try:
-                messagebox.showinfo(APP_TITLE, "符卡作业簿已经在运行，但暂时没找到它的窗口。\n"
-                                               "灵梦：门已经开着，别从窗户爬进来。")
-            except Exception:
-                pass
+        # 已有实例：先留一张“请恢复主界面”的纸条（悬浮窗会自己读取），
+        # 再尽量用 Win32 提一次；不再弹“找不到窗口”的模态框。
+        try:
+            single_instance.request_restore()
+        except Exception:
+            pass
+        try:
+            single_instance.focus_existing(timeout=0.4)
+        except Exception:
+            pass
         return
     capture.make_dpi_aware()
     capture.set_app_user_model_id("Shinichi.SpellCardHomework")
@@ -6831,7 +8527,7 @@ def main() -> None:
         except Exception:
             pass
 
-    splash = make_splash(root)
+    splash = None if "--autostart" in sys.argv else make_splash(root)
     state: dict = {"app": None, "booted": False}
 
     def boot() -> None:
@@ -6935,7 +8631,11 @@ def main() -> None:
         # 新装/重装由安装器写一次性请求，升级不重置首启状态。
         app._apply_onboarding_request()
 
-        root.protocol("WM_DELETE_WINDOW", app._on_close)
+        root.protocol("WM_DELETE_WINDOW", app._on_close_request)
+        try:
+            app._start_tray()
+        except Exception as _tray_e:
+            _boot_log(f"tray start outer failed: {_tray_e!r}")
         root.deiconify()
         root.lift()
         if trial_notice:
@@ -6988,6 +8688,19 @@ def main() -> None:
             app._schedule_update_check(first_launch=bool(_show_first))
         except Exception as _upd_e:
             _boot_log(f"update schedule failed: {_upd_e!r}")
+
+        # 首启/引导结束后再做登录项与“静默到悬浮窗”的判断。
+        app._force_show_main = bool(_show_first)
+        app._ui_ready = True
+        try:
+            app._sync_startup_registration()
+        except Exception as _sa_e:
+            _boot_log(f"startup registration failed: {_sa_e!r}")
+        try:
+            if app._should_start_hidden():
+                app._start_hidden_to_float()
+        except Exception as _sh_e:
+            _boot_log(f"start hidden failed: {_sh_e!r}")
 
     if splash is not None:
         splash[0].bind("<Button-1>", lambda _e: boot())

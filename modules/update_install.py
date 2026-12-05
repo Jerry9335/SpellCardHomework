@@ -25,7 +25,7 @@ function Show-Error($message) {
 try {
     $dirArg = '/DIR="' + $AppDir + '"'
     $instArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
-                  '/CLOSEAPPLICATIONS', $dirArg)
+                  '/CLOSEAPPLICATIONS', '/TASKS=""', $dirArg)
     $p = Start-Process -FilePath $Installer -ArgumentList $instArgs `
          -Verb RunAs -Wait -PassThru
     if ($p.ExitCode -ne 0) {

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>符卡作业簿 · Toast 铃声试听</title>
+<style>
+:root { color-scheme: dark; }
+body { margin:0; background:#12101c; color:#f2eef8;
+       font-family:"Microsoft YaHei",system-ui,sans-serif; }
+.wrap { max-width:980px; margin:0 auto; padding:32px 20px 60px; }
+h1 { color:#e8c46a; margin:0 0 6px; font-size:26px; letter-spacing:1px; }
+.sub { color:#a89fc7; margin:0 0 8px; }
+.warn { color:#ffb3a7; background:#2a1c22; border:1px solid #5a3038;
+         padding:10px 14px; border-radius:10px; margin:16px 0 24px; }
+.bar { display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px; }
+button { background:#231d3a; color:#f2eef8; border:1px solid #4b3f70;
+          border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
+button:hover { border-color:#e8c46a; color:#e8c46a; }
+button.gold { background:#e8c46a; color:#1c1830; border-color:#e8c46a;
+               font-weight:700; }
+.card { display:flex; gap:16px; background:#1c1830; border:1px solid #352d52;
+         border-radius:14px; padding:16px 18px; margin:0 0 14px; }
+.num { color:#e8c46a; font-size:22px; font-weight:700; opacity:.8;
+        min-width:34px; }
+.main { flex:1; min-width:0; }
+.head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+h3 { margin:0; font-size:18px; color:#f2eef8; }
+h3 small { color:#a89fc7; font-size:12px; font-weight:400; margin-left:6px; }
+.core { color:#8fe3b0; border:1px solid #35634a; border-radius:999px;
+         padding:1px 9px; font-size:11px; }
+.opt { color:#ffcf8f; border:1px solid #6b4f2a; border-radius:999px;
+        padding:1px 9px; font-size:11px; }
+.meta { color:#a89fc7; font-size:12px; margin:6px 0; }
+.desc { margin:6px 0 10px; }
+.note { color:#c9a86a; font-size:12px; margin:6px 0 0; }
+audio { width:100%; max-width:520px; height:36px; }
+.demo { background:#1c1830; border:1px solid #4b3f70; border-radius:12px;
+         padding:14px 16px; margin:0 0 24px; }
+.demo h2 { margin:0 0 8px; font-size:16px; color:#e8c46a; }
+.foot { color:#6f668c; font-size:12px; margin-top:28px; line-height:1.7; }
+</style></head><body><div class="wrap">
+<h1>博麗神社 · Toast 铃声试听</h1>
+<p class="sub">和风电子 / 神社铃 · 原创合成 · 44.1kHz 16-bit mono</p>
+<div class="warn">这是试听页，<b>还没有接入 Toast</b>，系统铃声暂未改动。
+先听，决定哪些保留、哪些要改；确认后我再接进程序。</div>
+<div class="demo">
+  <h2>一次听完全部</h2>
+  <audio controls preload="none" src="ringtones_demo.wav"></audio>
+</div>
+<div class="bar">
+  <button class="gold" onclick="playAll()">全部试听</button>
+  <button onclick="stopAll()">全部停止</button>
+</div>
+
+        <section class="card">
+          <div class="num">01</div>
+          <div class="main">
+            <div class="head">
+              <h3>博麗の鈴 <small>Hakurei Bell</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">灵梦 / 神社 · 0.9s ·
+                78 KB · 试用/结界提醒、需要庄重感的提示</p>
+            <p class="desc">低频神社铃打底，高音三连铃收尾；安静但压得住场。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_hakurei_bell.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">02</div>
+          <div class="main">
+            <div class="head">
+              <h3>符卡宣言 <small>Spell Declare</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">灵梦 / 退治开始 · 1.4s ·
+                121 KB · 全自动退治开始</p>
+            <p class="desc">D 阳音阶上行十六分琶音 + 铃音层，像在宣言一张符卡。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_spell_declare.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">03</div>
+          <div class="main">
+            <div class="head">
+              <h3>封印完了 <small>Seal Complete</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">灵梦 / 成功 · 1.7s ·
+                146 KB · 一轮退治完成（无失败）</p>
+            <p class="desc">更长的上行琶音、终和弦与星光马林巴，收得干净。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_seal_complete.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">04</div>
+          <div class="main">
+            <div class="head">
+              <h3>妖怪警報 <small>Youkai Warning</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">魔理沙 / 失败 · 1.1s ·
+                95 KB · 退治失败、结界超时/失败</p>
+            <p class="desc">低太鼓 + 小二度铃 + 下行拨弦；警觉但不刺耳。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_youkai_warning.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">05</div>
+          <div class="main">
+            <div class="head">
+              <h3>结界・開 <small>Border Open</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">紫 / 结界 · 1.2s ·
+                103 KB · 结界张开、浏览器连通</p>
+            <p class="desc">噪声 whoosh 上扬 + 高音铃，有空间被拉开的感觉。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_border_open.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">06</div>
+          <div class="main">
+            <div class="head">
+              <h3>结界・閉 <small>Border Close</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">紫 / 结界 · 1.0s ·
+                86 KB · 结界关闭、端口断开</p>
+            <p class="desc">反向 whoosh 下沉 + 低铃，干净收束。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_border_close.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">07</div>
+          <div class="main">
+            <div class="head">
+              <h3>号外 <small>Aya Extra</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">文文 / 更新 · 1.0s ·
+                86 KB · 发现新号外</p>
+            <p class="desc">纸张翻动 + 两音新闻号角；轻快、有文文味。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_aya_extra.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">08</div>
+          <div class="main">
+            <div class="head">
+              <h3>香火钱 <small>Kourindou Coin</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">香霖堂 / 余额 · 0.8s ·
+                69 KB · 香火钱、余额提示</p>
+            <p class="desc">高频铜钱碰撞 + 轻铃，短促不吵。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_kourindou_coin.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">09</div>
+          <div class="main">
+            <div class="head">
+              <h3>神社囁き <small>Shrine Whisper</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">灵梦 / 轻声 · 0.8s ·
+                69 KB · 悬浮窗首次提示、开机自启提示</p>
+            <p class="desc">极轻的两音笛声；夜里响也不吓人。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_shrine_whisper.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">10</div>
+          <div class="main">
+            <div class="head">
+              <h3>夜雀の音 <small>Sparrow Note</small></h3>
+              <span class='core'>核心</span>
+            </div>
+            <p class="meta">通用 / 信息 · 1.1s ·
+                95 KB · 没有新号外、检查失败、停止/一般提示</p>
+            <p class="desc">马林巴下行三音 + 一点笛声；柔和的信息音。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_sparrow_note.wav"></audio>
+            
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">11</div>
+          <div class="main">
+            <div class="head">
+              <h3>星屑 <small>Marisa Spark</small></h3>
+              <span class='opt'>可选</span>
+            </div>
+            <p class="meta">魔理沙 / 停止 · 1.0s ·
+                86 KB · 全自动退治停止</p>
+            <p class="desc">高频星屑拨弦 + 短 whoosh；像魔理沙收手。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_marisa_spark.wav"></audio>
+            <p class='note'>和「夜雀の音」二选一；喜欢更亮的停止音就用它。</p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="num">12</div>
+          <div class="main">
+            <div class="head">
+              <h3>最後の一言 <small>Last Word</small></h3>
+              <span class='opt'>可选</span>
+            </div>
+            <p class="meta">魔理沙 / 大收工 · 2.1s ·
+                181 KB · 全部退治完成、大收工</p>
+            <p class="desc">太鼓 + 长琶音 + 终和弦的 2 秒小终曲；只给真正收工时用。</p>
+            <audio controls preload="none"
+              src="../assets/sounds/toast_last_word.wav"></audio>
+            <p class='note'>如果你觉得一轮结果已经够用，可以不要这个更长版本。</p>
+          </div>
+        </section>
+<div class="foot">
+  <p>顺序：博麗の鈴 · 符卡宣言 · 封印完了 · 妖怪警報 · 结界・開 · 结界・閉 · 号外 · 香火钱 · 神社囁き · 夜雀の音 · 星屑 · 最後の一言</p>
+  <p>文件：assets/sounds/toast_*.wav · 生成器：tools/make_ringtones.py</p>
+  <p>所有铃声为原创合成，未使用东方 Project 原曲采样。</p>
+</div>
+<script>
+const players = Array.from(document.querySelectorAll('audio'))
+  .filter(a => !a.src.endsWith('ringtones_demo.wav'));
+let timer = null;
+function stopAll() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  players.forEach(a => { a.pause(); a.currentTime = 0; });
+}
+function playAll() {
+  stopAll();
+  let i = 0;
+  const play = () => {
+    if (i >= players.length) return;
+    const a = players[i++];
+    a.currentTime = 0;
+    a.play().catch(() => {});
+    a.onended = () => { timer = setTimeout(play, 420); };
+  };
+  play();
+}
+</script>
+</div></body></html>

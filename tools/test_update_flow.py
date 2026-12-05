@@ -23,14 +23,14 @@ a._show_update_dialog = lambda info: shown.append(info)
 a._notify = lambda *args, **kwargs: notified.append((args, kwargs))
 toastmod.show = lambda *args, **kwargs: True
 
-info = {"version": "1.0.7", "tag": "v1.0.7", "source": "gitee",
-        "date": "2026-11-30", "notes": "说明", "url": "https://example.com",
+info = {"version": "1.2.1", "tag": "v1.2.1", "source": "gitee",
+        "date": "2026-12-06", "notes": "说明", "url": "https://example.com",
         "download": "https://example.com/Setup.exe"}
 
 # 手动点击「立即打听」，发现新版本：窗口 + Toast
 a._on_update_result(info, "", True)
-assert a._update_offered == "v1.0.7"
-assert shown and shown[0]["version"] == "1.0.7"
+assert a._update_offered == "v1.2.1"
+assert shown and shown[0]["version"] == "1.2.1"
 assert notified and notified[-1][1].get("force") is True
 assert "文文" in notified[-1][0][2]
 print("  OK  manual new version -> dialog + forced toast")
@@ -62,14 +62,14 @@ assert notified and notified[-1][1].get("force") is True
 assert "结界" in notified[-1][0][2]
 print("  OK  manual error -> toast")
 
-# 自动检查发现新版本：只弹提示，不再额外 Toast（避免同一件事说两遍）
+# 自动检查发现新版本：弹窗 + 结果 Toast（与 _on_update_result 的注释一致）
 shown.clear()
 notified.clear()
 a._update_offered = ""
 a._on_update_result(info, "", False)
 assert shown
-assert not notified
-print("  OK  automatic new version -> dialog only (no toast)")
+assert notified
+print("  OK  automatic new version -> dialog + toast")
 
 # 首次启动完全不检查；后续启动只查一次
 calls = []
@@ -104,19 +104,19 @@ def walk(w):
 for w in root.winfo_children():
     if isinstance(w, tk.Toplevel) and "号外" in w.title():
         walk(w)
-assert "前往下载页" in texts
-assert "复制链接" in texts
-assert "稍后再说" in texts
-assert "让文文去取" not in texts
-print("  OK  update dialog offers manual download only")
+assert "让文文去取" in texts
+assert "打开号外页" in texts
+assert "晚点再说" in texts
+assert "封笔到…" in texts
+print("  OK  update dialog restores manual download choices")
 
 # 去重键（避开安静时段，否则 _do_notify 会按设计不写 seen）
 a._toast_seen = {}
 a.cfg["toast_seen"] = {}
 a.cfg["toast_quiet_start"] = 0
 a.cfg["toast_quiet_end"] = 0
-a._do_notify("update", "博麗神社 · 号外", "测试", key="v1.0.7")
-assert a.cfg["toast_seen"].get("update") == "v1.0.7"
+a._do_notify("update", "博麗神社 · 号外", "测试", key="v1.2.1")
+assert a.cfg["toast_seen"].get("update") == "v1.2.1"
 print("  OK  notify dedupe key stored")
 
 # 安静时段：手动 force 仍然写 seen / 不因 quiet 丢弃

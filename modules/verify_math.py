@@ -421,14 +421,37 @@ def verify_candidate(packet: dict, spec: dict) -> tuple[str, str]:
     """
     text = str(packet.get("text") or "")
     functions = extract_functions(text)
-    fields = list(packet.get("fields") or []) + list(packet.get("inputs") or [])
-    radios = list(packet.get("radios") or [])
-    drops = list(packet.get("dropdowns") or [])
+
+    def _active(items):
+        # 上一小问留下的控件还在 DOM 里：填空是 disabled，下拉是 locked。
+        # 不过滤会把「第 13 题 Part 2 的 x=」误判成「题目有下拉框，答案没给」，
+        # 从而丢掉正确答案（2026-12-05 C1 Q13 实测）。
+        return [x for x in items
+                if not x.get("disabled") and not x.get("locked")]
+
+    fields = _active(list(packet.get("fields") or [])
+                     + list(packet.get("inputs") or []))
+    radios = _active(list(packet.get("radios") or []))
+    drops = _active(list(packet.get("dropdowns") or []))
     choices = list(spec.get("choices") or ([] if not spec.get("choice")
                                            else [spec["choice"]]))
     values = list(spec.get("values") or ([] if not spec.get("value")
                                          else [spec["value"]]))
     matrix = spec.get("matrix")
+
+    # 模型改选了另一个选项时，页面上**旧选项**里的填空不属于它。
+    # 例如 Q7 原本选中 B（x=9，带一个填空 9），模型改选 H（continuous），
+    # 旧包的 Decoy3 仍留在 packet.fields 里；不剔除就会误判「有填空没给值」，
+    # 把正确的 H 丢掉（2026-12-04 实测：CHOICE: H 被引擎判成没交出答案）。
+    if len(choices) == 1:
+        _chosen = str(choices[0] or "").upper()
+        _checked = ""
+        for _r in radios:
+            if _r.get("checked"):
+                _checked = str(_r.get("letter") or "").upper()
+                break
+        if _chosen and _checked and _chosen != _checked:
+            fields = [f for f in fields if f.get("in_opt") != "checked"]
 
     # 控件完整性：模型漏答必须判失败
     if radios and not choices:

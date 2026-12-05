@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.1.7--hotfix-c8323c.svg" alt="v1.1.7-hotfix" />
+  <img src="https://img.shields.io/badge/version-1.2.0-c8323c.svg" alt="v1.2.0" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,7 +19,7 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 [中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
 
-![Main window](docs/main.png?v=1.1.7)
+![Main window](docs/main.png?v=1.2.0)
 
 ## Features
 
@@ -37,17 +37,30 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 - 🔍 **Balance check**: DeepSeek account balance
 - 🔐 **One machine, one code**: Ed25519 signatures, 3-day trial on first launch
 - 🌸 **Touhou Project fan-art UI** (AI-generated)
+- 🧿 **Tray + floating window**: when hidden, the main window becomes an 88×88 tile; hover for live status, answer summary and six quick actions; the tray restores it any time
+- ⏰ **Run at login**: HKCU Run entry, goes straight to the floating window, no admin rights needed
+- 🔔 **Custom notification sounds**: 12 original wa-ei / shrine-bell cues; Toasts are silent and play our WAV instead
 - 📰 **Update notice**: checks once per launch and only shows a prompt; open the download page or copy the link, never auto-installs
 
 ## Screenshots
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.1.7) | ![Download](docs/download_window.png?v=1.1.7) |
+| ![Splash](docs/splash.png?v=1.2.0) | ![Download](docs/download_window.png?v=1.2.0) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.1.7) | ![Settings](docs/settings.png?v=1.1.7) |
+| ![Update](docs/update_dialog.png?v=1.2.0) | ![Settings](docs/settings.png?v=1.2.0) |
+
+| 1.2.0 floating capsule | Notification sounds |
+| --- | --- |
+| ![Floating capsule](docs/float_capsule.png?v=1.2.0) | ![Notification sounds](docs/settings_sounds.png?v=1.2.0) |
+
+| 1.2.0 release notes | Dashboard |
+| --- | --- |
+| ![Release notes](docs/update_notes.png?v=1.2.0) | ![Dashboard](docs/dashboard.png?v=1.2.0) |
+
+> More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 
 ## Requirements
 
@@ -64,7 +77,9 @@ Download from [Releases](../../releases):
 
 | File | Description |
 | --- | --- |
-| `SpellCardHomework-Setup-1.1.7-hotfix.exe` | Standard installer (Inno Setup) |
+| `SpellCardHomework-Setup-1.2.0.exe` | Standard installer (Inno Setup) |
+
+> SHA256 (1.2.0 installer): `49c2a79c44289d17578b73d82dff9bf7832f2bf15c0fa7786ea9e68c8bb67926`
 
 ### Option 2: Run from source
 
@@ -148,6 +163,18 @@ docs/                  screenshots and docs
 
 > Only versions actually published on GitHub / Gitee Releases are listed here. Unreleased builds are no longer mixed into this log.
 
+### v1.2.0 (2026-12-06, stable)
+
+- **Tray + floating window**: X/minimize collapses the main window into an 88×88 spell-card tile; click/double-click restores, drag position is saved; hover opens a live capsule with today's draws/cost/pending, web progress, current model and a concise answer.
+- **Six floating actions**: open/close the barrier, start/stop auto-answering, stop, settings, dashboard, restore. The first five work while the main window is hidden.
+- **Tray**: click/double-click restores; right-click menu restores, opens the dashboard or exits; re-adds itself after Explorer restarts.
+- **Run at login**: HKCU Run value, default on; login goes straight to the floating window; can be disabled in Settings → Appearance.
+- **Custom Toast sounds**: 12 original wa-ei / shrine-bell cues; the Toast XML is silent and plays our WAV; only missing files/playback failures fall back to the system notification sound; toggle and preview in Settings.
+- **Panels and dashboard**: hide source/translation panels independently, renumber visible panels; square spell-card tiles auto-fit 4–8 columns with resize/span, drag-reorder and saved layout.
+- **Update channel**: defaults to Auto (Gitee first); one-time migration from the old GitHub-only setting; overwrite upgrades keep the completed state; release notes show once per version.
+- **Version marker**: app, installer, classic splash, file/MSIX versions and docs are unified at 1.2.0; auto-answer logic is unchanged and old settings are preserved.
+- **License survives overwrite upgrades**: the installer no longer inherits the “clear license” task, silent updates pass `/TASKS=""`, and the manual installer starts the app as the original user. Uninstall-reinstall still clears the license by design.
+
 ### v1.1.7-hotfix (2026-11-28, hotfix)
 
 - **Upgrade no longer resets onboarding**: the installer writes a one-shot `onboarding_request.json` only when the old exe is absent; overwrite upgrades preserve `done`.
@@ -219,10 +246,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q: The first launch went straight to the main window.**
-Check that About shows **v1.1.7-hotfix**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
+Check that About shows **v1.2.0**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
 
 **Q: The activation code is very long.**
-v1.1.7-hotfix codes are about 130 characters — paste the whole string.
+v1.2.0 codes are about 130 characters — paste the whole string.
 
 ## License and assets
 

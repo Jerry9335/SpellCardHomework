@@ -452,7 +452,7 @@ class SetupWizard(tk.Toplevel):
             side="left", padx=(10, 0))
 
         tk.Label(self.content,
-                 text="没有 Key？可以先跳过，之后在「设置 → 灵梦的通信术式」里补；不影响先看新手引导。",
+                 text="没有 Key？可以先跳过，之后在「设置 → 结界契约」里补；不影响先看新手引导。",
                  bg=self.bg, fg=self.muted, font=(self.F_UI, 9), anchor="w",
                  justify="left", wraplength=650).pack(fill="x", pady=(16, 8))
         steps = tk.Frame(self.content, bg=self.bg)

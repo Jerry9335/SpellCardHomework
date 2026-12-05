@@ -24,6 +24,10 @@ if ($env:SCH_TOAST_ICON) {
   $img = $t.GetElementsByTagName('image').Item(0)
   if ($img) { $img.SetAttribute('src', $env:SCH_TOAST_ICON) }
 }
+# 静音系统默认通知音；自定义铃声由 Python 侧播放。
+$audio = $t.CreateElement('audio')
+$audio.SetAttribute('silent', 'true')
+$t.DocumentElement.AppendChild($audio) > $null
 $n = [Windows.UI.Notifications.ToastNotification]::new($t)
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:SCH_TOAST_AUMID).Show($n)
 """
@@ -65,10 +69,13 @@ def icon_path() -> str:
 
 
 def show(title: str, body: str, aumid: str = AUMID,
-         icon: str = "", avatar: str = "", timeout: float = 8.0) -> bool:
+         icon: str = "", avatar: str = "", timeout: float = 8.0,
+         sound: str = "") -> bool:
     """弹一条带角色头像的系统通知；失败返回 False。
 
     avatar: reimu / marisa / yukari ...；传了就用对应圆形头像。
+    sound: 自定义铃声 cue；Toast 本身静音，弹窗成功后播放 WAV。
+           文件缺失/播放失败时由 sound 模块退回系统通知音。
     """
     image = ""
     if avatar:
@@ -99,9 +106,16 @@ def show(title: str, body: str, aumid: str = AUMID,
             timeout=timeout,
             creationflags=0x08000000,  # CREATE_NO_WINDOW
         )
-        return r.returncode == 0
+        ok = r.returncode == 0
     except Exception:
         return False
+    if ok and sound:
+        try:
+            from modules import sound as _sound
+            _sound.play(sound)
+        except Exception:
+            pass
+    return ok
 
 
 def in_quiet(cfg: dict, now=None) -> bool:

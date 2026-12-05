@@ -2409,7 +2409,10 @@ class WebPlayer:
     # ---- 数学输入：Pearson 编辑器是「边打边结构化」的 -------------------
     # 紫：那台编辑器的规矩很刁钻——敲下 `/`，光标就钻进分母；敲下 `^`，就钻进指数，
     # 都不肯自己出来。这时候你打一个 `)`，它会被吞进分母，整行标红。
-    # 要真的跳出来，得按**两下**右箭头（一下只到这一项末尾）。
+    # 分母里要按**两下**右箭头才出得来；指数/下标按**一下**就到这一项的末尾。
+    # （2026-12-05 C2-12.2 Q12 真机对照：分母里的 `(x^2+8)^2` 若在 `x^2` 后按
+    #   两下，光标会直接跳出分母，后面的 `+8` 跑到分式外、括号标成
+    #   eqParenUnmatched，Check 报 not in the correct form。）
     #
     # 所以填公式不能「整段塞进去再统一跳」，要一段段编排：
     # 普通片段整段插；遇到 `/` `^` `_` 先把这一项打完、跳出去，再继续。
@@ -2452,11 +2455,90 @@ class WebPlayer:
             time.sleep(self.MATH_SETTLE)
 
     def _math_escape(self, n: int = 2) -> None:
-        """从分母/指数里跳出来：等编辑器重排 → 两下右箭头 → 等光标落定。"""
+        """从分母/指数里跳出来：等编辑器重排 → 按 n 下右箭头 → 等光标落定。
+
+        分母/根号后面要按 2 下；指数后面只按 1 下。2026-12-05 C2-12.2 Q12
+        真机对照：`(x^2+8)^2` 在分母里时，指数后按 2 下会直接跳出分母，
+        后面的 `+8` 就跑到分式外面，括号被标成 eqParenUnmatched
+        （Check 报 not in the correct form）。按 1 下则结构正确。
+        """
         time.sleep(self.MATH_ARROW_WAIT)
         for _ in range(n):
             self._arrow_right()
         time.sleep(self.MATH_AFTER_ARROW)
+
+    @staticmethod
+    def _exponent_core(seg: str) -> str:
+        """指数内容去掉最外层括号：``(-1/2)`` -> ``-1/2``。"""
+        s = str(seg or "").strip()
+        if len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+            depth = 0
+            for j, ch in enumerate(s):
+                if ch in "([":
+                    depth += 1
+                elif ch in ")]":
+                    depth -= 1
+                    if depth == 0:
+                        return s[1:-1].strip() if j == len(s) - 1 else s
+        return s
+
+    @staticmethod
+    def _wants_sup_template(seg: str) -> bool:
+        """指数里带分式（``^(-1/2)``）时用上标模板，比 ``^(...)`` 稳。
+
+        2026-12-05 C2-12.2 Q13 实测：``^(...)`` 里的分式会让右括号被吞、
+        后面的因子被吸进指数，最后 eqParenUnmatched。工具栏的「上标」
+        模板会真正建一个指数框，在框里打 ``-1/2`` 才会形成干净的结构。
+        """
+        return "/" in WebPlayer._exponent_core(seg)
+
+    def _has_tool_button(self, cls: str) -> bool:
+        js = """(() => {
+          const b = document.querySelector('button.%s');
+          if (!b) return false;
+          const r = b.getBoundingClientRect();
+          return r.width > 2 && r.height > 2;
+        })()""" % cls
+        try:
+            return bool(self.js(js))
+        except Exception:
+            return False
+
+    def _click_tool_button(self, cls: str) -> bool:
+        """真实事件点公式编辑器工具栏按钮（分数 / 上标 / 根号）。"""
+        js = """(() => {
+          const b = document.querySelector('button.%s');
+          if (!b) return 'no';
+          const r = b.getBoundingClientRect();
+          const o = {bubbles: true, cancelable: true,
+                     clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0};
+          for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
+            b.dispatchEvent(new MouseEvent(t, o));
+          return 'ok';
+        })()""" % cls
+        try:
+            return str(self.js(js)) == "ok"
+        except Exception:
+            return False
+
+    def _sup_template(self, s: str, start: int, end: int) -> bool:
+        """用「上标」模板写一个指数。
+
+        步骤：把选区塌到末尾 → 点上标按钮 → 在指数框里直接打内容
+        （编辑器会把 ``-1/2`` 自己变成指数里的分式）→ 两下右箭头出模板。
+        """
+        if not self._has_tool_button("iconSup"):
+            return False
+        core = self._exponent_core(s[start:end])
+        self._arrow_right()          # 塌选区，否则模板会包住前面的底数
+        time.sleep(0.25)
+        if not self._click_tool_button("iconSup"):
+            return False
+        time.sleep(0.3)
+        self.insert(core)
+        time.sleep(0.3)
+        self._math_escape(2)         # 出分母 → 出上标，回到基线末尾
+        return True
 
     @staticmethod
     def _flat_group(s: str, start: int, end: int) -> bool:
@@ -2466,9 +2548,16 @@ class WebPlayer:
 
     @staticmethod
     def _flat_denom(s: str, start: int, end: int) -> bool:
-        """分母能不能整段一次打：再嵌一层 `/` 或根号，右括号又会被吞。"""
+        """分母能不能整段一次打。
+
+        再嵌一层 `/`、根号，或带 `^` / `_` 都不能整段插：编辑器的
+        insertText 不会把字符串里的 `^` 解析成结构，后面的字符会被
+        吸进指数，甚至套成「上标的上标」
+        （2026-12-05 C2-12.2 Q12 实测：分母变成 eqParenUnmatched +
+        Super Superscript 2，Check 报 not in the correct form）。
+        """
         seg = s[start:end]
-        return bool(seg) and "/" not in seg and "\\sqrt" not in seg
+        return bool(seg) and not any(k in seg for k in ("/", "^", "_", "\\sqrt"))
 
     def _primary_extent(self, s: str, i: int, end: int) -> int:
         """`^` / `_` 后面「一个单位」到哪儿结束（只算下标，不插入）。"""
@@ -2535,6 +2624,21 @@ class WebPlayer:
                 break
             j += 1
         return j
+
+    def _denom_extent(self, s: str, i: int, end: int) -> int:
+        """分母真正的右边界：括号组后面紧跟的 `^` / `_` 也属于分母。
+
+        2026-12-05 C2-12.2 Q11 实测：`22x/(x^2+8)^2` 的分母 `(x^2+8)`
+        在右括号处结束，`^2` 被当成整条分式的指数，页面显示成
+        `(22x/(x^2+8))^2`。这里把紧跟括号组的指数吃回分母里。
+        """
+        k = self._denom_end(s, i, end)
+        while k < end and s[k] in "^_":
+            e = self._primary_extent(s, k + 1, end)
+            if e <= k + 1:
+                break
+            k = e
+        return k
 
     def _type_denom(self, s: str, i: int, end: int) -> None:
         """把分母 [i, end) 打进去。括号递归处理，其余整段插。"""
@@ -2623,7 +2727,7 @@ class WebPlayer:
                 # 整组 + 简单分母：(a+b)/(c+d)
                 if (j + 1 < end and s[j + 1] == "/"
                         and self._flat_group(s, i + 1, j)):
-                    k = self._denom_end(s, j + 2, end)
+                    k = self._denom_extent(s, j + 2, end)
                     if k > j + 2 and self._flat_denom(s, j + 2, k):
                         self._math_put(s[i:k])
                         self._math_escape()
@@ -2635,7 +2739,7 @@ class WebPlayer:
                     k = self._primary_extent(s, j + 2, end)
                     if k > j + 2 and self._flat_primary(s, j + 2, k):
                         self._math_put(s[i:k])
-                        self._math_escape()
+                        self._math_escape(1)
                         i = k
                         continue
                 # 纯整组一次插：(x+1)
@@ -2655,7 +2759,7 @@ class WebPlayer:
                 i += 1
                 continue
             if c == "/":
-                k = self._denom_end(s, i + 1, end)
+                k = self._denom_extent(s, i + 1, end)
                 if k > i + 1 and self._flat_denom(s, i + 1, k):
                     self._math_put(s[i:k])      # "/2" 一次插
                     self._math_escape()
@@ -2668,14 +2772,19 @@ class WebPlayer:
                 continue
             if c in "^_":
                 k = self._primary_extent(s, i + 1, end)
+                if (c == "^" and k > i + 1
+                        and self._wants_sup_template(s[i + 1:k])
+                        and self._sup_template(s, i + 1, k)):
+                    i = k
+                    continue
                 if k > i + 1 and self._flat_primary(s, i + 1, k):
                     self._math_put(s[i:k])      # "^2" 一次插
-                    self._math_escape()
+                    self._math_escape(1)
                     i = k
                     continue
                 self._math_put(c)
                 i = self._type_primary(s, i + 1, end)
-                self._math_escape()
+                self._math_escape(1)
                 continue
             if c == "\\":
                 j = i + 1
@@ -2709,7 +2818,7 @@ class WebPlayer:
                     i = k2 + 1
                     continue
             if j < end and s[j] == "/":
-                k = self._denom_end(s, j + 1, end)
+                k = self._denom_extent(s, j + 1, end)
                 if k > j + 1 and self._flat_denom(s, j + 1, k):
                     self._math_put(s[i:k])      # "x+3/2" 一次插
                     self._math_escape()
@@ -2812,6 +2921,62 @@ class WebPlayer:
         if not s:
             return
         self._type_seq(s, 0, len(s))
+
+    def _ensure_dijit_registry(self) -> bool:
+        """确保主世界里有 Dojo registry（编辑器控件靠它取）。"""
+        for _ in range(25):
+            try:
+                res = str(self.eval_main("""(() => {
+                  if (window.__schDijitRegistry) return 'ok';
+                  if (!window.require) return 'no';
+                  window.require(['dijit/registry'], (r) => { window.__schDijitRegistry = r; });
+                  return 'loading';
+                })()"""))
+            except Exception:
+                return False
+            if res == "ok":
+                return True
+            if res == "no":
+                return False
+            time.sleep(0.12)
+        return False
+
+    def set_math_text(self, field_id: str, text: str) -> str:
+        """用编辑器自己的 ``_eqDoc.parse()`` 直接写入公式，返回写入后的值。
+
+        这是 2026-12-05 找到的可靠路径：编辑器内部语法接受
+        ``x^{2}`` / ``1/2`` / ``sqrt(x)`` / ``&infin;``，一次解析成完整结构，
+        不需要模拟按键，也不会出现括号被吞、上标套上标的问题。
+        写完调用 ``changed()`` 把 inputFilled 置真，并同步 aria-label
+        让播放器/读回都认这个值。失败返回空串，调用方回退到按键路径。
+        """
+        s = str(text or "")
+        if not s or not self._ensure_dijit_registry():
+            return ""
+        js = """(() => {
+          const r = window.__schDijitRegistry;
+          const el = document.getElementById(%s);
+          if (!r || !el) return '';
+          const w = r.byNode(el);
+          if (!w || !w._editor) return '';
+          const doc = w._editor._eqDoc;
+          if (!doc || typeof doc.parse !== 'function') return '';
+          try { doc.parse(%s); } catch (e) { return ''; }
+          try { w.changed(); } catch (e) {}
+          let label = '';
+          try { label = doc.getAccessiblePlainText(); } catch (e) {}
+          if (label) {
+            el.setAttribute('aria-label', label);
+            try { w.focusNode.setAttribute('aria-label', 'input field, ' + label); } catch (e) {}
+          }
+          let val = '';
+          try { val = w.getValue(); } catch (e) {}
+          return val || label || '';
+        })()""" % (json.dumps(field_id), json.dumps(s))
+        try:
+            return str(self.eval_main(js) or "")
+        except Exception:
+            return ""
 
     def commit_field(self, field_id: str) -> str:
         """把已填内容提交给 Pearson 的编辑器状态。
@@ -3209,6 +3374,22 @@ class WebPlayer:
             return self.capture_el(expr)
         except Exception:
             return None
+
+    def field_unmatched(self, field_id: str) -> int:
+        """这个公式编辑器里有多少个「没配对」的括号。
+
+        Pearson 把写坏的括号标成 `.eqParenUnmatched`（红色）。填完读一次，
+        不为 0 就说明结构被写坏了，不能拿去 Check。
+        """
+        js = """(() => {
+          const el = document.getElementById(%s);
+          if (!el) return -1;
+          return el.querySelectorAll('.eqParenUnmatched').length;
+        })()""" % json.dumps(field_id)
+        try:
+            return int(self.js(js))
+        except Exception:
+            return -1
 
     def field_text(self, field_id: str) -> str:
         """读编辑器的真实内容。

@@ -23,7 +23,7 @@ NAV = [
     ("contract", "结界契约", "模型与 API", "✦"),
     ("capture", "读符术式", "OCR 与截图", "☯"),
     ("auto", "退治术式", "自动答题", "⛩"),
-    ("look", "绘卷外观", "主题与通知", "❀"),
+    ("look", "绘卷外观", "主题 / 面板 / 启动", "❀"),
     ("usage", "香火钱", "用量与费用", "¥"),
     ("about", "神社登记", "授权与版本", "✧"),
 ]
@@ -87,6 +87,10 @@ class SettingsCenter(tk.Toplevel):
         self.v_effort = tk.StringVar(value=a.effort_var.get())
         self.v_ocr = tk.StringVar(value=a.ocr_var.get())
         self.v_translate = tk.BooleanVar(value=bool(a.trans_var.get()))
+        self.v_show_source = tk.BooleanVar(value=bool(a.show_source_var.get()))
+        self.v_startup = tk.BooleanVar(value=bool(a.startup_enabled_var.get()))
+        self.v_float = tk.BooleanVar(value=bool(a.minimize_to_float_var.get()))
+        self.v_startup_state = tk.StringVar(value=self._startup_state_text())
         self.v_temp = tk.DoubleVar(value=float(a.temp_var.get() or 0.2))
         self.v_extra = tk.StringVar(value=a.extra_var.get())
         self.v_method = tk.StringVar(value=a.method_var.get())
@@ -102,6 +106,7 @@ class SettingsCenter(tk.Toplevel):
         self.v_theme = tk.StringVar(
             value=str(self.cfg.get("theme", theme.THEME_CLASSIC)))
         self.v_toast = tk.BooleanVar(value=bool(a.toast_enabled_var.get()))
+        self.v_toast_sound = tk.BooleanVar(value=bool(a.toast_sound_var.get()))
         self.v_toast_update = tk.BooleanVar(value=bool(a.toast_update_var.get()))
         self.v_toast_trial = tk.BooleanVar(value=bool(a.toast_trial_var.get()))
         self.v_toast_balance = tk.BooleanVar(value=bool(a.toast_balance_var.get()))
@@ -121,10 +126,12 @@ class SettingsCenter(tk.Toplevel):
         self._all_vars = [
             self.v_provider, self.v_base, self.v_key, self.v_model, self.v_vision,
             self.v_vision_base, self.v_vision_key, self.v_effort, self.v_ocr,
-            self.v_translate, self.v_temp, self.v_extra, self.v_method,
+            self.v_translate, self.v_show_source, self.v_startup, self.v_float,
+            self.v_temp, self.v_extra, self.v_method,
             self.v_minimize, self.v_interval, self.v_settle, self.v_threshold,
             self.v_clip, self.v_browser, self.v_port, self.v_continue,
-            self.v_start_url, self.v_theme, self.v_toast, self.v_toast_update,
+            self.v_start_url, self.v_theme, self.v_toast, self.v_toast_sound,
+            self.v_toast_update,
             self.v_toast_trial, self.v_toast_balance, self.v_toast_auto,
             self.v_quiet_start, self.v_quiet_end, self.v_channel,
             self.v_update_enabled, self.v_update_interval,
@@ -132,6 +139,14 @@ class SettingsCenter(tk.Toplevel):
         ]
 
     # --------------------------------------------------------------- window
+    def _startup_state_text(self) -> str:
+        try:
+            from modules import startup as _startup
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            return "登录项：" + _startup.status(os.path.join(root, "app.pyw"))
+        except Exception:
+            return "登录项：未知"
+
     def _build_window(self) -> None:
         C = self.C
         self.title("博麗神社 · 境界設定")
@@ -413,11 +428,10 @@ class SettingsCenter(tk.Toplevel):
                       self._combo(g, self.v_ocr, ["自动", "视觉模型", "本地 OCR"]),
                       "自动 = 视觉优先，失败转本地")
         row = tk.Frame(g, bg=C["panel"])
-        ttk.Checkbutton(row, text="英文题自动翻译", variable=self.v_translate).pack(side="left")
         tk.Label(row, text="温度", bg=C["panel"], fg=C["muted"],
-                 font=(self.F_UI, 9)).pack(side="left", padx=(18, 4))
+                 font=(self.F_UI, 9)).pack(side="left", padx=(0, 4))
         self._spin(row, self.v_temp, 0.0, 2.0, 0.1, 5).pack(side="left")
-        self._add_row(g, 1, "译符", "翻译与温度", row, "英文题可自动转成中文")
+        self._add_row(g, 1, "译符", "翻译温度", row, "翻译开关在『外观 → 退治台面板』")
 
         g2 = self._card(body, "抽符与结界", "截屏方式、自动监视与剪贴板")
         self._add_row(g2, 0, "抽符方式", "截图方式",
@@ -478,6 +492,37 @@ class SettingsCenter(tk.Toplevel):
     # ------------------------------------------------------------------ page 4
     def _page_look(self, body: tk.Frame) -> None:
         C = self.C
+        g0 = self._card(body, "退治台面板", "主界面显示哪几块；保存后立即调整")
+        rowsrc = tk.Frame(g0, bg=C["panel"])
+        ttk.Checkbutton(rowsrc, text="是否显示① 魔理沙的摘录（题目誊抄）",
+                        variable=self.v_show_source).pack(side="left")
+        self._add_row(g0, 0, "摘录面板", "题目誊抄", rowsrc,
+                      "关闭只隐藏面板；OCR 仍会识别，答案不受影响")
+        rowtrans = tk.Frame(g0, bg=C["panel"])
+        ttk.Checkbutton(rowtrans, text="是否启用并显示② 慧音的翻译",
+                        variable=self.v_translate).pack(side="left")
+        self._add_row(g0, 1, "翻译面板", "慧音的翻译", rowtrans,
+                      "关闭后跳过翻译调用，直接按原题作答")
+        self._note(g0, "面板会按可见顺序重新编号：①②③。", C["muted"]).grid(
+            row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
+
+        g1 = self._card(body, "启动与悬浮窗", "登录自启与小窗")
+        rows = tk.Frame(g1, bg=C["panel"])
+        ttk.Checkbutton(rows, text="开机自启（登录 Windows 后自动打开）",
+                        variable=self.v_startup).pack(side="left")
+        self._add_row(g1, 0, "开机自启", "登录启动", rows,
+                      "走 HKCU 登录项，不需要管理员权限")
+        rowf = tk.Frame(g1, bg=C["panel"])
+        ttk.Checkbutton(rowf, text="最小化到悬浮窗（关闭/最小化时缩成小窗）",
+                        variable=self.v_float).pack(side="left")
+        self._add_row(g1, 1, "悬浮窗", "关闭/最小化缩窗", rowf,
+                      "小窗右键可恢复或退出；截图时自动让位")
+        tk.Label(g1, textvariable=self.v_startup_state, bg=C["panel"],
+                 fg=C["muted"], font=(self.F_UI, 9)).grid(
+            row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        self._note(g1, "两个都开时，登录后直接缩到悬浮窗。", C["muted"]).grid(
+            row=3, column=0, columnspan=3, sticky="w", pady=(2, 0))
+
         g = self._card(body, "绘卷主题", "主界面与启动画面的外观")
         unlocked = bool(self.cfg.get("theme_unlocked"))
         row = tk.Frame(g, bg=C["panel"])
@@ -519,9 +564,37 @@ class SettingsCenter(tk.Toplevel):
         tk.Label(quiet, text="点", bg=C["panel"], fg=C["muted"],
                  font=(self.F_UI, 9)).pack(side="left")
         self._add_row(g2, 2, "打盹", "安静时段", quiet, "安静时段不打扰；结界到期除外")
-        self._add_row(g2, 3, "试听", "测试通知",
+
+        from modules import sound as _sound
+        ring = tk.Frame(g2, bg=C["panel"])
+        ttk.Checkbutton(ring, text="播放自定义铃声", variable=self.v_toast_sound).pack(
+            side="left")
+        self._add_row(g2, 3, "铃声", "通知铃声", ring,
+                      "关闭后通知静音；文件缺失时退回系统通知音", sticky="w")
+
+        preview = tk.Frame(g2, bg=C["panel"])
+        self.v_sound_preview = tk.StringVar(
+            value=_sound.CUE_LABELS[0][1] if _sound.CUE_LABELS else "")
+        combo = self._combo(preview, self.v_sound_preview,
+                            [label for _cue, label in _sound.CUE_LABELS], width=18)
+        combo.pack(side="left")
+        self._button(preview, "试听", self._preview_sound, small=True).pack(
+            side="left", padx=(6, 0))
+        self._add_row(g2, 4, "试听", "铃声试听", preview,
+                      "选一条试听，不会弹通知", sticky="w")
+
+        self._add_row(g2, 5, "试听", "测试通知",
                       self._button(g2, "让式神传一声", self.app._test_toast, small=True),
-                      "弹一条测试通知", sticky="w")
+                      "弹一条测试通知（含铃声）", sticky="w")
+
+    def _preview_sound(self) -> None:
+        try:
+            from modules import sound as _sound
+            cue = _sound.cue_for_label(self.v_sound_preview.get())
+            if cue:
+                _sound.play(cue)
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------ page 5
     def _page_usage(self, body: tk.Frame) -> None:
@@ -909,6 +982,7 @@ class SettingsCenter(tk.Toplevel):
             return False
 
         a = self.app
+        old_startup = bool(getattr(a, "startup_enabled_var").get())
         a.base_var.set(self.v_base.get().strip())
         a.key_var.set(self.v_key.get().strip())
         a.model_var.set(self.v_model.get().strip())
@@ -918,6 +992,9 @@ class SettingsCenter(tk.Toplevel):
         a.effort_var.set(self.v_effort.get())
         a.ocr_var.set(self.v_ocr.get())
         a.trans_var.set(bool(self.v_translate.get()))
+        a.show_source_var.set(bool(self.v_show_source.get()))
+        a.startup_enabled_var.set(bool(self.v_startup.get()))
+        a.minimize_to_float_var.set(bool(self.v_float.get()))
         a.temp_var.set(float(nums["灵力温度"]))
         a.extra_var.set(raw_extra)
         a.method_var.set(self.v_method.get())
@@ -942,6 +1019,7 @@ class SettingsCenter(tk.Toplevel):
         except Exception:
             a.update_max_threads_var.set(8)
         a.toast_enabled_var.set(bool(self.v_toast.get()))
+        a.toast_sound_var.set(bool(self.v_toast_sound.get()))
         a.toast_update_var.set(bool(self.v_toast_update.get()))
         a.toast_trial_var.set(bool(self.v_toast_trial.get()))
         a.toast_balance_var.set(bool(self.v_toast_balance.get()))
@@ -965,6 +1043,15 @@ class SettingsCenter(tk.Toplevel):
         if not ok:
             self._set_status("魔理沙：呜哇，卷宗没写进去——检查配置目录权限。", C["err"])
             return False
+        try:
+            a._apply_panel_visibility()
+        except Exception:
+            pass
+        if old_startup != bool(a.startup_enabled_var.get()):
+            try:
+                a._sync_startup_registration()
+            except Exception:
+                pass
         self._dirty = False
         self._destroy()
         try:

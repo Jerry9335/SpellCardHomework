@@ -1,4 +1,5 @@
 import re
+import unicodedata
 """提示词：题目提取（视觉 OCR）、中文翻译、作答。"""
 
 OCR_SYSTEM = """你是一个精准的“题目提取器”。用户会给你一张屏幕截图，截图里是某道练习题。
@@ -103,6 +104,26 @@ WEB_PROMPT = (
     "  FIELD1: 第 1 个空的值\n"
     "  FIELD2: 第 2 个空的值\n"
     "（顺序就是空位清单的顺序；这种情况下 VALUE 行可以省略）\n"
+    # 一个空里填多个值：Pearson 常把「two values x = ___」做成一个填空，
+    # 模型只写一个值就会一直判错（2026-12-04 Q5 实测：应填 0,6，只填了 6）。
+    "如果同一个空要填多个值（题目说「用逗号分隔」、或选项里写 two values），\n"
+    "把所有值写在同一格里，用逗号分隔，例如 0,6；不要只写一个值。\n"
+    # 定义域缺口的处理（Pearson 口径，2026-12-04 实测 + 判分反馈）：
+    # 连续三条件要求双侧极限存在；函数只在 [a,∞) 上有定义时，定义域外
+    # 的整个区间 (−∞,a) 都算不连续。Pearson 的正确答案是
+    # 「discontinuous over the interval ___; the limit does not exist」，
+    # 区间填 (−∞,a)（例：k(x)=2e^{√(x-2)} → G: (−∞,2)）。
+    "定义域缺口的处理：如果函数只在 [a,∞)（或 (a,∞)）上有定义（例如 √(x-2)），\n"
+    "定义域外的整个区间都算不连续；选「discontinuous over the interval ___；\n"
+    "the limit does not exist」的选项（通常是 G），区间填 (−∞,a)，例如 (−∞,2)。\n"
+    "不要选「单值 x=a，极限不存在」（B）、「极限=某个值」（A）或「continuous」（H）。\n"
+    # 求导题：Pearson 这套练习更认负指数 + 分数系数，不认根号/分母里的 x。
+    # 2026-12-05 C1 Q5 实测：4/√x + 54/(7x^(1/7)) 被判格式/答案错，
+    # 4x^(-1/2)+(54/7)x^(-1/7) 才判对。
+    "求导题：最终答案优先写成负指数和分数系数，例如 4x^(-1/2)+(54/7)x^(-1/7)；\n"
+    "不要写成 4/√x 或 54/(7x^(1/7))。\n"
+    "VALUE/FIELD 行只写纯答案值，不要把题干里的 select、is/are、Type an ordered pair 等说明文字写进去；\n"
+    "有序对只写 (a,b)。坐标/有序对用精确分数，不要用小数近似，例如 (-4/7,-9)，不要 (-0.5714285714,-9)。\n"
     "矩阵元素不要乘开标量倍数，也不要因式分解。\n"
     "如果题目写了 Do not simplify / Do not evaluate / 不化简，就保留未化简的式子或分数"
     "（例如 5/10，不要写成 1/2）。\n"
@@ -187,6 +208,46 @@ def _parse_dropdown_nums(body: str) -> list[int]:
     return nums
 
 
+def strip_answer_tail(body: str) -> str:
+    """去掉题干里混进答案的 ``select:`` / ``choose:`` / ``click:`` 尾巴。
+
+    两种形态都要处理：
+    - ``(1.5,-2.25)select: (1.5,-2.25)`` -> ``(1.5,-2.25)``
+    - ``select: (1.5,-2.25)``             -> ``(1.5,-2.25)``（答案在冒号后）
+
+    2026-12-05 C1 Q12 / C2-12.2 Q13/Q19 实测：题干里的说明词会被式神整段抄回来，
+    而且会被抄成 ``s e l e c t``（字母间带空格）、``1.366select``（紧贴数字）、
+    甚至全角字母。所以先做 NFKC，再把**所有非字母字符去掉**后匹配，
+    最后把位置映射回原串切分。
+    """
+    s = unicodedata.normalize("NFKC", str(body or "")).strip()
+    letters: list[str] = []
+    pos: list[int] = []
+    for i, ch in enumerate(s):
+        low = ch.lower()
+        if "a" <= low <= "z":
+            letters.append(low)
+            pos.append(i)
+    m = re.search(r"(?:select|choose|click)", "".join(letters))
+    if not m or len(pos) < m.end():
+        return s
+    start = pos[m.start()]
+    end = pos[m.end() - 1] + 1
+    head = s[:start].strip(" ,;；，:")
+    tail = s[end:].strip(" :：,;；，")
+    return head or tail
+
+
+def _clean_answer_body(body: str) -> str:
+    """去掉模型从题干抄进来的说明词。
+
+    Pearson 题干常有 "is/are ___ select: ___"；模型有时把 select: 后面
+    那半句也塞进 VALUE，结果数学输入框里出现英文字母，必判错
+    （2026-12-05 C1 Q12 实测：VALUE: (1.5,-2.25) select: (1.5,-2.25)）。
+    """
+    return strip_answer_tail(body)
+
+
 def parse_web_answer(raw: str) -> dict:
     """把模型的三行回答解析成 {choice, matrix, value, raw}。"""
     import re
@@ -211,6 +272,7 @@ def parse_web_answer(raw: str) -> dict:
         head, _, body = line.partition(":")
         head = re.sub(r"^[\s*`#_]+|[\s*`#_]+$", "", head).strip().upper()
         body = body.strip()
+        body = _clean_answer_body(body)
         if re.match(r"^(FIELD|SELECT)\s*\d+$", head) or head == "GRAPH":
             pass                     # 逐空位协议（《作业侠客》的格式），下面单独处理
         elif head not in ("CHOICE", "MATRIX", "DROPDOWN", "VALUE"):

@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from modules.latex import MathStream, latex_to_text, to_editor_input, to_paste_input
+from modules.latex import MathStream, latex_to_text, to_editor_input, to_paste_input, to_editor_linear
 
 SAMPLES = [
     r"f(x) = $\sqrt{361 - x^2}$",
@@ -85,6 +85,13 @@ EDITOR_CASES = [
     # n 次根编辑器不认，必须转成指数
     (r"\sqrt[4]{2}", "(2)^(1/4)"),
     (r"\sqrt[3]{x}", "(x)^(1/3)"),
+    # 括号组 + 指数当分母：外层保护括号要去掉，交给逐段结构输入
+    (r"\frac{22x}{(x^2+8)^2}", "22x/(x^2+8)^2"),
+    ("22x/(x^2+8)^2", "22x/(x^2+8)^2"),
+    # 括号组后面跟着因子：括号不能拆（拆了 y 会被算进分母）
+    ("a/(2x)y", "a/(2x)y"),
+    # 分母是单一乘积（无指数）时仍去掉多余括号（2026-12-05 Q6 实测写法）
+    (r"\frac{7}{2\sqrt{7x}}", r"7/2\sqrt(7x)"),
 ]
 editor_ok = True
 for src, want in EDITOR_CASES:
@@ -143,20 +150,26 @@ def _typed(expr: str) -> str:
     return "".join(out)
 
 SEQ_CASES = [
-    # 分式：跳出去再落笔
-    ("x^-1", "x^(-1)→→"),
-    ("e^-x", "e^(-x)→→"),
+    # 指数：只按一下右箭头（两下在分母里会直接跳出分母）
+    ("x^-1", "x^(-1)→"),
+    ("e^-x", "e^(-x)→"),
     ("1/-2", "1/(-2)→→"),
     # 经典事故：5(x+3/2)^2 曾被写成 5(x+3/(2)^2)，右括号标红
-    ("5(x+3/2)^(2)-29/4", "5(x+3/2→→)^(2)→→-29/4→→"),
+    ("5(x+3/2)^(2)-29/4", "5(x+3/2→→)^(2)→-29/4→→"),
     # 分式后面还跟着因子：必须跳出分母，x 才在外头
     ("(1)/(2)x", "(1)/(2)→→x"),
     # 对数：log_6 p（无反斜杠、无反括号）
-    ("log_6 p", "log_6→→p"),
+    ("log_6 p", "log_6→p"),
     ("ln (2x+1)", "ln (2x+1)"),
     # n 次根换成指数后，指数里的分式同样要跳
-    ("(2)^(1/4)", "(2)^(1/4→→)→→"),
+    ("(2)^(1/4)", "(2)^(1/4→→)→"),
     ("\\sqrt(2x+1)", "\\sqrt(2x+1)→→"),
+    # 2026-12-05 C2-12.2 Q11：22x/(x^2+8)^2 曾被敲成 (22x/(x^2+8))^2
+    ("22x/(x^2+8)^2", "22x/(x^2→+8)^2→→"),
+    # 2026-12-05 C2-12.2 Q12：分母整段插会把 ^ 套成「上标的上标」
+    ("(6x^2+2x-48)/(x^2+8)^2",
+     "(6x^2→+2x-48)/(x^2→+8)^2→→"),
+    ("a/(2x)y", "a/(2x)→→y"),
 ]
 seq_ok = True
 for src, want in SEQ_CASES:
@@ -167,5 +180,28 @@ for src, want in SEQ_CASES:
     else:
         print(f"  OK  {src!r} -> {got!r}")
 print("按键序列:", "PASS" if seq_ok else "FAIL")
-if not (editor_ok and paste_ok and seq_ok):
+
+print("\n=== parse() 线性语法（编辑器 API 输入）===")
+LINEAR_CASES = [
+    ("x^2", "x^{2}"),
+    (r"x^{-2}", "x^{-2}"),
+    ("(6x^2+2x-48)/(x^2+8)^2", "(6x^{2}+2x-48)/(x^{2}+8)^{2}"),
+    ("-(1/2)(4t+3)t^(-1/2)(4t-3)^(-2)",
+     "-(1/2)(4t+3)t^{-1/2}(4t-3)^{-2}"),
+    (r"\log_{6}(p)", "log_{6} p"),
+    (r"(3,+\infty)", "(3,+&infin;)"),
+    (r"\sqrt{3}", "sqrt(3)"),
+    ("5", "5"),
+]
+linear_ok = True
+for src, want in LINEAR_CASES:
+    got = to_editor_linear(src)
+    if got != want:
+        linear_ok = False
+        print(f"  BAD {src!r} -> {got!r} (want {want!r})")
+    else:
+        print(f"  OK  {src!r} -> {got!r}")
+print("parse 线性语法:", "PASS" if linear_ok else "FAIL")
+
+if not (editor_ok and paste_ok and seq_ok and linear_ok):
     raise SystemExit(1)

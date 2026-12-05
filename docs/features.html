@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <script>
@@ -74,6 +74,79 @@ document.documentElement.classList.add("js");
 
         <div class="feature-row reveal">
           <div class="text">
+            <div class="en">Tray · 桌面</div>
+            <h3>系统托盘与悬浮窗</h3>
+            <p>主界面收起后，88×88 的符卡小窗接替它。小窗只在主界面隐藏/开机自启时出现，拖动会记住位置。</p>
+            <ul>
+              <li>托盘图标：左键/双击恢复，右键恢复/看板/退出</li>
+              <li>悬停展开实时胶囊：今日抽符、香火钱、残党、退治进度和答案简洁版</li>
+              <li>六项动作：结界开合、开始/停止退治、收工、设置、看板、主界面</li>
+              <li>F8 截图时自动让位，截完自动回来</li>
+            </ul>
+          </div>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/float_capsule.png?v=1.2.0" alt="悬浮窗实时胶囊" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="feature-row reverse reveal">
+          <div class="text">
+            <div class="en">Login · 自启</div>
+            <h3>开机自启与通知铃声</h3>
+            <p>登录后直接缩到悬浮窗，不需要管理员权限。Toast 不再播放系统默认音，改播 12 条原创和风电子/神社铃。</p>
+            <ul>
+              <li>HKCU 登录项，默认开启；设置里可关</li>
+              <li>号外、结界、退治开始/停止、结果、余额、悬浮窗分别对应不同铃声</li>
+              <li>设置 → 绘卷外观 → 式神传讯：开关、试听、测试通知</li>
+              <li>文件缺失/播放失败才退回系统音；安静时段与夜间轻声规则保留</li>
+            </ul>
+          </div>
+          <figure class="shot contain reveal" style="margin:0">
+            <img src="assets/img/settings_sounds.png?v=1.2.0" alt="通知铃声设置：12 条铃声与试听" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="feature-row reveal">
+          <div class="text">
+            <div class="en">Board · 看板</div>
+            <h3>面板开关与境界看板</h3>
+            <p>左侧摘录和翻译可独立隐藏，面板按可见顺序重新编号；境界看板也换成了可自由摆放的方形符卡格。</p>
+            <ul>
+              <li>隐藏摘录只影响显示，OCR 仍然识别</li>
+              <li>隐藏翻译会跳过翻译调用，按原题作答</li>
+              <li>看板自动排 4~8 列，右键改大小/跨格，拖动换位并保存</li>
+              <li>手动/自动翻面、授权徽章、图表与许可详情保留</li>
+            </ul>
+          </div>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/dashboard.png?v=1.2.0" alt="境界看板：方形符卡格" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="feature-row reverse reveal">
+          <div class="text">
+            <div class="en">Release · 新版本</div>
+            <h3>1.2.0 更新说明</h3>
+            <p>每个新版本首次打开时展示一次更新说明；覆盖升级保留已完成状态、授权和旧设置，只有新安装/卸载重装才重新走契约与引导。</p>
+            <ul>
+              <li>设置 → 神社登记 → 更新说明，可随时重看</li>
+              <li>更新渠道默认「自动（Gitee 优先）」，旧 GitHub 单渠道一次性迁移</li>
+              <li>经典启动图与文件版本统一为 1.2.0</li>
+              <li>自动答题逻辑没有改动</li>
+            </ul>
+          </div>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/update_notes.png?v=1.2.0" alt="1.2.0 更新说明" loading="lazy" />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="container">
+
+        <div class="feature-row reveal">
+          <div class="text">
             <div class="en">Capture · 抽符</div>
             <h3>截屏识别</h3>
             <p>按 F8，或者点左上角的「抽符 · 识别」。全屏、指定窗口、框选一块区域，灵梦都会把题目抽成文字。</p>
@@ -84,7 +157,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/main.png?v=1.1.7" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
+            <img src="assets/img/main.png?v=1.2.0" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
           </figure>
         </div>
 
@@ -100,7 +173,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings.png?v=1.1.7" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
+            <img src="assets/img/settings.png?v=1.2.0" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
           </figure>
         </div>
 
@@ -137,7 +210,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/usage.png?v=1.1.7" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
+            <img src="assets/img/usage.png?v=1.2.0" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
           </figure>
         </div>
 
@@ -153,7 +226,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/activation.png?v=1.1.7" alt="首次启动的结界许可窗口" loading="lazy" />
+            <img src="assets/img/activation.png?v=1.2.0" alt="首次启动的结界许可窗口" loading="lazy" />
           </figure>
         </div>
 
@@ -169,7 +242,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/about.png?v=1.1.7" alt="关于程序：版本、授权状态与素材声明" loading="lazy" />
+            <img src="assets/img/settings_panels.png?v=1.2.0" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
           </figure>
         </div>
       </div>
@@ -225,9 +298,9 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-3 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.1.7" alt="早上主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.1.7" alt="下午主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.1.7" alt="晚上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.0" alt="早上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.0" alt="下午主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.0" alt="晚上主题" loading="lazy" /></figure>
       </div>
     </div>
 
@@ -243,8 +316,8 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-2 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.1.7" alt="号外下载窗口" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.1.7" alt="下载完成窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.0" alt="号外下载窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.0" alt="下载完成窗口" loading="lazy" /></figure>
       </div>
     </div>
       </div>
@@ -252,7 +325,7 @@ document.documentElement.classList.add("js");
 
     <section class="section">
       <div class="container" style="text-align:center">
-        <a class="btn btn-primary reveal" href="download.html">前往下载 v1.1.7-hotfix</a>
+        <a class="btn btn-primary reveal" href="download.html">前往下载 v1.2.0</a>
         <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
         <a class="btn btn-ghost reveal" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
       </div>

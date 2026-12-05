@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import sys
 
 # 中文 Windows 控制台默认 GBK，打印 √ ² ∞ 会直接 UnicodeEncodeError
@@ -171,6 +172,137 @@ def main() -> int:
         got = str(_p.parse_web_answer(raw).get("value") or "")
         check(got == want, f"parse_web_answer({raw!r}) -> {got!r}（期望 {want!r}）")
     check(_p.parse_web_answer("B").get("choice") == "B", "裸字母按选项解析")
+
+    print()
+    print("=== 根号：裸 sqrt 必须转成编辑器命令 ===")
+    from modules import latex
+
+    for raw, want_count in [
+        ("sqrt(7x)", 1),
+        ("(sqrt(7(x+h))-sqrt(7x))/h", 2),
+        (r"\sqrt{7x}", 1),
+    ]:
+        got = latex.to_editor_input(raw)
+        plain = re.sub(r"\\sqrt\(", "", got)
+        check(got.count(r"\sqrt(") == want_count and "sqrt(" not in plain,
+              f"根号已转义：{raw}", got)
+
+    print()
+    print("=== 分母是单一乘积时不要多余括号 ===")
+    for raw, want in [
+        ("7/(2sqrt(7x))", r"7/2\sqrt(7x)"),
+        (r"\frac{7}{2\sqrt{7x}}", r"7/2\sqrt(7x)"),
+        ("7/(x+1)", "7/(x+1)"),
+        ("7/(1/2)", "7/(1/2)"),
+    ]:
+        got = latex.to_editor_input(raw)
+        check(got == want, f"分母括号：{raw}", got)
+
+    print()
+    print("=== VALUE 不要抄题干里的 select ===")
+    from modules import prompts as _prompts
+    for _raw, _want in [
+        ("VALUE: (1.5,-2.25) select: (1.5,-2.25)", "(1.5,-2.25)"),
+        # 2026-12-05 C1 Q12 实测：题干的 select: 和答案连在一起，没有空格
+        ("VALUE: (1.5,-2.25)select: (1.5,-2.25)", "(1.5,-2.25)"),
+        ("FIELD1: (1.5,-2.25)select：(1.5,-2.25)", "(1.5,-2.25)"),
+        # 模型只抄了标签、答案在冒号后面：不能剥成空值
+        ("VALUE: select: (1.5,-2.25)", "(1.5,-2.25)"),
+        # 2026-12-05 C2-12.2 Q13：select 被抄成字母间带空格的形态
+        ("VALUE: (1.5,-2.25) s e l e c t : (1.5,-2.25)", "(1.5,-2.25)"),
+        ("VALUE: -(1/2)(4t+3)t^(-1/2)(4t-3)^(-2) s e l e c t : "
+         "-(1/2)(4t+3)t^(-1/2)(4t-3)^(-2)",
+         "-(1/2)(4t+3)t^(-1/2)(4t-3)^(-2)"),
+        # 2026-12-05 C2-12.2 Q19：数字和 select 紧贴、标点/全角变体
+        ("VALUE: -1.366, 0, 1.366select: -1.366, 0, 1.366",
+         "-1.366, 0, 1.366"),
+        ("VALUE: -1.366, 0, 1.366ｓｅｌｅｃｔ：-1.366, 0, 1.366",
+         "-1.366, 0, 1.366"),
+        ("VALUE: s.e.l.e.c.t: 5", "5"),
+    ]:
+        _parsed = _prompts.parse_web_answer(_raw)
+        check(_parsed.get("value") == _want,
+              "VALUE 里的 select 已剥掉", repr(_parsed.get("value")))
+
+    print()
+    print("=== 即使解析漏了，填值前也要再剥一次；清不干净不许写 ===")
+    class _FillDrv:
+        def __init__(self, leftover=""):
+            self.leftover = leftover
+            self.typed = []
+            self.cleared = 0
+
+        def focus_field(self, fid):
+            pass
+
+        def wait_js(self, *args):
+            return True
+
+        def clear_field(self):
+            self.cleared += 1
+            return True
+
+        def field_text(self, fid):
+            return self.leftover or "enter your response here"
+
+        def key(self, *args):
+            pass
+
+        def commit_field(self, fid):
+            pass
+
+    def _fill_probe(leftover="", val="(1.5,-2.25)select: (1.5,-2.25)"):
+        _app = object.__new__(App)
+        _app._diag_run = ""
+        _app._diag_qno = 0
+        _app._diag_part = []
+        _app._web_status = lambda *a, **k: None
+        _app._fill_math_value = (
+            lambda drv, fid, v, hint="": (drv.typed.append(v), True)[1])
+        _drv = _FillDrv(leftover)
+        _err = App._fill_fields(
+            _app, _drv, [{"id": "S1", "label": "", "hint": ""}], [val])
+        return _err, _drv
+
+    _err, _drv = _fill_probe()
+    check(_err == "" and _drv.typed == ["(1.5,-2.25)"],
+          "填进输入框的是剥掉 select 的值", f"{_err!r} {_drv.typed!r}")
+
+    _err, _drv = _fill_probe(leftover="(1.5,-2.25)select: (1.5,-2.25)")
+    check(bool(_err) and not _drv.typed,
+          "输入框清不干净时停在原地，不往上写", f"{_err!r} {_drv.typed!r}")
+
+    print()
+    print("=== 含 ^ / _ 的分母/括号组不许整段插入 ===")
+    from modules import web as _web2
+
+    _wp = _web2.WebPlayer
+    for seg, why in [
+        ("(x^2+8)^2", "分母括号组里有指数"),
+        ("x^2+8", "分母里有指数"),
+        ("(x^2+8)", "分母括号组里有指数"),
+    ]:
+        check(not _wp._flat_denom(seg, 0, len(seg)), f"{why}：不整段插分母", seg)
+    check(_wp._flat_denom("2x", 0, 2), "纯乘积分母仍可整段插")
+    check(not _wp._flat_group("x^2+8", 0, len("x^2+8")),
+          "括号组里有指数：不整段插")
+
+    print()
+    print("=== 上一小问的 locked/disabled 控件不能算进验算 ===")
+    from modules import verify_math
+    _pkt = {
+        "text": "Find all the values of x where the tangent line is horizontal. x = ____",
+        "fields": [
+            {"id": "S3", "label": "0", "disabled": True},
+            {"id": "S2", "label": "3x^2-8x-6=0", "disabled": True},
+            {"id": "S1", "label": "enter your response here"},
+        ],
+        "dropdowns": [{"id": "FL1", "locked": True}],
+    }
+    _status, _detail = verify_math.verify_candidate(
+        _pkt, {"value": "(4 - sqrt(34))/3, (4 + sqrt(34))/3"})
+    check(not (_status == "fail" and "DROPDOWN" in _detail),
+          "locked 下拉框已被忽略", f"{_status}: {_detail}")
 
     print()
     print("=== 左右分栏题干不能只读右半边 ===")

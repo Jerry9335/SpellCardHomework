@@ -34,6 +34,39 @@ def _hwnd_path() -> str:
     return os.path.join(base, "SpellCardHomework", "instance.hwnd")
 
 
+def _restore_path() -> str:
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return os.path.join(base, "SpellCardHomework", "restore.request")
+
+
+def request_restore() -> None:
+    """第二个实例发现已有实例时，留一张“请恢复主界面”的纸条。"""
+    try:
+        path = _restore_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="ascii") as f:
+            f.write(str(time.time()))
+    except Exception:
+        pass
+
+
+def take_restore():
+    """取走纸条；返回时间戳或 None。"""
+    try:
+        path = _restore_path()
+        with open(path, encoding="ascii") as f:
+            raw = (f.read() or "").strip()
+        try:
+            os.remove(path)
+        except Exception:
+            pass
+        return float(raw) if raw else None
+    except FileNotFoundError:
+        return None
+    except Exception:
+        return None
+
+
 def _multi_allowed() -> bool:
     return os.environ.get("SHINICHI_ALLOW_MULTI") == "1"
 

@@ -228,7 +228,11 @@ class Handler(BaseHTTPRequestHandler):
         msgs = payload.get("messages") or []
         joined = json.dumps(msgs, ensure_ascii=False)
         has_image = "image_url" in joined
-        if has_image:
+        if "VERDICT" in joined:
+            # 交卷前复核：mock 也要按 VERDICT 协议回，否则整轮会被
+            # 「复核没拿到结论」拦下（test_web_app 曾因此只做 1/3 题）。
+            text = "VERDICT: OK"
+        elif has_image:
             text = OCR_TEXT
         elif "翻译" in joined:
             text = TRANS_TEXT

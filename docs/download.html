@@ -11,7 +11,7 @@ document.documentElement.classList.add("js");
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>下载 · 符卡作业簿</title>
-  <meta name="description" content="下载符卡作业簿 v1.1.7-hotfix：Windows 安装包，含校验和、系统要求与授权说明。" />
+  <meta name="description" content="下载符卡作业簿 v1.2.0：Windows 安装包，含校验和、系统要求与授权说明。" />
   <link rel="icon" href="assets/img/favicon.png" />
   <link rel="stylesheet" href="assets/css/style.css?v=20261124a" />
 </head>
@@ -65,7 +65,7 @@ document.documentElement.classList.add("js");
     <section class="download-hero">
       <div class="container">
         <h1>下载</h1>
-        <p>版本 v1.1.7-hotfix · 2026-11-28 · Windows 10 / 11 (x64)</p>
+        <p>版本 v1.2.0 · 2026-12-06 · Windows 10 / 11 (x64)</p>
       </div>
     </section>
 
@@ -74,27 +74,56 @@ document.documentElement.classList.add("js");
         <div class="dl-grid">
           <article class="dl-card reveal">
             <h3>安装包 · Setup</h3>
-            <div class="meta">SpellCardHomework-Setup-1.1.7-hotfix.exe · 约 60.6 MiB</div>
-            <div class="hash">SHA256 f85a1515bc34e10b392da0593da463f04e3272951bdd0d9ca706603f359c9f3b
+            <div class="meta">SpellCardHomework-Setup-1.2.0.exe · 约 59.8 MiB</div>
+            <div class="hash">SHA256 49c2a79c44289d17578b73d82dff9bf7832f2bf15c0fa7786ea9e68c8bb67926
               <div style="margin-top:8px">
-                <button class="copy-btn" data-copy="f85a1515bc34e10b392da0593da463f04e3272951bdd0d9ca706603f359c9f3b">复制校验和</button>
+                <button class="copy-btn" data-copy="49c2a79c44289d17578b73d82dff9bf7832f2bf15c0fa7786ea9e68c8bb67926">复制校验和</button>
               </div>
             </div>
             <div class="actions">
-              <a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.1.7-hotfix/SpellCardHomework-Setup-1.1.7-hotfix.exe">GitHub 下载</a>
-              <a class="btn btn-gitee" href="https://gitee.com/jerry6663/SpellCardHomework/releases/download/v1.1.7-hotfix/SpellCardHomework-Setup-1.1.7-hotfix.exe">Gitee 下载<span class="mini">国内推荐</span></a>
+              <a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.0/SpellCardHomework-Setup-1.2.0.exe">GitHub 下载</a>
+              <a class="btn btn-gitee" href="https://gitee.com/jerry6663/SpellCardHomework/releases/download/v1.2.0/SpellCardHomework-Setup-1.2.0.exe">Gitee 下载<span class="mini">国内推荐</span></a>
             </div>
             <div class="actions">
               <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest" target="_blank" rel="noopener">GitHub 发布页</a>
-              <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/tag/v1.1.7-hotfix" target="_blank" rel="noopener">Gitee 发布页</a>
+              <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/tag/v1.2.0" target="_blank" rel="noopener">Gitee 发布页</a>
             </div>
             <p class="dl-note">两个渠道提供同一个安装包，SHA256 一致；若某个渠道暂时打不开，请换另一个。</p>
           </article>
         </div>
 
         <div class="notice reveal">
-          安装包会先显示《最终用户许可协议》，需要选择「我同意」才能继续；
-          <b>卸载会清除本机的授权与试用记录</b>（设置与 API Key 会保留），重装后需要重新试用或激活。
+          安装包会先显示《最终用户许可协议》，需要选择「我同意」才能继续。
+          <b>覆盖升级会保留已激活授权与旧设置</b>；如果先卸载旧版再安装新版，卸载会按设计清除授权与试用记录。
+          新机/干净 Windows 用户仍可试用 3 天；试用防重置标记会跨卸载保留。
+        </div>
+        <p class="reveal" style="margin:16px 0 0;color:var(--muted)">
+          1.2.0 重点：系统托盘、88×88 悬浮窗与实时胶囊、开机自启、12 条原创通知铃声、面板开关、方形境界看板，
+          以及覆盖升级保留授权。自动答题逻辑未改动。
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="seal">景</span>
+          <h2>1.2.0 · 桌面新景</h2>
+          <p class="sub">收起主界面后，托盘与悬浮窗接替它</p>
+        </div>
+        <div class="grid grid-2">
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/float_capsule.png?v=1.2.0" alt="悬浮窗实时胶囊：今日抽符、香火钱、残党和快捷动作" loading="lazy" />
+          </figure>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/settings_sounds.png?v=1.2.0" alt="通知铃声设置：开关、12 条铃声与试听" loading="lazy" />
+          </figure>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/update_notes.png?v=1.2.0" alt="1.2.0 更新说明：系统托盘与悬浮窗" loading="lazy" />
+          </figure>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/dashboard.png?v=1.2.0" alt="境界看板：方形符卡格与实时数据" loading="lazy" />
+          </figure>
         </div>
       </div>
     </section>
@@ -166,7 +195,8 @@ document.documentElement.classList.add("js");
             <p>第一次点「先试用 3 天进入」才开始计时，三天到期后必须激活才能进入主界面。</p>
             <ul style="color:var(--muted);font-size:14px;padding-left:20px">
               <li>激活码绑定机器码，换电脑或重装系统需要重新申请</li>
-              <li>卸载会清除授权记录</li>
+              <li>覆盖升级保留授权；卸载重装会清除本机授权记录</li>
+              <li>试用防重置标记跨卸载保留，用过试用后不会重新发放</li>
               <li>1.0.1 之前的旧短码已作废</li>
               <li>把系统时间往回调会被判为异常，试用直接作废</li>
             </ul>
@@ -211,7 +241,7 @@ document.documentElement.classList.add("js");
           </details>
           <details class="faq">
             <summary>首次启动直接进了主界面？</summary>
-            <p>先确认「关于程序」里版本是 v1.1.7-hotfix，再看 <code>%APPDATA%\SpellCardHomework\boot.log</code> 里的 <code>access=</code> 记录，能看出它读到了什么授权状态。</p>
+            <p>先确认「关于程序」里版本是 v1.2.0，再看 <code>%APPDATA%\SpellCardHomework\boot.log</code> 里的 <code>access=</code> 记录，能看出它读到了什么授权状态。</p>
           </details>
           <details class="faq">
             <summary>换电脑了怎么办？</summary>

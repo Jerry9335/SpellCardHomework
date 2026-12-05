@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.1.7--hotfix-c8323c.svg" alt="v1.1.7-hotfix" />
+  <img src="https://img.shields.io/badge/version-1.2.0-c8323c.svg" alt="v1.2.0" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,7 +19,7 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.1.7)
+![主界面](docs/main.png?v=1.2.0)
 
 ## 功能
 
@@ -37,17 +37,30 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 - 🔍 **查余额**：DeepSeek 账户余额查询
 - 🔐 **一机一码**：Ed25519 签名，首次启动可试用 3 天
 - 🌸 **东方 Project 风格界面**（AI 生成的二次创作立绘）
+- 🧿 **系统托盘 + 悬浮窗**：主界面收起后缩成 88×88 小窗，悬停看实时状态与答案，六个快捷动作；托盘可随时恢复/看板/退出
+- ⏰ **开机自启**：HKCU 登录项，登录后直达悬浮窗，不需要管理员权限
+- 🔔 **自定义通知铃声**：12 条原创和风电子/神社铃，Toast 静音系统音，可按通知场景映射
 - 📰 **号外提示**：启动时检查一次新版本，只提示、不自动下载；可跳转下载页或复制链接，由你亲自安装
 
 ## 截图
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.1.7) | ![号外下载](docs/download_window.png?v=1.1.7) |
+| ![启动](docs/splash.png?v=1.2.0) | ![号外下载](docs/download_window.png?v=1.2.0) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.1.7) | ![设置](docs/settings.png?v=1.1.7) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.0) | ![设置](docs/settings.png?v=1.2.0) |
+
+| 1.2.0 悬浮窗胶囊 | 通知铃声设置 |
+| --- | --- |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.0) | ![通知铃声](docs/settings_sounds.png?v=1.2.0) |
+
+| 1.2.0 更新说明 | 境界看板 |
+| --- | --- |
+| ![更新说明](docs/update_notes.png?v=1.2.0) | ![境界看板](docs/dashboard.png?v=1.2.0) |
+
+> 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
 ## 系统要求
 
@@ -64,7 +77,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SpellCardHomework-Setup-1.1.7-hotfix.exe` | 常规安装包（Inno Setup） |
+| `SpellCardHomework-Setup-1.2.0.exe` | 常规安装包（Inno Setup） |
+
+> SHA256（1.2.0 安装包）：`49c2a79c44289d17578b73d82dff9bf7832f2bf15c0fa7786ea9e68c8bb67926`
 
 ### 方式二：源码运行
 
@@ -117,6 +132,12 @@ python app.pyw
 - 支持导出 表格文件
 - 费用为**估算值**，单价表在 `modules/usage.py` 的 `PRICES`，实际以平台账单为准
 
+## 自动答题诊断
+
+- 每轮「退治」会往 `%APPDATA%\SpellCardHomework\diagnostics\automation.jsonl` 追加记录：`run_id`、题号/小问、阶段、耗时、错误码和结果。
+- 只记录状态，不记录题目原文、答案、API Key 或 Cookie；文件超过 5 MB 自动轮转为 `.1`。
+- 汇总查看：`python tools\auto_report.py --last 10`；E2E 口径是「正确 /（正确 + 错误 + 待人工 + 跳过）」，不会只看答过的题。
+
 ## 从源码构建
 
 ```bat
@@ -147,6 +168,18 @@ docs/                  截图与文档
 ## 更新日志
 
 > 这里只列出实际发布到 GitHub / Gitee Releases 的版本；未发布构建不再混入正式记录。
+
+### v1.2.0（2026-12-06，正式版）
+
+- **系统托盘 + 悬浮窗**：主界面 X/最小化后缩成 88×88 小窗；左键/双击恢复，拖动记位置；悬停展开实时胶囊，显示今日抽符/香火钱/残党、退治进度、当前模型与答案简洁版。
+- **浮窗六动作**：张开/关闭结界、开始/停止退治、收工、设置、看板、回主界面；前五项可在主界面隐藏时直接执行。
+- **系统托盘**：左键/双击恢复；右键菜单可恢复/看板/退出；Explorer 重启后自动重新挂上。
+- **开机自启**：HKCU 登录项，默认开启；登录后直接缩到悬浮窗；设置 → 绘卷外观可关闭。
+- **自定义 Toast 铃声**：12 条原创和风电子/神社铃；Toast 静音系统默认音，改播 WAV；文件缺失/播放失败才退回系统音；设置里可开关和试听。
+- **面板与看板**：摘录/翻译面板可独立隐藏并按可见顺序编号；境界看板方形符卡格自动排 4~8 列，右键改大小/跨格、拖动换位、布局保存。
+- **更新渠道**：默认「自动（Gitee 优先）」，旧 GitHub 单渠道一次性迁移；覆盖升级保留已完成状态，更新说明每版首次打开展示一次。
+- **版本标记**：程序、安装包、经典启动图、文件版本/ MSIX 和说明统一为 1.2.0；自动答题逻辑不变，旧设置保留。
+- **升级保留授权**：覆盖升级不会继承「清除本机授权」任务，静默更新显式 `/TASKS=""`；手动安装器以原始用户启动程序。先卸载旧版再装新版时，卸载仍会按设计清授权。
 
 ### v1.1.7-hotfix（2026-11-28，热修复）
 
@@ -220,10 +253,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q：首次启动直接进了主界面？**
-先确认「关于程序」里版本是 **v1.1.7-hotfix**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
+先确认「关于程序」里版本是 **v1.2.0**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
 
 **Q：激活码太长？**
-v1.1.7-hotfix 的激活码约 130 字符，整段复制粘贴即可。
+v1.2.0 的激活码约 130 字符，整段复制粘贴即可。
 
 ## 开源协议与素材说明
 

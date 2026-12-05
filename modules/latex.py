@@ -671,6 +671,122 @@ def _paste_log(s: str) -> str:
     return "".join(out)
 
 
+def _power_end(s: str, i: int) -> int:
+    """指数（``^`` / ``_`` 后面那一段）到哪儿结束。
+
+    支持 ``^2``、``^(...)``、``^-2``、``^\\pi``；读不完整时返回 n。
+    """
+    n = len(s)
+    while i < n and s[i] in " \t":
+        i += 1
+    if i >= n:
+        return n
+    if s[i] in "+-" and i + 1 < n:
+        i += 1
+    if i >= n:
+        return n
+    if s[i] in "([":
+        depth = 0
+        j = i
+        while j < n:
+            if s[j] in "([":
+                depth += 1
+            elif s[j] in ")]":
+                depth -= 1
+                if depth == 0:
+                    return j + 1
+            j += 1
+        return n
+    if s[i] == "\\":
+        j = i + 1
+        while j < n and s[j].isalpha():
+            j += 1
+        return j
+    return i + 1
+
+
+def _denom_consumes_all(expr: str) -> bool:
+    """按编辑器的分母规则，这段表达式能不能被分母完整吃掉。
+
+    分母若以括号开头，只吃第一组，后面紧跟的 `^` / `_` 归分母；
+    否则吃到顶层 `+` / `-` 为止。只有能整段吃下，才允许去掉外层括号。
+    """
+    n = len(expr)
+    if not n:
+        return False
+    i = 0
+    if expr[i] in "([":
+        depth = 0
+        j = i
+        while j < n:
+            if expr[j] in "([":
+                depth += 1
+            elif expr[j] in ")]":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if j >= n or depth != 0:
+            return False
+        i = j + 1
+    else:
+        depth = 0
+        while i < n:
+            c = expr[i]
+            if c in "([":
+                depth += 1
+            elif c in ")]":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif depth == 0 and c in "+-/,*":
+                break
+            i += 1
+    while i < n and expr[i] in "^_":
+        e = _power_end(expr, i + 1)
+        if e <= i + 1:
+            break
+        i = e
+    return i == n
+
+
+def _strip_simple_denom_parens(s: str) -> str:
+    """把 ``a/(2\\sqrt(7x))`` 改成 ``a/2\\sqrt(7x)``。
+
+    只去掉分母是单一乘积、且后面不再接东西时的外层括号：
+    - ``a/(x+1)``、``a/(1/2)`` 保持原样；
+    - ``a/(x+1)^2`` 里的括号保留（指数属于分母，拆了会变成整个分式平方）；
+    - ``a/(2x)y``、``a/(2x)/3`` 也不能拆（后面的因子/除号会被算进分母）。
+    """
+    out: list[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] == "/" and i + 1 < n and s[i + 1] == "(":
+            depth = 0
+            j = i + 1
+            while j < n:
+                if s[j] in "([":
+                    depth += 1
+                elif s[j] in ")]":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            if j < n and depth == 0:
+                inner = s[i + 2:j]
+                nxt = s[j + 1] if j + 1 < n else ""
+                if (inner
+                        and _denom_consumes_all(inner)
+                        and (not nxt or nxt in "+-)]},;")):
+                    out.append("/" + inner)
+                    i = j + 1
+                    continue
+        out.append(s[i])
+        i += 1
+    return "".join(out)
+
+
 def _editor_frac(s: str) -> str:
     """咲夜：把公式书里的 frac 拆成 Pearson 编辑器认得的 a/b。
 
@@ -799,8 +915,14 @@ def to_editor_input(text: str) -> str:
     # 咲夜：再把上标/下标拆成括号，然后处理根号和分式，嵌套才不会互相绊脚。
     s = re.sub(r"\^\{([^{}]*)\}", lambda m: "^(" + m.group(1) + ")", s)
     s = re.sub(r"_\{([^{}]*)\}", lambda m: "_(" + m.group(1) + ")", s)
+    # 模型常把根号写成裸 `sqrt(...)`（不是 `\sqrt`）。编辑器会把它当
+    # 五个字母 "sqrt" 的字面文本，Check 必判错；先补回反斜杠再走
+    # `_editor_sqrt`，真页面会渲染成 StartRoot … EndRoot（2026-12-05 Q6 实测）。
+    s = re.sub(r"(?<![A-Za-z\\])sqrt\s*(?=\()", r"\\sqrt", s, flags=re.I)
+    s = re.sub(r"√\s*(?=[(A-Za-z0-9])", r"\\sqrt", s)
     s = _editor_sqrt(s)
     s = _editor_frac(s)
+    s = _strip_simple_denom_parens(s)
     # 分式/根号内部可能还有一层上标，再补一次。
     s = re.sub(r"\^\{([^{}]*)\}", lambda m: "^(" + m.group(1) + ")", s)
     # 负指数/负分母必须加括号；指数只吃一个 token，不能跨过隐式乘法。
@@ -838,6 +960,74 @@ _PASTE_CMD = {
     "tau": "τ", "epsilon": "ε",
     "left": "", "right": "", "quad": "", "qquad": "", "displaystyle": "",
 }
+
+
+def _brace_scripts(s: str) -> str:
+    """把 ``^2`` / ``^(-1/2)`` / ``_6`` 改成编辑器 parse() 认的 ``^{2}`` / ``_{6}``。
+
+    2026-12-05 C2-12.2 Q13 实测：编辑器内部语法要求指数/下标必须带花括号
+    （``x^2`` 会报 "Expected { or literal character for script"）。
+    """
+    out: list[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch in "^_":
+            out.append(ch + "{")
+            j = i + 1
+            if j < n and s[j] in "([":
+                depth = 0
+                k = j
+                while k < n:
+                    if s[k] in "([":
+                        depth += 1
+                    elif s[k] in ")]":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    k += 1
+                if k < n:
+                    out.append(s[j + 1:k] + "}")
+                    i = k + 1
+                    continue
+            elif j < n and s[j] == "{":
+                k = s.find("}", j)
+                if k > 0:
+                    out.append(s[j + 1:k] + "}")
+                    i = k + 1
+                    continue
+            elif j < n and s[j] == "\\":
+                k = j + 1
+                while k < n and s[k].isalpha():
+                    k += 1
+                out.append(s[j:k] + "}")
+                i = k
+                continue
+            elif j < n:
+                out.append(s[j] + "}")
+                i = j + 1
+                continue
+            out.append("}")
+            i = j
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def to_editor_linear(text: str) -> str:
+    """把答案转成 Pearson 编辑器 ``_eqDoc.parse()`` 的内部线性语法。
+
+    和 `to_editor_input` 的区别只有几处 parse() 的硬性要求：
+    - 指数/下标必须带花括号：``^(-1/2)`` -> ``^{-1/2}``；
+    - 无穷写成 HTML 实体 ``&infin;``（``\\inf`` / ``∞`` 都会被拆成字母）；
+    - 根号写成 ``sqrt(...)``（不带反斜杠）。
+    """
+    s = to_editor_input(text)
+    s = re.sub(r"\\inf\b|\\infty\b|∞", "&infin;", s)
+    s = re.sub(r"\\sqrt\s*\(", "sqrt(", s)
+    return _brace_scripts(s)
 
 
 def _paste_sqrt(s: str) -> str:
@@ -959,6 +1149,9 @@ def aria_to_plain(text: str) -> str:
     s = re.sub(r"\bSuperscript\s*(?:Baseline\s*)?", "^", s)
     s = re.sub(r"\bSubscript\s*", "_", s)
     s = re.sub(r"\bBaseline\b", "", s)
+    # 根号回读：`StartRoot ... EndRoot` → `sqrt(...)`；否则和输入值永远对不上。
+    s = re.sub(r"\bStartRoot\b", "sqrt(", s)
+    s = re.sub(r"\bEndRoot\b", ")", s)
     s = re.sub(r"\bleft parenthesis\b", "(", s)
     s = re.sub(r"\bright parenthesis\b", ")", s)
     s = re.sub(r"\bleft bracket\b", "[", s)
