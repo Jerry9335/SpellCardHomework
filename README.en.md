@@ -19,9 +19,9 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 [中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
 
-![Main window](docs/main.png?v=1.2.0)
+![Main window](docs/main.png?v=1.2.0-2)
 
-![Chenwuxiao main window](docs/theme_main.png?v=1.2.0)
+![Chenwuxiao main window](docs/theme_main.png?v=1.2.0-2)
 
 ## Features
 
@@ -48,19 +48,19 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.2.0) | ![Download](docs/download_window.png?v=1.2.0) |
+| ![Splash](docs/splash.png?v=1.2.0-2) | ![Download](docs/download_window.png?v=1.2.0-2) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.2.0) | ![Settings](docs/settings.png?v=1.2.0) |
+| ![Update](docs/update_dialog.png?v=1.2.0-2) | ![Settings](docs/settings.png?v=1.2.0-2) |
 
 | 1.2.0 floating capsule | Notification sounds |
 | --- | --- |
-| ![Floating capsule](docs/float_capsule.png?v=1.2.0) | ![Notification sounds](docs/settings_sounds.png?v=1.2.0) |
+| ![Floating capsule](docs/float_capsule.png?v=1.2.0-2) | ![Notification sounds](docs/settings_sounds.png?v=1.2.0-2) |
 
 | 1.2.0 release notes | Dashboard |
 | --- | --- |
-| ![Release notes](docs/update_notes.png?v=1.2.0) | ![Dashboard](docs/dashboard.png?v=1.2.0) |
+| ![Release notes](docs/update_notes.png?v=1.2.0-2) | ![Dashboard](docs/dashboard.png?v=1.2.0-2) |
 
 > More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 

@@ -19,9 +19,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.2.0)
+![主界面](docs/main.png?v=1.2.0-2)
 
-![晨午宵主界面](docs/theme_main.png?v=1.2.0)
+![晨午宵主界面](docs/theme_main.png?v=1.2.0-2)
 
 ## 功能
 
@@ -48,19 +48,19 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.0) | ![号外下载](docs/download_window.png?v=1.2.0) |
+| ![启动](docs/splash.png?v=1.2.0-2) | ![号外下载](docs/download_window.png?v=1.2.0-2) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.0) | ![设置](docs/settings.png?v=1.2.0) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.0-2) | ![设置](docs/settings.png?v=1.2.0-2) |
 
 | 1.2.0 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
-| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.0) | ![通知铃声](docs/settings_sounds.png?v=1.2.0) |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.0-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.0-2) |
 
 | 1.2.0 更新说明 | 境界看板 |
 | --- | --- |
-| ![更新说明](docs/update_notes.png?v=1.2.0) | ![境界看板](docs/dashboard.png?v=1.2.0) |
+| ![更新说明](docs/update_notes.png?v=1.2.0-2) | ![境界看板](docs/dashboard.png?v=1.2.0-2) |
 
 > 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
