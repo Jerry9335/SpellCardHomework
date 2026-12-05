@@ -21,6 +21,8 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 ![Main window](docs/main.png?v=1.2.0)
 
+![Chenwuxiao main window](docs/theme_main.png?v=1.2.0)
+
 ## Features
 
 - 🖼 **Screenshot OCR (F8)**: full screen / window / region, Windows OCR or vision model
