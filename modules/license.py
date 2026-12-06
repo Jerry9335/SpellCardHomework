@@ -36,37 +36,55 @@ PUBLIC_KEY_HEX = "e34745657d86a72a2adceb97ef9a710a937a71cb960a4d446f73c4aebbfef4
 
 
 # ------------------------------------------------------------------ 机器指纹
-def _machine_raw() -> str:
-    """机器指纹：系统 MachineGuid + C 盘卷序列号 + MAC（取不到的项自动跳过）。"""
-    parts: list[str] = []
+# 2026-12-06 修复：旧算法把 uuid.getnode() 的唯一一块网卡 MAC 算进指纹。
+# 重启后网卡枚举顺序/虚拟网卡/随机 MAC 变化，会让同一台机器算出不同指纹，
+# 旧激活码因此被判成“不是本机”。现在：
+#   * 新授权只绑定稳定项 MachineGuid + C 盘卷序列号；
+#   * 旧授权验签时额外尝试所有网卡 MAC 候选；
+#   * 旧授权首次验签成功后，把命中的旧指纹写进 DPAPI 加密的 license.json，
+#     之后即使旧网卡消失/改名，也能从本机加密记录里恢复。
+_MACHINE_CACHE: list[tuple[str, str]] | None = None
+
+
+def _machine_guid() -> str:
     try:
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as k:
-            parts.append(str(winreg.QueryValueEx(k, "MachineGuid")[0]))
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"SOFTWARE\Microsoft\Cryptography") as k:
+            return str(winreg.QueryValueEx(k, "MachineGuid")[0])
     except Exception:
-        pass
+        return ""
+
+
+def _volume_serial() -> str:
     try:
         import ctypes
 
         vol = ctypes.c_ulong(0)
         ctypes.windll.kernel32.GetVolumeInformationW(
             "C:\\", None, 0, ctypes.byref(vol), None, None, None, 0)
-        parts.append(str(vol.value))
+        return str(vol.value)
     except Exception:
-        pass
-    try:
-        parts.append(str(uuid.getnode()))
-    except Exception:
-        pass
+        return ""
+
+
+def _machine_raw() -> str:
+    """新指纹：MachineGuid + C 盘卷序列号；不包含会变化的 MAC。"""
+    parts = [p for p in (_machine_guid(), _volume_serial()) if p]
     if not parts:
         parts.append(os.environ.get("COMPUTERNAME", "UNKNOWN"))
     return "|".join(parts)
 
 
-def machine_code() -> str:
-    h = hashlib.sha256(_machine_raw().encode("utf-8")).hexdigest().upper()[:16]
+def _raw_machine_code(raw: str) -> str:
+    h = hashlib.sha256(str(raw or "").encode("utf-8")).hexdigest().upper()[:16]
     return "-".join(h[i:i + 4] for i in range(0, 16, 4))
+
+
+def machine_code() -> str:
+    """界面/发码使用的新稳定机器码。"""
+    return _raw_machine_code(_machine_raw())
 
 
 def _machine16(machine: str | None = None) -> str:
@@ -74,65 +92,240 @@ def _machine16(machine: str | None = None) -> str:
     return (m + "0" * 16)[:16]
 
 
+def _adapter_macs() -> list[str]:
+    """枚举本机所有网卡 MAC（包括虚拟/断开的网卡），供旧指纹匹配。"""
+    found: set[str] = set()
+    # getmac 能看到 VMware / Hyper-V / 断开的适配器；耗时很短，且结果缓存。
+    try:
+        import subprocess
+
+        flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+        out = subprocess.run(
+            ["getmac", "/fo", "csv", "/nh"],
+            capture_output=True, text=True, timeout=2.0,
+            encoding="utf-8", errors="ignore", creationflags=flags,
+        ).stdout
+        for m in re.findall(r"(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}", out or ""):
+            digits = re.sub(r"[^0-9A-Fa-f]", "", m).upper()
+            if len(digits) == 12:
+                found.add(digits)
+    except Exception:
+        pass
+    # 注册表里的 NetworkAddress / PermanentAddress（有些虚拟网卡只在这里）。
+    try:
+        import winreg
+
+        base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as root:
+            for i in range(winreg.QueryInfoKey(root)[0]):
+                try:
+                    name = winreg.EnumKey(root, i)
+                    with winreg.OpenKey(root, name) as k:
+                        for valname in ("NetworkAddress", "PermanentAddress"):
+                            try:
+                                value = str(winreg.QueryValueEx(k, valname)[0])
+                            except OSError:
+                                continue
+                            digits = re.sub(r"[^0-9A-Fa-f]", "", value).upper()
+                            if len(digits) == 12:
+                                found.add(digits)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+    # 当前 uuid 指向的网卡也加入；这是旧算法的直接输入。
+    try:
+        node = uuid.getnode()
+        if node:
+            found.add(f"{node:012X}")
+    except Exception:
+        pass
+    return sorted(found)
+
+
+def _machine_candidates() -> list[tuple[str, str]]:
+    """返回 (machine16, 虚线机器码) 候选；第一项是新稳定指纹。"""
+    global _MACHINE_CACHE
+    if _MACHINE_CACHE is not None:
+        return _MACHINE_CACHE
+    stable = _machine_raw()
+    raws = [stable]
+    for mac in _adapter_macs():
+        try:
+            raws.append(f"{stable}|{int(mac, 16)}")
+        except Exception:
+            pass
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw in raws:
+        code = _raw_machine_code(raw)
+        m16 = _machine16(code)
+        if m16 not in seen:
+            seen.add(m16)
+            out.append((m16, code))
+    _MACHINE_CACHE = out
+    return out
+
+
+def _reset_machine_cache() -> None:
+    """测试/硬件热插拔后重算候选。"""
+    global _MACHINE_CACHE
+    _MACHINE_CACHE = None
+
+
 def _payload(machine16: str, expiry: int) -> bytes:
     return f"{machine16}|{expiry:08X}".encode()
 
 
-def verify_code(code: str, machine: str | None = None) -> tuple[bool, str, int]:
-    """校验许可咒文，返回 (是否有效, 说明, 到期时间戳)。"""
-    machine16 = _machine16(machine)
+def _parse_code(code: str):
     raw = re.sub(r"\s+", "", code or "").upper()
     parts = raw.split("-")
     if len(parts) != 6:
-        return False, "许可咒文的格式不对（要 6 段，用 - 隔开）", 0
+        return None, "许可咒文的格式不对（要 6 段，用 - 隔开）", 0, ""
     m = "".join(parts[:4])
     try:
         expiry = int(parts[4], 16)
     except ValueError:
-        return False, "许可咒文里的有效期写坏了", 0
+        return None, "许可咒文里的有效期写坏了", 0, raw
     sig_b32 = "".join(parts[5:])
     try:
         sig = base64.b32decode(sig_b32 + "=" * ((8 - len(sig_b32) % 8) % 8))
     except Exception:
-        return False, "许可咒文校验失败（八成是抄漏了字）", 0
-    if m != machine16:
-        return False, "这张许可咒文不是本机的（本机灵符对不上）", 0
-    if not ed25519.checkvalid(sig, _payload(m, expiry), bytes.fromhex(PUBLIC_KEY_HEX)):
-        return False, "许可咒文校验失败（八成是抄漏了字）", 0
+        return None, "许可咒文校验失败（八成是抄漏了字）", 0, raw
+    return {"m": m, "expiry": expiry, "sig": sig}, "", 0, raw
+
+
+def _verify_detail(code: str, machine: str | None = None):
+    """返回 (是否有效, 说明, 到期时间, 命中的虚线机器码)。"""
+    parsed, err, expiry, _raw = _parse_code(code)
+    if parsed is None:
+        return False, err, expiry, ""
+    if machine:
+        candidates = [(_machine16(machine), str(machine))]
+    else:
+        candidates = _machine_candidates()
+    hit = next((dashed for m16, dashed in candidates if m16 == parsed["m"]), "")
+    if not hit:
+        return False, "这张许可咒文不是本机的（本机灵符对不上）", 0, ""
+    if not ed25519.checkvalid(parsed["sig"], _payload(parsed["m"], parsed["expiry"]),
+                              bytes.fromhex(PUBLIC_KEY_HEX)):
+        return False, "许可咒文校验失败（八成是抄漏了字）", 0, ""
+    expiry = parsed["expiry"]
     if expiry and expiry < int(time.time()):
-        return False, "许可咒文已经过期", 0
+        return False, "许可咒文已经过期", 0, ""
     if expiry == 0:
-        return True, "已激活（永久）", 0
+        return True, "已激活（永久）", 0, hit
     days = int((expiry - time.time()) // 86400)
-    return True, f"已激活（剩余 {days} 天）", expiry
+    return True, f"已激活（剩余 {days} 天）", expiry, hit
+
+
+def verify_code(code: str, machine: str | None = None) -> tuple[bool, str, int]:
+    """校验许可咒文，返回 (是否有效, 说明, 到期时间戳)。"""
+    ok, msg, expiry, _hit = _verify_detail(code, machine=machine)
+    return ok, msg, expiry
 
 
 def license_path() -> str:
     return os.path.join(settings.config_dir(), "license.json")
 
 
-def save_license(code: str) -> None:
+def _read_license_record() -> dict:
+    """读取本机授权记录。
+
+    旧版是明文 {"code":..., "machine":...}；新版是 DPAPI 加密的
+    {"v":2, "payload":"dpapi:..."}。DPAPI 绑定当前 Windows 用户，
+    复制到别的机器/用户会解不开，从而不会把旧授权文件复制共享。
+    """
+    try:
+        with open(license_path(), encoding="utf-8") as f:
+            raw = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    if raw.get("v") == 2 and raw.get("payload"):
+        text = settings._unprotect(str(raw.get("payload") or ""))
+        if not text:
+            return {}
+        try:
+            rec = json.loads(text)
+        except Exception:
+            return {}
+        if not isinstance(rec, dict):
+            return {}
+        rec["_encrypted"] = True
+        return rec
+    code = str(raw.get("code") or "").strip()
+    if code:
+        return {"code": code, "_plain": True}
+    return {}
+
+
+def _write_license_record(rec: dict) -> bool:
+    clean = {k: v for k, v in rec.items() if not str(k).startswith("_")}
+    text = json.dumps(clean, ensure_ascii=False)
+    payload = settings._protect(text)
+    if payload:
+        data = {"v": 2, "payload": payload}
+    else:
+        # 极端情况下 DPAPI 不可用：退回旧明文格式，至少不阻断激活。
+        data = {"v": 1, "code": str(clean.get("code") or ""),
+                "machine": str(clean.get("stable") or machine_code())}
     path = license_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"code": (code or "").strip(), "machine": machine_code()},
-                  f, ensure_ascii=False)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, path)
+        return True
+    except Exception:
+        return False
+
+
+def save_license(code: str) -> None:
+    code = (code or "").strip()
+    rec: dict = {"code": code, "stable": machine_code()}
+    if code:
+        try:
+            ok, _msg, _expiry, hit = _verify_detail(code)
+            if ok and hit and hit != rec["stable"]:
+                rec["legacy"] = hit
+        except Exception:
+            pass
+    _write_license_record(rec)
 
 
 def load_license() -> str:
-    try:
-        with open(license_path(), encoding="utf-8") as f:
-            return str(json.load(f).get("code") or "")
-    except Exception:
-        return ""
+    return str(_read_license_record().get("code") or "")
 
 
 def status() -> tuple[bool, str]:
-    code = load_license()
+    rec = _read_license_record()
+    code = str(rec.get("code") or "").strip()
     if not code:
         return False, "未激活"
-    ok, msg, _ = verify_code(code)
-    return ok, msg
+    ok, msg, hit = False, "", ""
+    # 1) 先认旧版迁移记录里的指纹（DPAPI 加密，只在本机/本用户可读）。
+    legacy = str(rec.get("legacy") or "")
+    if legacy:
+        ok, msg, _expiry, hit = _verify_detail(code, machine=legacy)
+    # 2) 再按当前稳定指纹 + 所有网卡候选验签（兼容还没迁移的旧明文授权）。
+    if not ok:
+        ok, msg, _expiry, hit = _verify_detail(code)
+    if not ok:
+        return False, msg
+    stable = machine_code()
+    keep_legacy = "" if hit == stable else (hit or legacy)
+    new_rec = {"code": code, "stable": stable}
+    if keep_legacy:
+        new_rec["legacy"] = keep_legacy
+    changed = (rec.get("_plain") or not rec.get("_encrypted")
+               or rec.get("stable") != stable
+               or str(rec.get("legacy") or "") != keep_legacy)
+    if changed:
+        _write_license_record(new_rec)
+    return True, msg
 
 
 # ------------------------------------------------------------------ 试炼（试用期）

@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.0-c8323c.svg" alt="v1.2.0" />
+  <img src="https://img.shields.io/badge/version-1.2.1-c8323c.svg" alt="v1.2.1" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.2.0-2)
+![主界面](docs/main.png?v=1.2.1-2)
 
-![晨午宵主界面](docs/theme_main.png?v=1.2.0-2)
+![晨午宵主界面](docs/theme_main.png?v=1.2.1-2)
 
 ## 功能
 
@@ -48,19 +48,19 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.0-2) | ![号外下载](docs/download_window.png?v=1.2.0-2) |
+| ![启动](docs/splash.png?v=1.2.1-2) | ![号外下载](docs/download_window.png?v=1.2.1-2) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.0-2) | ![设置](docs/settings.png?v=1.2.0-2) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.1-2) | ![设置](docs/settings.png?v=1.2.1-2) |
 
 | 1.2.0 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
-| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.0-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.0-2) |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.1-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.1-2) |
 
 | 1.2.0 更新说明 | 境界看板 |
 | --- | --- |
-| ![更新说明](docs/update_notes.png?v=1.2.0-2) | ![境界看板](docs/dashboard.png?v=1.2.0-2) |
+| ![更新说明](docs/update_notes.png?v=1.2.1-2) | ![境界看板](docs/dashboard.png?v=1.2.1-2) |
 
 > 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
@@ -79,9 +79,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.0.exe` | 常规安装包（Inno Setup） |
+| `SpellCardHomework-Setup-1.2.1.exe` | 常规安装包（Inno Setup） |
 
-> SHA256（1.2.0 安装包）：`49c2a79c44289d17578b73d82dff9bf7832f2bf15c0fa7786ea9e68c8bb67926`
+> SHA256（1.2.1 安装包）：`0E2F6268A282B6DE7AC35D74203ADCB9E018E026B2BBFBCC904A722F200ACA25`
 
 ### 方式二：源码运行
 
@@ -171,6 +171,15 @@ docs/                  截图与文档
 
 > 这里只列出实际发布到 GitHub / Gitee Releases 的版本；未发布构建不再混入正式记录。
 
+### v1.2.1（2026-12-06，授权热修）
+
+- **修复重启/升级后授权丢失**：旧机器码把单块网卡 MAC（`uuid.getnode()`）算进指纹，重启后网卡枚举顺序变化、虚拟网卡或随机 MAC 都会让同一台电脑算出不同机器码，旧激活码因此被误判「不是本机」。
+- **新指纹稳定化**：新授权只绑定 Windows MachineGuid + C 盘卷序列号，不再受网卡/网络状态影响。
+- **旧授权自动恢复**：验签时额外尝试本机所有网卡 MAC 候选；旧激活码命中后自动恢复 licensed，无需重新申请激活码。
+- **DPAPI 加密迁移**：旧码首次命中后写入 Windows DPAPI 加密的本机记录；以后即使旧网卡消失或 MAC 再次变化，仍能恢复授权，复制到别的电脑则解不开。
+- **版本标记**：程序、安装包、经典启动图、文件版本/ MSIX 统一为 1.2.1；自动答题逻辑无改动。
+- **覆盖升级**：1.2.1 覆盖安装保留已激活授权和旧设置。
+
 ### v1.2.0（2026-12-06，正式版）
 
 - **系统托盘 + 悬浮窗**：主界面 X/最小化后缩成 88×88 小窗；左键/双击恢复，拖动记位置；悬停展开实时胶囊，显示今日抽符/香火钱/残党、退治进度、当前模型与答案简洁版。
@@ -255,10 +264,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q：首次启动直接进了主界面？**
-先确认「关于程序」里版本是 **v1.2.0**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
+先确认「关于程序」里版本是 **v1.2.1**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
 
 **Q：激活码太长？**
-v1.2.0 的激活码约 130 字符，整段复制粘贴即可。
+v1.2.1 的激活码约 130 字符，整段复制粘贴即可。
 
 ## 开源协议与素材说明
 
