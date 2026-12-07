@@ -295,6 +295,7 @@ class App:
         self._theme_content_display = None
         self._theme_panel_frames = []
         self._theme_panel_windows = []
+        self._theme_panel_parts: dict[str, tuple] = {}
         # 三块面板始终创建；隐藏只改布局，Text 内容与识别/翻译链路都不受影响。
         self._panel_order = ["src", "trans", "ans"]
         self._panel_frames: dict[str, tk.Frame] = {}
@@ -648,10 +649,14 @@ class App:
                    max(h // 4 + 1, 3 * h // 4))
             small = im.crop(box).convert("RGB").resize((32, 32))
             data = list(small.getdata())
-            n = max(1, len(data))
-            return (sum(p[0] for p in data) // n,
-                    sum(p[1] for p in data) // n,
-                    sum(p[2] for p in data) // n)
+            # 平均色在夜景里会被大片暗部吃掉，60% 看起来还是实色。
+            # 取中上亮部（天空/月光/樱花）做“薄幕”色，滑块才看得出递进。
+            data.sort(key=lambda p: p[0] * 299 + p[1] * 587 + p[2] * 114)
+            top = data[int(len(data) * 0.62):] or data[-8:]
+            n = max(1, len(top))
+            return (sum(p[0] for p in top) // n,
+                    sum(p[1] for p in top) // n,
+                    sum(p[2] for p in top) // n)
         except Exception:
             return self._rgb(C["bg"])
 
@@ -659,15 +664,24 @@ class App:
         if self.theme != theme.THEME_NEW:
             return {}
         try:
-            t = max(0, min(60, int(self.panel_transparency_var.get()))) / 100.0
+            value = max(0, min(60, int(self.panel_transparency_var.get())))
         except Exception:
-            t = 0.20
+            value = 20
+        # 0 = 实色，60 = 最透。旧版 20% 的混合量太小，60% 几乎看不出；
+        # 现在按滑块直接插值，并混入亮部采样，让三档肉眼可分。
+        t = value / 60.0
         sample = self._theme_bg_sample()
+        # 保留一点深色调，保证白字在 60% 仍然读得清。
+        glass = (
+            min(255, int(sample[0] * 0.72 + 34)),
+            min(255, int(sample[1] * 0.72 + 34)),
+            min(255, int(sample[2] * 0.72 + 46)),
+        )
         mixed = {
-            C["panel"]: self._mix(C["panel"], sample, t * 0.85),
-            C["panel2"]: self._mix(C["panel2"], sample, t * 0.70),
-            C["bg"]: self._mix(C["bg"], sample, t * 0.30),
-            "#1b1730": self._mix("#1b1730", sample, t * 0.55),
+            C["panel"]: self._mix(C["panel"], glass, t),
+            C["panel2"]: self._mix(C["panel2"], glass, t * 0.92),
+            C["bg"]: self._mix(C["bg"], glass, t * 0.34),
+            "#1b1730": self._mix("#1b1730", glass, t * 0.82),
         }
         # 第二次滑块/换时段时，控件已经是上一次的混合色；把旧混合色也映射到新值。
         prev = getattr(self, "_theme_surface_prev", {})
@@ -710,7 +724,11 @@ class App:
             pass
 
     def _apply_theme_surfaces(self) -> None:
-        """晨午宵面板用稳定混色模拟通透，不再给任何子控件加 WS_EX_LAYERED。"""
+        """晨午宵面板：底色先做稳定混色，正文再单独做分层透明。
+
+        只给三块面板的外框/正文容器/Text 加分层属性，不再递归给每个子控件
+        加 WS_EX_LAYERED，避免旧版「鼠标晃一下才显示」的重绘问题。
+        """
         if self.theme != theme.THEME_NEW:
             return
         mapping = self._theme_surface_map()
@@ -718,13 +736,79 @@ class App:
             return
         roots = [self._toolbar_bar, self._row2, self._status_bar,
                  getattr(self, "header_btns", None)]
-        roots += list(getattr(self, "_theme_panel_frames", []))
         for w in roots:
             if w is not None:
                 try:
                     self._retheme_widget(w, mapping)
                 except Exception:
                     pass
+        self._apply_panel_glass()
+
+    # Windows 分层透明：只作用于三块面板的外框、正文容器和 Text。
+    # 外框/容器用色键抠掉底色，Text 用 alpha 显示根窗口背景，正文真透出背景图。
+    _GLASS_KEY_RGB = "#010203"
+    _GLASS_KEY_COLORREF = 0x030201
+    _WS_EX_LAYERED = 0x00080000
+    _GWL_EXSTYLE = -20
+    _LWA_COLORKEY = 0x1
+    _LWA_ALPHA = 0x2
+
+    @classmethod
+    def _set_layered(cls, widget, *, keyed: bool = False,
+                     alpha: int | None = None, enable: bool = True) -> bool:
+        try:
+            hwnd = int(widget.winfo_id())
+            user32 = ctypes.windll.user32
+            ex = int(user32.GetWindowLongW(hwnd, cls._GWL_EXSTYLE))
+            if enable:
+                ex |= cls._WS_EX_LAYERED
+            else:
+                ex &= ~cls._WS_EX_LAYERED
+            user32.SetWindowLongW(hwnd, cls._GWL_EXSTYLE, ex)
+            if enable:
+                flags = 0
+                if keyed:
+                    flags |= cls._LWA_COLORKEY
+                if alpha is not None:
+                    flags |= cls._LWA_ALPHA
+                user32.SetLayeredWindowAttributes(
+                    hwnd, cls._GLASS_KEY_COLORREF if keyed else 0,
+                    0 if alpha is None else max(0, min(255, int(alpha))), flags)
+            user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0,
+                                0x0001 | 0x0002 | 0x0004 | 0x0010)
+            user32.RedrawWindow(hwnd, None, None, 0x0001 | 0x0100 | 0x0080)
+            return True
+        except Exception:
+            return False
+
+    def _apply_panel_glass(self) -> None:
+        if self.theme != theme.THEME_NEW:
+            return
+        parts = getattr(self, "_theme_panel_parts", {}) or {}
+        if not parts:
+            return
+        try:
+            value = max(0, min(60, int(self.panel_transparency_var.get())))
+        except Exception:
+            value = 20
+        t = value / 60.0
+        # 暗色玻璃垫底，60% 时保留 45% 的底色；数字越小越透。
+        alpha = int(round(255 * (1.0 - 0.55 * t)))
+        for frame, body, text, glass_bg in parts.values():
+            try:
+                frame.configure(bg=self._GLASS_KEY_RGB,
+                                highlightbackground=C["border"])
+                body.configure(bg=self._GLASS_KEY_RGB)
+                self._set_layered(frame, keyed=True)
+                self._set_layered(body, keyed=True)
+                if glass_bg is not None:
+                    glass_bg.configure(bg=C["panel2"])
+                    self._set_layered(glass_bg, alpha=alpha)
+                # Text 只抠背景，不抠文字：文字保持实色，背景透出玻璃和绘卷。
+                text.configure(bg=self._GLASS_KEY_RGB)
+                self._set_layered(text, keyed=True)
+            except Exception:
+                pass
 
     def _build_header(self) -> None:
         if self.theme == theme.THEME_NEW:
@@ -1310,6 +1394,7 @@ class App:
         # 这样从标题到底部始终是同一张背景图。
         self.panels = {}
         self._panel_title_labels = {}
+        self._theme_panel_parts = {}
         f1 = self._make_panel(self.root, "① 魔理沙的摘录", "src", editable=True,
                               buttons=[("抹去", lambda: self._clear_panel("src"))])
         f2 = self._make_panel(self.root, "② 慧音的翻译", "trans", editable=False,
@@ -1523,6 +1608,12 @@ class App:
         body.pack(fill="both", expand=True, padx=(9, 4), pady=(0, 9))
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
+        glass_bg = None
+        if self.theme == theme.THEME_NEW:
+            # 正文先用一层可调透明度的暗色玻璃垫底；Text 再单独抠掉背景，
+            # 这样文字保持不透明，背景图却能从面板里透出来。
+            glass_bg = tk.Canvas(body, bg=C["panel2"], highlightthickness=0, bd=0)
+            glass_bg.place(x=0, y=0, relwidth=1, relheight=1)
         txt = tk.Text(body, width=1, height=1, bg=C["panel2"], fg=C["text"], insertbackground=C["gold"],
                       relief="flat", bd=0, wrap="word", padx=14, pady=12,
                       font=self.F_TEXT, spacing1=2, spacing2=2, spacing3=6,
@@ -1542,6 +1633,7 @@ class App:
         txt.tag_configure("placeholder", foreground=C["muted"], font=(self.F_UI, 11))
         txt.configure(state="normal" if editable else "disabled")
         self.panels[key] = txt
+        self._theme_panel_parts[key] = (f, body, txt, glass_bg)
         self._show_placeholder(key)
         return f
 

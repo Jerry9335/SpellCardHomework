@@ -62,6 +62,7 @@ class SettingsCenter(tk.Toplevel):
         self._license_logo_ref = None
         self._current_page = "contract"
         self._snapshot = ()
+        self._glass_save_job = None
 
         self._build_vars()
         self._build_window()
@@ -303,6 +304,33 @@ class SettingsCenter(tk.Toplevel):
             val = 20
         try:
             self.v_panel_text.set(f"{val}%")
+        except Exception:
+            pass
+        # 拖动时直接预览主界面，不必等「记入卷宗」。
+        try:
+            self.app.panel_transparency_var.set(val)
+            self.app._apply_theme_surfaces()
+        except Exception:
+            pass
+        # 停顿半秒后静默落盘，避免用户以为「调了但没保存」。
+        try:
+            if self._glass_save_job is not None:
+                self.after_cancel(self._glass_save_job)
+            self._glass_save_job = self.after(500, self._persist_panel_transparency)
+        except Exception:
+            self._glass_save_job = None
+
+    def _persist_panel_transparency(self) -> None:
+        self._glass_save_job = None
+        try:
+            if not self.winfo_exists():
+                return
+        except Exception:
+            return
+        try:
+            val = max(0, min(60, int(self.app.panel_transparency_var.get())))
+            self.app.cfg["panel_transparency"] = val
+            self.app._save_config()
         except Exception:
             pass
 
@@ -621,7 +649,7 @@ class SettingsCenter(tk.Toplevel):
         self._note(g, "晨午宵绘卷需要解锁；切换后需要重启主界面才能完全换装。",
                    C["muted"]).grid(row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
 
-        gt = self._card(body, "境界薄幕", "面板通透度：0% 实色，60% 最透；不改文字对比")
+        gt = self._card(body, "境界薄幕", "面板通透度：0% 实色，60% 最透；正文透出绘卷，文字保持清晰")
         trow = tk.Frame(gt, bg=C["panel"])
         scale = tk.Scale(
             trow, from_=0, to=60, orient="horizontal", variable=self.v_panel_transparency,
@@ -633,8 +661,8 @@ class SettingsCenter(tk.Toplevel):
         tk.Label(trow, textvariable=self.v_panel_text, bg=C["panel"], fg=C["gold"],
                  font=(self.F_MONO[0], 11, "bold")).pack(side="left", padx=(12, 0))
         self._add_row(gt, 0, "薄幕", "面板通透", trow,
-                      "只改晨午宵面板底色；保存后生效，不再逐控件透明")
-        self._note(gt, "灵梦：通透一点好看，但别透到看不清字。", C["muted"]).grid(
+                      "拖动即预览；只作用晨午宵三块面板正文")
+        self._note(gt, "灵梦：通透一点好看，但别透到看不清字——文字我替你留实了。", C["muted"]).grid(
             row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
 
         g2 = self._card(body, "式神传讯", "Windows 通知与安静时段")

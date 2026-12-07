@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.2-c8323c.svg" alt="v1.2.2" />
+  <img src="https://img.shields.io/badge/version-1.2.3-c8323c.svg" alt="v1.2.3" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.2.2-2)
+![主界面](docs/main.png?v=1.2.3-2)
 
-![晨午宵主界面](docs/theme_main.png?v=1.2.2-2)
+![晨午宵主界面](docs/theme_main.png?v=1.2.3-2)
 
 ## 功能
 
@@ -50,19 +50,19 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.2-2) | ![号外下载](docs/download_window.png?v=1.2.2-2) |
+| ![启动](docs/splash.png?v=1.2.3-2) | ![号外下载](docs/download_window.png?v=1.2.3-2) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.2-2) | ![设置](docs/settings.png?v=1.2.2-2) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.3-2) | ![设置](docs/settings.png?v=1.2.3-2) |
 
 | 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
-| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.2-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.2-2) |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.3-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.3-2) |
 
-| 1.2.2 更新说明 | 境界看板 |
+| 1.2.3 更新说明 | 境界看板 |
 | --- | --- |
-| ![更新说明](docs/update_notes.png?v=1.2.2-2) | ![境界看板](docs/dashboard.png?v=1.2.2-2) |
+| ![更新说明](docs/update_notes.png?v=1.2.3-2) | ![境界看板](docs/dashboard.png?v=1.2.3-2) |
 
 > 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
@@ -81,9 +81,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.2.exe` | 常规安装包（Inno Setup） |
+| `SpellCardHomework-Setup-1.2.3.exe` | 常规安装包（Inno Setup） |
 
-> SHA256（1.2.2 安装包）：`B46EFFA3AAAB45398D61F586822CBE7CE1F44B37C539F8A9A8928673773A2C2A`
+> SHA256（1.2.3 安装包）：`54091E8B3101818C8C76371B4CA307CB3BFBB28B2FB9CE335B6D02CFC3B86B38`
 
 ### 方式二：源码运行
 
@@ -172,6 +172,13 @@ docs/                  截图与文档
 ## 更新日志
 
 > 这里只列出实际发布到 GitHub / Gitee Releases 的版本；未发布构建不再混入正式记录。
+
+### v1.2.3（2026-12-07，真薄幕）
+
+- **正文真透明**：晨午宵三块面板的正文改为分层透明；0% 实色，60% 能直接透出绘卷背景，文字仍然不透明、可读。
+- **拖动即预览**：设置里的「境界薄幕」滑块拖动时立即改变主界面，不必先点保存。
+- **剩余余额并排**：香火钱账本把「剩余余额」放进今日香火/所选区间/累计香火/累计抽符同一排，成为第五张统计卡。
+- **清点入口**：`清点赛钱箱` 按钮移到筛选行右侧；清点结果直接更新在余额卡里。
 
 ### v1.2.2（2026-12-07，桌面热修）
 
@@ -276,10 +283,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q：首次启动直接进了主界面？**
-先确认「关于程序」里版本是 **v1.2.2**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
+先确认「关于程序」里版本是 **v1.2.3**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
 
 **Q：激活码太长？**
-v1.2.2 的激活码约 130 字符，整段复制粘贴即可。
+v1.2.3 的激活码约 130 字符，整段复制粘贴即可。
 
 ## 开源协议与素材说明
 

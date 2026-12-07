@@ -48,8 +48,8 @@ class UsageWindow(tk.Toplevel):
         self._picked_var = tk.StringVar()
         self._total_var = tk.StringVar()
         self._calls_var = tk.StringVar()
-        self._balance_var = tk.StringVar(value="灵梦：赛钱箱还没清点。")
-        self._balance_note = tk.StringVar(value="点「清点赛钱箱」，向当前接口问个准数。")
+        self._balance_amount_var = tk.StringVar(value="—")
+        self._balance_note = tk.StringVar(value="赛钱箱存银")
         self._balance_btn = None
 
         self._build()
@@ -90,26 +90,6 @@ class UsageWindow(tk.Toplevel):
                  bg=C["bg"], fg=C["muted"], font=(self.F_UI, 9)).pack(anchor="w", pady=(2, 0))
         tk.Frame(self, bg=C["border"], height=1).pack(fill="x", padx=24, pady=(8, 0))
 
-        balance_box = tk.Frame(self, bg=C["panel"], highlightbackground=C["border"],
-                               highlightthickness=1)
-        balance_box.pack(fill="x", padx=24, pady=(10, 0))
-        bhead = tk.Frame(balance_box, bg=C["panel"])
-        bhead.pack(fill="x", padx=12, pady=(8, 0))
-        tk.Label(bhead, text="赛钱箱存银", bg=C["panel"], fg=C["gold"],
-                 font=(self.F_UI, 10, "bold")).pack(side="left")
-        self._balance_btn = tk.Button(
-            bhead, text="清点赛钱箱", command=self._refresh_balance,
-            bg=C["panel2"], fg=C["text"], activebackground=C["accent_dark"],
-            activeforeground="#ffffff", relief="flat", bd=0,
-            padx=10, pady=2, cursor="hand2", font=(self.F_UI, 9))
-        self._balance_btn.pack(side="right")
-        tk.Label(balance_box, textvariable=self._balance_var, bg=C["panel"],
-                 fg=C["text"], anchor="w", justify="left", wraplength=1000,
-                 font=(self.F_UI, 10)).pack(fill="x", padx=12, pady=(5, 0))
-        tk.Label(balance_box, textvariable=self._balance_note, bg=C["panel"],
-                 fg=C["muted"], anchor="w", font=(self.F_UI, 8)).pack(
-            fill="x", padx=12, pady=(2, 8))
-
         cards = tk.Frame(self, bg=C["bg"])
         cards.pack(fill="x", padx=24, pady=(10, 0))
         for title, var, note in (
@@ -117,16 +97,21 @@ class UsageWindow(tk.Toplevel):
             ("所选区间", self._picked_var, "当前筛选范围"),
             ("累计香火", self._total_var, "总共花掉多少（估算）"),
             ("累计抽符", self._calls_var, "一共调用了几次 API"),
+            ("剩余余额", self._balance_amount_var, self._balance_note),
         ):
             card = tk.Frame(cards, bg=C["panel"], highlightbackground=C["border"],
                             highlightthickness=1)
-            card.pack(side="left", expand=True, fill="x", padx=(0, 8))
+            card.pack(side="left", expand=True, fill="x", padx=(0, 7))
             tk.Label(card, text=title, bg=C["panel"], fg=C["muted"],
                      font=(self.F_UI, 9)).pack(anchor="w", padx=12, pady=(8, 0))
             tk.Label(card, textvariable=var, bg=C["panel"], fg=C["gold"],
                      font=(self.F_MONO[0], 15, "bold")).pack(anchor="w", padx=12)
-            tk.Label(card, text=note, bg=C["panel"], fg=C["muted"],
-                     font=(self.F_UI, 8)).pack(anchor="w", padx=12, pady=(0, 8))
+            if isinstance(note, tk.StringVar):
+                tk.Label(card, textvariable=note, bg=C["panel"], fg=C["muted"],
+                         font=(self.F_UI, 8)).pack(anchor="w", padx=12, pady=(0, 8))
+            else:
+                tk.Label(card, text=note, bg=C["panel"], fg=C["muted"],
+                         font=(self.F_UI, 8)).pack(anchor="w", padx=12, pady=(0, 8))
 
         filters = tk.Frame(self, bg=C["bg"])
         filters.pack(fill="x", padx=24, pady=(10, 6))
@@ -157,6 +142,12 @@ class UsageWindow(tk.Toplevel):
                   activeforeground="#ffffff", relief="flat", bd=0,
                   padx=10, pady=2, cursor="hand2",
                   font=(self.F_UI, 9)).pack(side="left", padx=(8, 0))
+        self._balance_btn = tk.Button(
+            filters, text="清点赛钱箱", command=self._refresh_balance,
+            bg=C["panel2"], fg=C["gold"], activebackground=C["accent_dark"],
+            activeforeground="#ffffff", relief="flat", bd=0,
+            padx=10, pady=2, cursor="hand2", font=(self.F_UI, 9))
+        self._balance_btn.pack(side="right")
 
         chart_box = tk.Frame(self, bg=C["panel"], highlightbackground=C["border"],
                              highlightthickness=1)
@@ -254,26 +245,33 @@ class UsageWindow(tk.Toplevel):
                 self._balance_btn.configure(state="disabled")
         except Exception:
             pass
-        self._balance_var.set("灵梦：正在清点赛钱箱……")
-        self._balance_note.set("正在向当前接口问数；密钥只在本机使用。")
+        self._balance_amount_var.set("清点中…")
+        self._balance_note.set("正在向当前接口问数")
 
         def done(text: str, ok: bool) -> None:
             if self._closed:
                 return
-            self._balance_var.set(text)
             last = dict(getattr(self.app, "_balance_last", {}) or {})
             kind = str(last.get("kind") or "")
+            amount = last.get("amount")
+            currency = str(last.get("currency") or "").upper()
+            if amount is not None:
+                sym = "¥" if currency in ("CNY", "RMB") else ("$" if currency == "USD" else "")
+                try:
+                    self._balance_amount_var.set(f"{sym}{float(amount):.2f}")
+                except Exception:
+                    self._balance_amount_var.set("—")
+            else:
+                self._balance_amount_var.set("—")
             when = last.get("at")
             try:
                 stamp = dt.datetime.fromtimestamp(float(when)).strftime("%H:%M:%S")
             except Exception:
                 stamp = "—"
             if ok:
-                self._balance_note.set(
-                    f"接口：{kind or '当前接口'} · 清点时间 {stamp} · 实际以平台账单为准")
+                self._balance_note.set(f"{kind or '当前接口'} · {stamp}")
             else:
-                self._balance_note.set(
-                    f"接口：{kind or '当前接口'} · 清点失败 {stamp} · 账本不受影响")
+                self._balance_note.set(f"清点失败 · {stamp}")
             try:
                 if self._balance_btn is not None:
                     self._balance_btn.configure(state="normal")
@@ -282,8 +280,9 @@ class UsageWindow(tk.Toplevel):
 
         try:
             self.app._refresh_balance_quiet(done)
-        except Exception as e:
-            self._balance_var.set(f"灵梦：赛钱箱锁着——{e}")
+        except Exception:
+            self._balance_amount_var.set("—")
+            self._balance_note.set("清点失败")
             try:
                 if self._balance_btn is not None:
                     self._balance_btn.configure(state="normal")

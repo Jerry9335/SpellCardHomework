@@ -1,4 +1,4 @@
-"""1.2.2 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
+"""1.2.3 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
 from __future__ import annotations
 
 import os
@@ -25,7 +25,7 @@ def check(ok: bool, label: str, detail: str = "") -> None:
 
 def main() -> int:
     print("=== 默认值 ===")
-    check(settings.APP_VERSION == "1.2.2", "版本 1.2.2", settings.APP_VERSION)
+    check(settings.APP_VERSION == "1.2.3", "版本 1.2.3", settings.APP_VERSION)
     check(settings.DEFAULTS["clipboard_on"] is False, "剪贴板默认关闭")
     check(settings.DEFAULTS["clipboard_default_v122_applied"] is False, "迁移标记存在")
     check(settings.DEFAULTS["update_interval_hours"] == 1, "更新默认 1 小时")
