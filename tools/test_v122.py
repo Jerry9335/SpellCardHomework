@@ -1,4 +1,4 @@
-"""1.2.3 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
+"""1.2.2 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
 from __future__ import annotations
 
 import os
@@ -6,6 +6,8 @@ import sys
 import tempfile
 import tkinter as tk
 from types import SimpleNamespace
+
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.environ["SHINICHI_CONFIG_DIR"] = tempfile.mkdtemp(prefix="sch_v122_")
@@ -25,7 +27,7 @@ def check(ok: bool, label: str, detail: str = "") -> None:
 
 def main() -> int:
     print("=== 默认值 ===")
-    check(settings.APP_VERSION == "1.2.3", "版本 1.2.3", settings.APP_VERSION)
+    check(settings.APP_VERSION == "1.2.2", "版本 1.2.2", settings.APP_VERSION)
     check(settings.DEFAULTS["clipboard_on"] is False, "剪贴板默认关闭")
     check(settings.DEFAULTS["clipboard_default_v122_applied"] is False, "迁移标记存在")
     check(settings.DEFAULTS["update_interval_hours"] == 1, "更新默认 1 小时")
@@ -50,6 +52,20 @@ def main() -> int:
     sentinel = object()
     check(appmod.App._web_jump_first_unfinished(fake, sentinel, {}) is False,
           "默认不追回")
+
+    print("=== 1.2.2 更新说明 ===")
+    from modules import update as update_mod, whats_new  # noqa: E402
+    check(len(whats_new.STEPS) == 1, "只保留当前版本说明", str(len(whats_new.STEPS)))
+    check("1.2.2" in whats_new.STEPS[0]["title"], "当前版本页标题",
+          whats_new.STEPS[0]["title"])
+    check(update_mod.check.__defaults__[1] == 10.0, "更新默认超时 10 秒",
+          str(update_mod.check.__defaults__))
+    av = os.path.join(ROOT, "assets", "char", "fan", "avatar_aya.png")
+    im = Image.open(av).convert("RGBA")
+    check(im.getpixel((0, 0))[3] == 0 and im.getpixel((im.width - 1, im.height - 1))[3] == 0,
+          "文文头像四角透明")
+    check(im.getpixel((im.width // 2, im.height // 2))[3] == 255,
+          "文文头像中心不透明")
 
     print("=== Markdown / √ ===")
     root = tk.Tk()

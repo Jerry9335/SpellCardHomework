@@ -65,12 +65,37 @@ def main() -> None:
     res = update.check("auto")
     assert res["source"] == "github" and res["version"] == "1.0.3", res
     assert res["download"].endswith("Setup.exe")
-    print("  OK  auto -> higher:", res["source"], res["version"])
+    print("  OK  auto -> GitHub first:", res["source"], res["version"])
 
-    update.GITEE_API = f"http://127.0.0.1:{PORT}/gitee404"
+    # GitHub 成功时不应再查 Gitee
+    calls = []
+    orig_fetch = update._fetch
+
+    def tracking(source, timeout):
+        calls.append(source)
+        return orig_fetch(source, timeout)
+    update._fetch = tracking
+    try:
+        res = update.check("auto")
+        assert res["source"] == "github" and calls == ["github"], (res, calls)
+        print("  OK  auto does not query Gitee after GitHub success")
+    finally:
+        update._fetch = orig_fetch
+
+    # GitHub 404 → 切 Gitee
+    update.GITHUB_API = f"http://127.0.0.1:{PORT}/gitee404"
     res = update.check("auto")
-    assert res["source"] == "github"
-    print("  OK  auto fallback github")
+    assert res["source"] == "gitee" and res["version"] == "1.0.2", res
+    print("  OK  auto fallback Gitee after GitHub failure")
+
+    # 两边都失败 → 抛错
+    update.GITEE_API = f"http://127.0.0.1:{PORT}/gitee404"
+    try:
+        update.check("auto")
+    except update.UpdateError as e:
+        print("  OK  auto both fail:", e)
+    else:
+        raise AssertionError("auto should fail when both sources fail")
 
     try:
         update.check("gitee")

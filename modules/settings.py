@@ -13,7 +13,7 @@ import time
 
 APP_DIRNAME = "SpellCardHomework"
 APP_TITLE = "符卡作业簿"
-APP_VERSION = "1.2.3"
+APP_VERSION = "1.2.2"
 
 
 def config_dir() -> str:

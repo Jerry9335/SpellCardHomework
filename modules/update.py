@@ -2,8 +2,8 @@
 
 返回统一结构：
     {
-        "version": "1.2.3",  # 去掉 v 的版本号
-        "tag": "v1.2.3",
+        "version": "1.2.2",  # 去掉 v 的版本号
+        "tag": "v1.2.2",
         "notes": "...",           # Release 说明（纯文本）
         "url": "https://...",     # Release 页面
         "download": "https://...",# 安装包地址（没有则同 url）
@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "SpellCardHomework/1.2.3"
+USER_AGENT = "SpellCardHomework/1.2.2"
 
 GITHUB_REPO = "Jerry9335/SpellCardHomework"
 GITEE_REPO = "jerry6663/SpellCardHomework"
@@ -203,45 +203,37 @@ def _fetch(source: str, timeout: float) -> dict:
     return _from_gitee(data) if source == "gitee" else _from_github(data)
 
 
-def check(channel: str = "auto", timeout: float = 6.0) -> dict:
-    """按渠道查询最新 Release；都失败时抛 UpdateError。"""
+def check(channel: str = "auto", timeout: float = 10.0) -> dict:
+    """按渠道查询最新 Release；自动模式 GitHub 优先，超时/失败才切 Gitee。"""
     channel = channel if channel in ("auto", "gitee", "github") else "auto"
+    try:
+        timeout = max(1.0, float(timeout))
+    except Exception:
+        timeout = 10.0
+
+    if channel == "gitee":
+        try:
+            return _fetch("gitee", timeout)
+        except Exception as e:
+            raise UpdateError(f"Gitee: {e}") from e
+    if channel == "github":
+        try:
+            return _fetch("github", timeout)
+        except Exception as e:
+            raise UpdateError(f"GitHub: {e}") from e
+
+    # 自动：只认 GitHub 的响应；10 秒内没回来/报错，才去 Gitee。
+    # GitHub 一旦成功就直接采用，不再查 Gitee 比较版本号。
     errors: list[str] = []
-
-    if channel in ("auto", "gitee"):
-        try:
-            gitee = _fetch("gitee", timeout)
-        except Exception as e:
-            gitee = None
-            errors.append(f"Gitee: {e}")
-    else:
-        gitee = None
-
-    if channel == "gitee" and gitee is None:
-        raise UpdateError("; ".join(errors) or "Gitee 查询失败")
-
-    if channel in ("auto", "github"):
-        try:
-            github = _fetch("github", timeout)
-        except Exception as e:
-            github = None
-            errors.append(f"GitHub: {e}")
-    else:
-        github = None
-
-    if channel == "github" and github is None:
-        raise UpdateError("; ".join(errors) or "GitHub 查询失败")
-
-    if channel == "auto":
-        if gitee and github:
-            return gitee if version_key(gitee["tag"]) >= version_key(github["tag"]) else github
-        if gitee:
-            return gitee
-        if github:
-            return github
-        raise UpdateError("; ".join(errors) or "两边都没查到")
-
-    return gitee or github  # type: ignore[return-value]
+    try:
+        return _fetch("github", timeout)
+    except Exception as e:
+        errors.append(f"GitHub: {e}")
+    try:
+        return _fetch("gitee", timeout)
+    except Exception as e:
+        errors.append(f"Gitee: {e}")
+    raise UpdateError("; ".join(errors) or "两边都没查到")
 
 
 def due(cfg: dict, now: float | None = None) -> bool:

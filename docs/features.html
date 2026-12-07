@@ -72,26 +72,34 @@ document.documentElement.classList.add("js");
     <section class="section tight">
       <div class="container">
         <div class="section-head reveal">
-          <span class="seal">幕</span>
-          <h2>1.2.3 · 真薄幕与余额并排</h2>
-          <p class="sub">正文真透明、拖动即预览，余额进入账本统计排</p>
+          <span class="seal">报</span>
+          <h2>1.2.2 · 号外与薄幕</h2>
+          <p class="sub">透明、余额、头像与更新规则都并进这一版</p>
         </div>
         <div class="grid grid-2">
           <article class="spell-card reveal" data-seal="透">
             <h3>正文真透明</h3>
-            <p>晨午宵三块面板的正文改为分层玻璃：0% 实色，60% 直接透出绘卷背景；Text 只抠背景，文字保持不透明。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="拖">
-            <h3>拖动即预览</h3>
-            <p>设置里的「境界薄幕」滑块拖动时立刻改变主界面；0% 实色、20% 日常、60% 最透，每一档都看得出来。</p>
+            <p>晨午宵三块面板的正文改为分层玻璃：0% 实色，60% 直接透出绘卷背景，文字保持不透明；滑块拖动即预览并自动保存。</p>
           </article>
           <article class="spell-card reveal" data-seal="箱">
             <h3>剩余余额并排</h3>
-            <p>香火钱账本把剩余余额放进今日香火/所选区间/累计香火/累计抽符同一排，成为第五张统计卡。</p>
+            <p>香火钱账本把「剩余余额」放进今日香火/所选区间/累计香火/累计抽符同一排，成为第五张统计卡。</p>
           </article>
-          <article class="spell-card reveal" data-seal="清">
-            <h3>清点入口</h3>
-            <p>「清点赛钱箱」移到筛选行右侧，清点结果直接更新余额卡；支持 DeepSeek / OpenRouter / SiliconFlow。</p>
+          <article class="spell-card reveal" data-seal="圆">
+            <h3>文文头像圆形</h3>
+            <p>更新说明里的射命丸文头像改为圆形，只修她这一张，和其他角色的圆头像保持一致。</p>
+          </article>
+          <article class="spell-card reveal" data-seal="先">
+            <h3>GitHub 优先</h3>
+            <p>自动更新先问 GitHub，给 10 秒响应时间；无响应或失败才切 Gitee。GitHub 成功即采用，不再比较两边版本号。</p>
+          </article>
+          <article class="spell-card reveal" data-seal="一">
+            <h3>只报当前版</h3>
+            <p>更新说明只展示当前最新版本；1.2.1、1.2.0 等旧内容不再一页页出现在 UI 里。</p>
+          </article>
+          <article class="spell-card reveal" data-seal="档">
+            <h3>旧版留档</h3>
+            <p>旧版本记录继续保留在 README 与 <code>docs/release_notes_*.md</code>，只是不再进入更新绘卷。</p>
           </article>
         </div>
       </div>
@@ -113,7 +121,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/float_capsule.png?v=1.2.3-2" alt="悬浮窗实时胶囊" loading="lazy" />
+            <img src="assets/img/float_capsule.png?v=1.2.2-3" alt="悬浮窗实时胶囊" loading="lazy" />
           </figure>
         </div>
 
@@ -130,7 +138,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings_sounds.png?v=1.2.3-2" alt="通知铃声设置：12 条铃声与试听" loading="lazy" />
+            <img src="assets/img/settings_sounds.png?v=1.2.2-3" alt="通知铃声设置：12 条铃声与试听" loading="lazy" />
           </figure>
         </div>
 
@@ -147,24 +155,24 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/dashboard.png?v=1.2.3-2" alt="境界看板：方形符卡格" loading="lazy" />
+            <img src="assets/img/dashboard.png?v=1.2.2-3" alt="境界看板：方形符卡格" loading="lazy" />
           </figure>
         </div>
 
         <div class="feature-row reverse reveal">
           <div class="text">
             <div class="en">Release · 新版本</div>
-            <h3>1.2.3 更新说明</h3>
+            <h3>1.2.2 更新说明</h3>
             <p>每个新版本首次打开时展示一次更新说明；覆盖升级保留已完成状态、授权和旧设置，只有新安装/卸载重装才重新走契约与引导。</p>
             <ul>
               <li>设置 → 神社登记 → 更新说明，可随时重看</li>
-              <li>更新渠道默认「自动（Gitee 优先）」，旧 GitHub 单渠道一次性迁移</li>
+              <li>更新渠道默认「自动（GitHub 优先）」；GitHub 10 秒无响应再切 Gitee</li>
               <li>经典启动图与文件版本统一为 1.2.0</li>
               <li>自动答题逻辑没有改动</li>
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/update_notes.png?v=1.2.3-2" alt="1.2.3 真薄幕与余额更新说明" loading="lazy" />
+            <img src="assets/img/update_notes.png?v=1.2.2-3" alt="1.2.2 号外与文文更新说明" loading="lazy" />
           </figure>
         </div>
       </div>
@@ -185,7 +193,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/main.png?v=1.2.3-2" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
+            <img src="assets/img/main.png?v=1.2.2-3" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
           </figure>
         </div>
 
@@ -201,7 +209,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings.png?v=1.2.3-2" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
+            <img src="assets/img/settings.png?v=1.2.2-3" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
           </figure>
         </div>
 
@@ -238,7 +246,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/usage.png?v=1.2.3-2" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
+            <img src="assets/img/usage.png?v=1.2.2-3" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
           </figure>
         </div>
 
@@ -249,14 +257,14 @@ document.documentElement.classList.add("js");
             <p>首次启动先弹「博麗神社 · 结界许可」：可以点「先试用 3 天进入」，也可以拿激活码来解开结界。</p>
             <ul>
               <li>机器码叫作「本机灵符」，绑定本机</li>
-              <li>1.2.3 起只绑定 MachineGuid + C 盘卷序列号，不再受网卡/网络状态影响</li>
+              <li>1.2.1 起只绑定 MachineGuid + C 盘卷序列号，不再受网卡/网络状态影响</li>
               <li>旧激活码会自动尝试本机网卡候选；命中后恢复授权并写入 DPAPI 加密记录</li>
               <li>Ed25519 签名，源码公开也无法伪造激活码</li>
               <li>卸载会清除授权记录，重装需要重新试用或激活</li>
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/activation.png?v=1.2.3-2" alt="首次启动的结界许可窗口" loading="lazy" />
+            <img src="assets/img/activation.png?v=1.2.2-3" alt="首次启动的结界许可窗口" loading="lazy" />
           </figure>
         </div>
 
@@ -272,7 +280,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings_panels.png?v=1.2.3-2" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
+            <img src="assets/img/settings_panels.png?v=1.2.2-3" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
           </figure>
         </div>
       </div>
@@ -328,9 +336,9 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-3 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.3-2" alt="早上主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.3-2" alt="下午主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.3-2" alt="晚上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.2-3" alt="早上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.2-3" alt="下午主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.2-3" alt="晚上主题" loading="lazy" /></figure>
       </div>
     </div>
 
@@ -346,8 +354,8 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-2 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.3-2" alt="号外下载窗口" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.3-2" alt="下载完成窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.2-3" alt="号外下载窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.2-3" alt="下载完成窗口" loading="lazy" /></figure>
       </div>
     </div>
       </div>
@@ -355,7 +363,7 @@ document.documentElement.classList.add("js");
 
     <section class="section">
       <div class="container" style="text-align:center">
-        <a class="btn btn-primary reveal" href="download.html">前往下载 v1.2.3</a>
+        <a class="btn btn-primary reveal" href="download.html">前往下载 v1.2.2</a>
         <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
         <a class="btn btn-ghost reveal" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
       </div>

@@ -809,7 +809,7 @@ class SettingsCenter(tk.Toplevel):
         self._add_row(g3, 1, "报信路线", "更新渠道",
                       self._combo(g3, self.v_channel,
                                   list(self.app.CHANNEL_LABELS.values()), width=22),
-                      "Gitee 国内快，GitHub 是主仓库")
+                      "GitHub 优先；10 秒无响应再切 Gitee")
 
         int_row = tk.Frame(g3, bg=C["panel"])
         self._combo(int_row, self.v_update_interval,

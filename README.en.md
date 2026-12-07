@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.3-c8323c.svg" alt="v1.2.3" />
+  <img src="https://img.shields.io/badge/version-1.2.2-c8323c.svg" alt="v1.2.2" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 [中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
 
-![Main window](docs/main.png?v=1.2.3-2)
+![Main window](docs/main.png?v=1.2.2-3)
 
-![Chenwuxiao main window](docs/theme_main.png?v=1.2.3-2)
+![Chenwuxiao main window](docs/theme_main.png?v=1.2.2-3)
 
 ## Features
 
@@ -48,19 +48,19 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.2.3-2) | ![Download](docs/download_window.png?v=1.2.3-2) |
+| ![Splash](docs/splash.png?v=1.2.2-3) | ![Download](docs/download_window.png?v=1.2.2-3) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.2.3-2) | ![Settings](docs/settings.png?v=1.2.3-2) |
+| ![Update](docs/update_dialog.png?v=1.2.2-3) | ![Settings](docs/settings.png?v=1.2.2-3) |
 
 | 1.2.0 floating capsule | Notification sounds |
 | --- | --- |
-| ![Floating capsule](docs/float_capsule.png?v=1.2.3-2) | ![Notification sounds](docs/settings_sounds.png?v=1.2.3-2) |
+| ![Floating capsule](docs/float_capsule.png?v=1.2.2-3) | ![Notification sounds](docs/settings_sounds.png?v=1.2.2-3) |
 
-| 1.2.3 release notes | Dashboard |
+| 1.2.2 release notes | Dashboard |
 | --- | --- |
-| ![Release notes](docs/update_notes.png?v=1.2.3-2) | ![Dashboard](docs/dashboard.png?v=1.2.3-2) |
+| ![Release notes](docs/update_notes.png?v=1.2.2-3) | ![Dashboard](docs/dashboard.png?v=1.2.2-3) |
 
 > More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 
@@ -79,9 +79,9 @@ Download from [Releases](../../releases):
 
 | File | Description |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.3.exe` | Standard installer (Inno Setup) |
+| `SpellCardHomework-Setup-1.2.2.exe` | Standard installer (Inno Setup) |
 
-> SHA256 (1.2.3 installer): `54091E8B3101818C8C76371B4CA307CB3BFBB28B2FB9CE335B6D02CFC3B86B38`
+> SHA256 (1.2.2 installer): `1E870B4DDF2119EEAA0A9F9ADA8F0CB033F1717E99D8D29DA49364BFA4E484F1`
 
 ### Option 2: Run from source
 
@@ -165,20 +165,20 @@ docs/                  screenshots and docs
 
 > Only versions actually published on GitHub / Gitee Releases are listed here. Unreleased builds are no longer mixed into this log.
 
-### v1.2.3 (2026-12-07, true glass)
+### v1.2.2 (2026-12-07, desktop hotfix / true glass)
 
 - **Real panel transparency**: the three Chenwuxiao theme panels now use layered glass. 0% is solid; 60% reveals the full background art while text stays opaque and readable.
-- **Live preview**: the panel transparency slider updates the main window while dragging, without saving first.
+- **Live preview**: the panel transparency slider updates the main window while dragging, then persists shortly after.
 - **Balance in the stats row**: the remaining API balance is now the fifth stat card in the usage ledger, next to today/picked/total/calls.
 - **Refresh button**: the balance refresh button moved to the filter row and updates the balance card directly.
-
-### v1.2.2 (2026-12-07, desktop hotfix)
-
+- **Circular Aya avatar**: the update-note portrait for Aya Shameimaru is now circular, matching the other character avatars. Only her portrait changed.
+- **GitHub first**: automatic update checks ask GitHub first. Only if GitHub does not answer within 10 seconds (or fails) does the app fall back to Gitee. A successful GitHub response is used directly; versions are not compared across sources.
+- **Current release only**: the update-note wizard now shows only the current release. Older notes live in `docs/release_notes_*.md` and are no longer paged through in the UI.
 - **Clipboard off by default**: fresh installs and upgrades start with clipboard monitoring unchecked. The migration runs once; later manual choices are preserved.
 - **Mutually exclusive retreat rules**: choose “return to unfinished questions” or “respect manual navigation”; the default is “respect manual navigation”. Unfinished questions are still recorded but no longer force the user back.
 - **Shrine offering balance**: the usage ledger and dashboard now show API account balance for DeepSeek / OpenRouter / SiliconFlow; local models report “local shikigami spend no offerings”.
 - **Markdown release dialog**: headings, lists, bold, inline code, code blocks, and clickable links are rendered.
-- **Rendering fix**: the Chenwuxiao theme no longer sets WS_EX_LAYERED on every child control. It uses stable blended panel colours, so no mouse movement is needed to force a repaint. Panel transparency is configurable from 0% to 60%, default 20%.
+- **Rendering fix**: the Chenwuxiao theme no longer sets WS_EX_LAYERED on every child control.
 - **Check marks**: settings and the main window now use a gold “√” instead of a misleading “×”.
 - **Version**: app, installer, classic splash, file/MSIX versions, and docs are 1.2.2. Auto-answer logic is unchanged.
 
@@ -274,10 +274,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q: The first launch went straight to the main window.**
-Check that About shows **v1.2.3**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
+Check that About shows **v1.2.2**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
 
 **Q: The activation code is very long.**
-v1.2.3 codes are about 130 characters — paste the whole string.
+v1.2.2 codes are about 130 characters — paste the whole string.
 
 ## License and assets
 

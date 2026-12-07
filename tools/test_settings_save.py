@@ -33,7 +33,7 @@ win = next(x for x in root.winfo_children()
            and ("设置" in x.title() or "境界設定" in x.title()))
 widgets = list(walk(win))
 combos = [w for w in widgets if isinstance(w, ttk.Combobox)]
-chan = next(c for c in combos if "自动（Gitee 优先）" in c.cget("values"))
+chan = next(c for c in combos if "自动（GitHub 优先）" in c.cget("values"))
 chan.set("仅 GitHub（外界神社）")
 chan.event_generate("<<ComboboxSelected>>")
 
