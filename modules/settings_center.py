@@ -16,7 +16,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageTk
 
-from modules import first_run, llm, settings, theme, usage
+from modules import first_run, llm, settings, theme, toggle, usage
 
 
 NAV = [
@@ -99,6 +99,11 @@ class SettingsCenter(tk.Toplevel):
         self.v_settle = tk.DoubleVar(value=float(a.settle_var.get() or 0.8))
         self.v_threshold = tk.DoubleVar(value=float(a.threshold_var.get() or 1.5))
         self.v_clip = tk.BooleanVar(value=bool(a.clip_var.get()))
+        self.v_return_policy = tk.StringVar(
+            value=str(getattr(a, "web_return_policy", "respect_manual_nav")))
+        self.v_panel_transparency = tk.IntVar(
+            value=int(getattr(a, "panel_transparency_var", tk.IntVar(value=20)).get()))
+        self.v_panel_text = tk.StringVar(value=f"{self.v_panel_transparency.get()}%")
         self.v_browser = tk.BooleanVar(value=bool(a.browser_only_var.get()))
         self.v_port = tk.IntVar(value=int(a.web_port_var.get() or 9222))
         self.v_continue = tk.BooleanVar(value=bool(a.continue_wrong_var.get()))
@@ -120,7 +125,7 @@ class SettingsCenter(tk.Toplevel):
         self.v_update_threads = tk.IntVar(value=int(a.update_max_threads_var.get() or 8))
         self.v_update_snooze = tk.StringVar(value="未封笔")
         a._snooze_var = self.v_update_snooze
-        self.v_balance = tk.StringVar(value="灵梦：想查香火钱，就点下面的按钮。")
+        self.v_balance = tk.StringVar(value="灵梦：赛钱箱还没清点。")
         self.v_conn = tk.StringVar(value="慧音：契约填好后，可以试探一下式神。")
 
         self._all_vars = [
@@ -136,6 +141,7 @@ class SettingsCenter(tk.Toplevel):
             self.v_quiet_start, self.v_quiet_end, self.v_channel,
             self.v_update_enabled, self.v_update_interval,
             self.v_update_custom, self.v_update_threads,
+            self.v_return_policy, self.v_panel_transparency,
         ]
 
     # --------------------------------------------------------------- window
@@ -251,6 +257,55 @@ class SettingsCenter(tk.Toplevel):
         return ttk.Spinbox(parent, from_=lo, to=hi, increment=inc,
                            textvariable=var, width=width)
 
+    def _toggle(self, parent, text: str, var, bg=None, command=None):
+        C = self.C
+        return toggle.CheckToggle(
+            parent, text, var, bg=bg or C["panel"], fg=C["text"],
+            muted=C["muted"], gold=C["gold"], accent=C["accent"],
+            font_ui=self.F_UI, command=command)
+
+    def _rule_card(self, parent, value: str, title: str, sub: str) -> tk.Frame:
+        C = self.C
+        card = tk.Frame(parent, bg=C["panel"], highlightbackground=C["border"],
+                        highlightthickness=1, cursor="hand2", padx=12, pady=8)
+        mark = tk.Label(card, text="○", bg=C["panel"], fg=C["muted"],
+                        font=(self.F_UI, 13, "bold"))
+        mark.pack(side="left", padx=(0, 8))
+        text = tk.Frame(card, bg=C["panel"])
+        text.pack(side="left", fill="x", expand=True)
+        t1 = tk.Label(text, text=title, bg=C["panel"], fg=C["text"],
+                      anchor="w", font=(self.F_UI, 10, "bold"))
+        t1.pack(fill="x")
+        t2 = tk.Label(text, text=sub, bg=C["panel"], fg=C["muted"],
+                      anchor="w", font=(self.F_UI, 8))
+        t2.pack(fill="x")
+        for w in (card, mark, text, t1, t2):
+            w.bind("<Button-1>", lambda _e, v=value: self.v_return_policy.set(v))
+        return card
+
+    def _render_rules(self) -> None:
+        C = self.C
+        current = str(self.v_return_policy.get() or "respect_manual_nav")
+        for value, card, mark, title, sub in getattr(self, "_rule_widgets", []):
+            on = current == value
+            bg = C["panel2"] if on else C["panel"]
+            card.configure(bg=bg, highlightbackground=C["gold"] if on else C["border"],
+                           highlightthickness=2 if on else 1)
+            mark.configure(text="√" if on else "○",
+                           bg=bg, fg=C["gold"] if on else C["muted"])
+            title.configure(bg=bg, fg=C["gold"] if on else C["text"])
+            sub.configure(bg=bg)
+
+    def _on_panel_transparency(self, value) -> None:
+        try:
+            val = max(0, min(60, int(float(value))))
+        except Exception:
+            val = 20
+        try:
+            self.v_panel_text.set(f"{val}%")
+        except Exception:
+            pass
+
     def _card(self, parent, title: str, desc: str = "") -> tk.Frame:
         C = self.C
         card = tk.Frame(parent, bg=C["panel"], highlightbackground=C["border"],
@@ -364,9 +419,10 @@ class SettingsCenter(tk.Toplevel):
         key_entry = self._entry(key_row, self.v_key, show="•")
         key_entry.pack(side="left", fill="x", expand=True)
         show_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(key_row, text="显示", variable=show_var,
-                        command=lambda: key_entry.configure(show="" if show_var.get() else "•")
-                        ).pack(side="left", padx=(8, 0))
+        self._toggle(key_row, "显示", show_var,
+                     command=lambda: key_entry.configure(
+                         show="" if show_var.get() else "•")
+                     ).pack(side="left", padx=(8, 0))
         self._add_row(g, 2, "通行密钥", "API Key", key_row, "DPAPI 加密保存在本机")
 
         g2 = self._card(body, "式神选择", "主模型、视觉模型与推理强度")
@@ -388,9 +444,10 @@ class SettingsCenter(tk.Toplevel):
         vk_entry = self._entry(vk_row, self.v_vision_key, show="•")
         vk_entry.pack(side="left", fill="x", expand=True)
         vk_show = tk.BooleanVar(value=False)
-        ttk.Checkbutton(vk_row, text="显示", variable=vk_show,
-                        command=lambda: vk_entry.configure(show="" if vk_show.get() else "•")
-                        ).pack(side="left", padx=(8, 0))
+        self._toggle(vk_row, "显示", vk_show,
+                     command=lambda: vk_entry.configure(
+                         show="" if vk_show.get() else "•")
+                     ).pack(side="left", padx=(8, 0))
         self._add_row(g2, 3, "读图密钥", "视觉 Key", vk_row, "留空 = 用主 Key")
         self._add_row(g2, 4, "灵力强度", "推理强度",
                       self._combo(g2, self.v_effort,
@@ -440,8 +497,7 @@ class SettingsCenter(tk.Toplevel):
                                    "后台抓取（可抓被遮挡窗口）"], width=30),
                       "后台抓取可抓被遮挡窗口")
         rowm = tk.Frame(g2, bg=C["panel"])
-        ttk.Checkbutton(rowm, text="截图时本窗口自动让位",
-                        variable=self.v_minimize).pack(side="left")
+        self._toggle(rowm, "截图时本窗口自动让位", self.v_minimize).pack(side="left")
         self._add_row(g2, 1, "结界遮蔽", "截图时让位", rowm, "避免把自己的窗口截进去")
 
         rowauto = tk.Frame(g2, bg=C["panel"])
@@ -457,12 +513,12 @@ class SettingsCenter(tk.Toplevel):
                       "间隔、静置单位秒；阈值是画面变化分数")
 
         rowclip = tk.Frame(g2, bg=C["panel"])
-        ttk.Checkbutton(rowclip, text="剪贴板自动识别（Win+Shift+S）",
-                        variable=self.v_clip).pack(side="left")
+        self._toggle(rowclip, "剪贴板自动识别（Win+Shift+S）",
+                     self.v_clip).pack(side="left")
         self._add_row(g2, 3, "剪贴符纸", "剪贴板识别", rowclip, "截图后自动读剪贴板")
         rowb = tk.Frame(g2, bg=C["panel"])
-        ttk.Checkbutton(rowb, text="自动监听只扫浏览器前台",
-                        variable=self.v_browser).pack(side="left")
+        self._toggle(rowb, "自动监听只扫浏览器前台",
+                     self.v_browser).pack(side="left")
         self._add_row(g2, 4, "结界范围", "只扫浏览器", rowb, "避免误识别其他窗口")
 
         self._note(body, "这一页只改识别与截屏偏好，不改动自动答题的求解代码。",
@@ -482,9 +538,28 @@ class SettingsCenter(tk.Toplevel):
 
         g2 = self._card(body, "退治偏好", "只影响入口与做题偏好")
         row = tk.Frame(g2, bg=C["panel"])
-        ttk.Checkbutton(row, text="答错也继续下一题",
-                        variable=self.v_continue).pack(side="left")
+        self._toggle(row, "答错也继续下一题", self.v_continue).pack(side="left")
         self._add_row(g2, 0, "退治", "答错继续", row, "全自动仍需手动点『开始退治』")
+
+        g3 = self._card(body, "退治定则", "残题必返 / 既行不返，二择其一")
+        rules = tk.Frame(g3, bg=C["panel"])
+        rules.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(0, 2))
+        self._rule_widgets = []
+        for value, title, sub in (
+            ("return_unanswered", "残题必返", "未答之题，自动追回；保留原来的追题行为。"),
+            ("respect_manual_nav", "既行不返", "已翻之页，不再回拉；手动切题后不自动跳回。"),
+        ):
+            card = self._rule_card(rules, value, title, sub)
+            card.pack(side="left", fill="x", expand=True, padx=(0, 10))
+            self._rule_widgets.append((value, card, card.winfo_children()[0],
+                                       card.winfo_children()[1].winfo_children()[0],
+                                       card.winfo_children()[1].winfo_children()[1]))
+        self.v_return_policy.trace_add(
+            "write", lambda *_a: self._render_rules())
+        self._render_rules()
+        self._note(g3, "紫：既行不返是默认；残题只入账，不再替你翻回去。",
+                   C["muted"]).grid(row=1, column=0, columnspan=3,
+                                    sticky="w", pady=(2, 0))
 
         self._note(body, "咲夜：这里的改动只影响入口和偏好，不会替你多点一次 Check；"
                          "自动答题逻辑本轮没有改动。", C["muted"]).pack(anchor="w", pady=(0, 8))
@@ -494,13 +569,13 @@ class SettingsCenter(tk.Toplevel):
         C = self.C
         g0 = self._card(body, "退治台面板", "主界面显示哪几块；保存后立即调整")
         rowsrc = tk.Frame(g0, bg=C["panel"])
-        ttk.Checkbutton(rowsrc, text="是否显示① 魔理沙的摘录（题目誊抄）",
-                        variable=self.v_show_source).pack(side="left")
+        self._toggle(rowsrc, "是否显示① 魔理沙的摘录（题目誊抄）",
+                     self.v_show_source).pack(side="left")
         self._add_row(g0, 0, "摘录面板", "题目誊抄", rowsrc,
                       "关闭只隐藏面板；OCR 仍会识别，答案不受影响")
         rowtrans = tk.Frame(g0, bg=C["panel"])
-        ttk.Checkbutton(rowtrans, text="是否启用并显示② 慧音的翻译",
-                        variable=self.v_translate).pack(side="left")
+        self._toggle(rowtrans, "是否启用并显示② 慧音的翻译",
+                     self.v_translate).pack(side="left")
         self._add_row(g0, 1, "翻译面板", "慧音的翻译", rowtrans,
                       "关闭后跳过翻译调用，直接按原题作答")
         self._note(g0, "面板会按可见顺序重新编号：①②③。", C["muted"]).grid(
@@ -508,13 +583,13 @@ class SettingsCenter(tk.Toplevel):
 
         g1 = self._card(body, "启动与悬浮窗", "登录自启与小窗")
         rows = tk.Frame(g1, bg=C["panel"])
-        ttk.Checkbutton(rows, text="开机自启（登录 Windows 后自动打开）",
-                        variable=self.v_startup).pack(side="left")
+        self._toggle(rows, "开机自启（登录 Windows 后自动打开）",
+                     self.v_startup).pack(side="left")
         self._add_row(g1, 0, "开机自启", "登录启动", rows,
                       "走 HKCU 登录项，不需要管理员权限")
         rowf = tk.Frame(g1, bg=C["panel"])
-        ttk.Checkbutton(rowf, text="最小化到悬浮窗（关闭/最小化时缩成小窗）",
-                        variable=self.v_float).pack(side="left")
+        self._toggle(rowf, "最小化到悬浮窗（关闭/最小化时缩成小窗）",
+                     self.v_float).pack(side="left")
         self._add_row(g1, 1, "悬浮窗", "关闭/最小化缩窗", rowf,
                       "小窗右键可恢复或退出；截图时自动让位")
         tk.Label(g1, textvariable=self.v_startup_state, bg=C["panel"],
@@ -546,13 +621,29 @@ class SettingsCenter(tk.Toplevel):
         self._note(g, "晨午宵绘卷需要解锁；切换后需要重启主界面才能完全换装。",
                    C["muted"]).grid(row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
 
+        gt = self._card(body, "境界薄幕", "面板通透度：0% 实色，60% 最透；不改文字对比")
+        trow = tk.Frame(gt, bg=C["panel"])
+        scale = tk.Scale(
+            trow, from_=0, to=60, orient="horizontal", variable=self.v_panel_transparency,
+            showvalue=False, length=360, bg=C["panel"], fg=C["text"],
+            troughcolor=C["panel2"], activebackground=C["gold"],
+            highlightthickness=0, bd=0, sliderlength=22,
+            command=self._on_panel_transparency)
+        scale.pack(side="left")
+        tk.Label(trow, textvariable=self.v_panel_text, bg=C["panel"], fg=C["gold"],
+                 font=(self.F_MONO[0], 11, "bold")).pack(side="left", padx=(12, 0))
+        self._add_row(gt, 0, "薄幕", "面板通透", trow,
+                      "只改晨午宵面板底色；保存后生效，不再逐控件透明")
+        self._note(gt, "灵梦：通透一点好看，但别透到看不清字。", C["muted"]).grid(
+            row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
+
         g2 = self._card(body, "式神传讯", "Windows 通知与安静时段")
-        ttk.Checkbutton(g2, text="启用式神传讯", variable=self.v_toast).grid(
+        self._toggle(g2, "启用式神传讯", self.v_toast).grid(
             row=0, column=0, columnspan=3, sticky="w", pady=(0, 4))
         flags = tk.Frame(g2, bg=C["panel"])
         for text, var in (("号外", self.v_toast_update), ("结界", self.v_toast_trial),
                           ("香火钱", self.v_toast_balance), ("退治", self.v_toast_auto)):
-            ttk.Checkbutton(flags, text=text, variable=var).pack(side="left", padx=(0, 12))
+            self._toggle(flags, text, var).pack(side="left", padx=(0, 12))
         self._add_row(g2, 1, "栏目", "通知类型", flags, "号外 / 试用 / 余额 / 退治")
         quiet = tk.Frame(g2, bg=C["panel"])
         tk.Label(quiet, text="从", bg=C["panel"], fg=C["muted"],
@@ -567,7 +658,7 @@ class SettingsCenter(tk.Toplevel):
 
         from modules import sound as _sound
         ring = tk.Frame(g2, bg=C["panel"])
-        ttk.Checkbutton(ring, text="播放自定义铃声", variable=self.v_toast_sound).pack(
+        self._toggle(ring, "播放自定义铃声", self.v_toast_sound).pack(
             side="left")
         self._add_row(g2, 3, "铃声", "通知铃声", ring,
                       "关闭后通知静音；文件缺失时退回系统通知音", sticky="w")
@@ -615,7 +706,7 @@ class SettingsCenter(tk.Toplevel):
                                             sticky="w", pady=(0, 8))
         row = tk.Frame(g, bg=C["panel"])
         self._button(row, "打开账本", self.app._open_usage, primary=True).pack(side="left")
-        self.balance_btn = self._button(row, "查余额", self._do_balance, small=True)
+        self.balance_btn = self._button(row, "清点赛钱箱", self._do_balance, small=True)
         self.balance_btn.pack(side="left", padx=(8, 0))
         self._add_row(g, 1, "账本", "明细与导出", row, "打开完整账本，可导出 CSV")
         tk.Label(g, textvariable=self.v_balance, bg=C["panel"], fg=C["muted"],
@@ -683,8 +774,8 @@ class SettingsCenter(tk.Toplevel):
 
         g3 = self._card(body, "文文的号外", "自动打听、封笔与下载分片")
         auto_row = tk.Frame(g3, bg=C["panel"])
-        ttk.Checkbutton(auto_row, text="让文文定期去打听新版本",
-                        variable=self.v_update_enabled).pack(side="left")
+        self._toggle(auto_row, "让文文定期去打听新版本",
+                     self.v_update_enabled).pack(side="left")
         self._add_row(g3, 0, "自动打听", "定时检查", auto_row, "关掉就完全手动")
 
         self._add_row(g3, 1, "报信路线", "更新渠道",
@@ -847,7 +938,7 @@ class SettingsCenter(tk.Toplevel):
 
     def _do_balance(self) -> None:
         self.balance_btn.configure(state="disabled")
-        self.v_balance.set("灵梦：正在翻钱包…")
+        self.v_balance.set("灵梦：正在清点赛钱箱…")
 
         def done(text: str, ok: bool) -> None:
             if self._closed:
@@ -1006,6 +1097,14 @@ class SettingsCenter(tk.Toplevel):
         a.browser_only_var.set(bool(self.v_browser.get()))
         a.web_port_var.set(int(nums["结界端口"]))
         a.continue_wrong_var.set(bool(self.v_continue.get()))
+        policy = str(self.v_return_policy.get() or "respect_manual_nav")
+        if policy not in ("return_unanswered", "respect_manual_nav"):
+            policy = "respect_manual_nav"
+        a.web_return_policy = policy
+        try:
+            a.panel_transparency_var.set(max(0, min(60, int(self.v_panel_transparency.get()))))
+        except Exception:
+            a.panel_transparency_var.set(20)
         a.start_url_var.set(self.v_start_url.get().strip() or "https://kysu.edu")
         a.update_channel_var.set(self.v_channel.get())
         a.update_enabled_var.set(bool(self.v_update_enabled.get()))
@@ -1045,6 +1144,10 @@ class SettingsCenter(tk.Toplevel):
             return False
         try:
             a._apply_panel_visibility()
+        except Exception:
+            pass
+        try:
+            a._apply_theme_surfaces()
         except Exception:
             pass
         if old_startup != bool(a.startup_enabled_var.get()):

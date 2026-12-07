@@ -11,6 +11,7 @@ import tkinter as tk
 import tkinter.ttk as ttk
 
 import app as appmod
+from modules import toggle
 
 root = tk.Tk()
 a = appmod.App(root)
@@ -42,8 +43,8 @@ assert not any(isinstance(c, ttk.Combobox) and "每次启动" in c.cget("values"
                for c in combos), "更新间隔不应再有每次启动选项"
 
 auto_cb = next(c for c in widgets
-               if isinstance(c, ttk.Checkbutton) and c.cget("text") == "退治")
-if auto_cb.instate(["selected"]):
+               if isinstance(c, toggle.CheckToggle) and getattr(c, "text", "") == "退治")
+if auto_cb._checked:
     auto_cb.invoke()
 
 save_btn = next(b for b in widgets

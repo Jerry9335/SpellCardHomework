@@ -137,6 +137,31 @@ def collect(app) -> list[dict]:
     else:
         license_value, license_sub = "未激活", "去神社登记"
 
+    # 赛钱箱存银（最近一次静默查询；没查过就显示未清点，不编假数）
+    bal = dict(getattr(app, "_balance_last", {}) or {})
+    bal_amount = bal.get("amount")
+    bal_cur = str(bal.get("currency") or "").upper()
+    if bal_amount is not None:
+        sym = "¥" if bal_cur in ("CNY", "RMB") else ("$" if bal_cur == "USD" else "")
+        try:
+            balance_value = f"{sym}{float(bal_amount):.2f}"
+        except Exception:
+            balance_value = str(bal_amount)
+        balance_sub = str(bal.get("kind") or "当前接口")
+        balance_lines = [
+            str(bal.get("text") or "赛钱箱已清点。"),
+            f"接口：{bal.get('endpoint') or bal.get('base') or '当前接口'}",
+            "实际余额以平台账单为准。",
+        ]
+    else:
+        balance_value = "未清点"
+        balance_sub = "去香火钱账本清点"
+        balance_lines = [
+            "灵梦：赛钱箱还没清点。",
+            "到香火钱账本点「清点赛钱箱」。",
+            "只查询当前接口，不上传密钥。",
+        ]
+
     tiles = [
         {
             "id": "draws", "kind": "stat", "tone": "reimu", "char": "reimu",
@@ -151,6 +176,13 @@ def collect(app) -> list[dict]:
             "sub": "今日香火钱", "span": [1, 1],
             "back_title": "恋符",
             "back_lines": [f"本月合计 ¥{month:.2f}", "账本只记在本机，不上传。"],
+        },
+        {
+            "id": "balance", "kind": "stat", "tone": "yukari", "char": "yukari",
+            "title": "赛钱箱存银", "value": balance_value, "unit": "",
+            "sub": balance_sub, "span": [2, 1],
+            "back_title": "赛钱箱",
+            "back_lines": balance_lines,
         },
         {
             "id": "barrier", "kind": "stat", "tone": "sakuya", "char": "sakuya",

@@ -5,6 +5,7 @@
 - OpenAI:     GET {root}/dashboard/billing/credit_grants
 - Moonshot:   GET {base}/users/me/balance
 - OpenRouter: GET {base}/credits
+- SiliconFlow: GET {base}/user/info
 - 都不支持时退回 GET {root}/models，只验证密钥与连通性
 
 返回统一的 dict：
@@ -37,7 +38,7 @@ def _get(url: str, key: str, timeout: float) -> dict:
         url,
         headers={
             "Authorization": f"Bearer {key}",
-            "User-Agent": "SpellCardHomework/1.0",
+            "User-Agent": "SpellCardHomework/1.2.2",
             "Accept": "application/json",
         },
         method="GET",
@@ -87,7 +88,7 @@ def _parse(kind: str, data: dict) -> dict | None:
                 seg += "（" + " · ".join(extra) + "）"
             parts.append(seg)
         ok = bool(data.get("is_available"))
-        head = "灵梦：钱包里还有 " if ok else "灵梦：钱包空得能跑老鼠了——"
+        head = "灵梦：赛钱箱里还有 " if ok else "灵梦：赛钱箱空得能跑老鼠了——"
         tail = "。……哼，别误会，我才不是担心你不够花。" if ok else "。……看什么看，神社不赊账。"
         return {"ok": ok, "kind": kind, "text": head + " / ".join(parts) + tail,
                 "amount": amount, "currency": cur, "endpoint": "user/balance"}
@@ -104,7 +105,7 @@ def _parse(kind: str, data: dict) -> dict | None:
         if data.get("total_granted") is not None:
             seg += f"（总额 ${data.get('total_granted')} · 已用 ${data.get('total_used', '?')}）"
         return {"ok": True, "kind": kind,
-                "text": "灵梦：账上还能用 " + seg + "。省着点，别到时候又跑来求我。",
+                "text": "灵梦：赛钱箱里还能用 " + seg + "。省着点，别到时候又跑来求我。",
                 "amount": amount, "currency": "USD", "endpoint": "credit_grants"}
 
     if kind == "moonshot":
@@ -116,7 +117,7 @@ def _parse(kind: str, data: dict) -> dict | None:
         if body.get("voucher_balance") is not None:
             seg += f"（代金券 ¥{body.get('voucher_balance')}）"
         return {"ok": True, "kind": kind,
-                "text": "灵梦：钱包里还有 " + seg + "……啧，连代金券都翻出来了？",
+                "text": "灵梦：赛钱箱里还有 " + seg + "……啧，连代金券都翻出来了？",
                 "amount": float(avail) if _is_num(avail) else None,
                 "currency": "CNY", "endpoint": "users/me/balance"}
 
@@ -134,8 +135,36 @@ def _parse(kind: str, data: dict) -> dict | None:
         if usage is not None:
             seg += f"（总额 ${credits} · 已用 ${usage}）"
         return {"ok": True, "kind": kind,
-                "text": "灵梦：账上还能用 " + seg + "。花得挺快嘛。",
+                "text": "灵梦：赛钱箱里还能用 " + seg + "。花得挺快嘛。",
                 "amount": left, "currency": "USD", "endpoint": "credits"}
+
+    if kind == "siliconflow":
+        body = data.get("data") if isinstance(data.get("data"), dict) else data
+        if not isinstance(body, dict):
+            return None
+        amount = None
+        for key in ("balance", "totalBalance", "total_balance",
+                    "availableBalance", "available_balance", "remain"):
+            if body.get(key) is not None:
+                try:
+                    amount = float(body.get(key))
+                except Exception:
+                    amount = None
+                break
+        if amount is None:
+            return None
+        seg = f"¥{amount:.2f}" if amount is not None else "¥?"
+        extra = []
+        for key, label in (("chargeBalance", "充值"),
+                           ("grantBalance", "赠金"),
+                           ("voucherBalance", "代金券")):
+            if body.get(key) is not None:
+                extra.append(f"{label} ¥{body.get(key)}")
+        if extra:
+            seg += "（" + " · ".join(extra) + "）"
+        return {"ok": True, "kind": kind,
+                "text": "灵梦：赛钱箱里还有 " + seg + "。省着点花，别又把神社吃空。",
+                "amount": amount, "currency": "CNY", "endpoint": "user/info"}
 
     return None
 
@@ -164,6 +193,7 @@ def check(base: str, key: str, timeout: float = 6.0) -> dict:
             (b + "/dashboard/billing/credit_grants", "openai"),
             (b + "/users/me/balance", "moonshot"),
             (b + "/credits", "openrouter"),
+            (b + "/user/info", "siliconflow"),
         ]
 
     seen: set[str] = set()

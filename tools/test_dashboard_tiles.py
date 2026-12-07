@@ -51,7 +51,7 @@ def main() -> int:
           "读到最近的 run_end", repr(run))
 
     print()
-    print("=== 6 块磁贴映射 ===")
+    print("=== 9 块磁贴映射 ===")
     base_day = date(2026, 11, 22)
     dt.usage.summary = lambda: {
         "today": {"calls": 42, "tokens": 1_050_000, "cost": 3.21},
@@ -67,7 +67,9 @@ def main() -> int:
     dt._license.machine_code = lambda: "ABCD1234"
     tiles = dt.collect(_App())
     by_id = {t["id"]: t for t in tiles}
-    check(len(tiles) == 8, "正好 8 块", str(len(tiles)))
+    check(len(tiles) == 9, "正好 9 块", str(len(tiles)))
+    check(by_id["balance"]["value"] == "未清点", "赛钱箱未清点时显示未清点",
+          by_id["balance"]["value"])
     check(by_id["draws"]["value"] == "42", "今日抽符取 calls", by_id["draws"]["value"])
     check(by_id["cost"]["value"] == "¥3.21", "香火钱取 cost", by_id["cost"]["value"])
     check(by_id["barrier"]["value"] == "张开", "结界在线", by_id["barrier"]["value"])
@@ -91,7 +93,7 @@ def main() -> int:
           by_id["license"]["back_lines"][0])
 
     print()
-    print("=== 符卡渲染冒烟（正反两面 × 8 块）===")
+    print("=== 符卡渲染冒烟（正反两面 × 9 块）===")
     assets = os.path.join(ROOT, "assets")
     for tile in tiles:
         for face in ("front", "back"):

@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.1-c8323c.svg" alt="v1.2.1" />
+  <img src="https://img.shields.io/badge/version-1.2.2-c8323c.svg" alt="v1.2.2" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.2.1-2)
+![主界面](docs/main.png?v=1.2.2-2)
 
-![晨午宵主界面](docs/theme_main.png?v=1.2.1-2)
+![晨午宵主界面](docs/theme_main.png?v=1.2.2-2)
 
 ## 功能
 
@@ -35,32 +35,34 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
   - 下拉框（含 Pearson 的 xlFillinItem）
   - 多小问（Part 1 of N）逐问作答
   - 答错带提示重算，最多重试 2 次
-- 💰 **香火钱账本**：每次调用的 tokens、耗时、费用估算，30 天柱状图，可导出 表格文件
-- 🔍 **查余额**：DeepSeek 账户余额查询
+- 💰 **香火钱账本**：每次调用的 tokens、耗时、费用估算，30 天柱状图，可导出 表格文件；新增「赛钱箱存银」
+- 🔍 **赛钱箱存银**：账本与看板可清点 DeepSeek / OpenRouter / SiliconFlow 余额；本地模型不花赛钱
 - 🔐 **一机一码**：Ed25519 签名，首次启动可试用 3 天
 - 🌸 **东方 Project 风格界面**（AI 生成的二次创作立绘）
 - 🧿 **系统托盘 + 悬浮窗**：主界面收起后缩成 88×88 小窗，悬停看实时状态与答案，六个快捷动作；托盘可随时恢复/看板/退出
 - ⏰ **开机自启**：HKCU 登录项，登录后直达悬浮窗，不需要管理员权限
 - 🔔 **自定义通知铃声**：12 条原创和风电子/神社铃，Toast 静音系统音，可按通知场景映射
-- 📰 **号外提示**：启动时检查一次新版本，只提示、不自动下载；可跳转下载页或复制链接，由你亲自安装
+- 📰 **号外提示**：启动时检查一次新版本，只提示、不自动下载；号外正文支持 Markdown 渲染
+- ⚖️ **退治定则**：「残题必返 / 既行不返」二选一，默认既行不返；残题仍入账，不强行拉回
+- 🪟 **晨午宵薄幕**：稳定近似半透明面板，通透度 0%～60% 可在设置里调
 
 ## 截图
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.1-2) | ![号外下载](docs/download_window.png?v=1.2.1-2) |
+| ![启动](docs/splash.png?v=1.2.2-2) | ![号外下载](docs/download_window.png?v=1.2.2-2) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.1-2) | ![设置](docs/settings.png?v=1.2.1-2) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.2-2) | ![设置](docs/settings.png?v=1.2.2-2) |
 
-| 1.2.0 悬浮窗胶囊 | 通知铃声设置 |
+| 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
-| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.1-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.1-2) |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.2-2) | ![通知铃声](docs/settings_sounds.png?v=1.2.2-2) |
 
-| 1.2.0 更新说明 | 境界看板 |
+| 1.2.2 更新说明 | 境界看板 |
 | --- | --- |
-| ![更新说明](docs/update_notes.png?v=1.2.1-2) | ![境界看板](docs/dashboard.png?v=1.2.1-2) |
+| ![更新说明](docs/update_notes.png?v=1.2.2-2) | ![境界看板](docs/dashboard.png?v=1.2.2-2) |
 
 > 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
@@ -79,9 +81,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.1.exe` | 常规安装包（Inno Setup） |
+| `SpellCardHomework-Setup-1.2.2.exe` | 常规安装包（Inno Setup） |
 
-> SHA256（1.2.1 安装包）：`0E2F6268A282B6DE7AC35D74203ADCB9E018E026B2BBFBCC904A722F200ACA25`
+> SHA256（1.2.2 安装包）：`B46EFFA3AAAB45398D61F586822CBE7CE1F44B37C539F8A9A8928673773A2C2A`
 
 ### 方式二：源码运行
 
@@ -170,6 +172,16 @@ docs/                  截图与文档
 ## 更新日志
 
 > 这里只列出实际发布到 GitHub / Gitee Releases 的版本；未发布构建不再混入正式记录。
+
+### v1.2.2（2026-12-07，桌面热修）
+
+- **剪贴板默认收起**：新安装与老用户升级后默认不勾选剪贴板监听；迁移只做一次，之后用户手动勾选会正常保存。
+- **退治定则互斥**：「残题必返 / 既行不返」二选一，默认「既行不返」；残题只入账，不再强行把用户拉回未答题。
+- **赛钱箱存银**：香火钱账本和境界看板加入 API 账户余额；首批支持 DeepSeek / OpenRouter / SiliconFlow，本地模型显示「本机式神不花赛钱」。
+- **号外 Markdown**：更新弹窗支持标题、列表、粗体、行内代码、代码块和链接；链接可点击。
+- **渲染修复**：晨午宵面板不再逐控件使用 WS_EX_LAYERED，改为稳定近似半透明；鼠标不必晃一下才显示。设置里可调「面板通透度」0%～60%，默认 20%。
+- **勾选符号**：设置与主界面开关统一为金色「√」，不再出现容易误解的「×」。
+- **版本标记**：程序、安装包、经典启动图、文件版本/ MSIX 和说明统一为 1.2.2；自动答题逻辑不变。
 
 ### v1.2.1（2026-12-06，授权热修）
 
@@ -264,10 +276,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q：首次启动直接进了主界面？**
-先确认「关于程序」里版本是 **v1.2.1**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
+先确认「关于程序」里版本是 **v1.2.2**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
 
 **Q：激活码太长？**
-v1.2.1 的激活码约 130 字符，整段复制粘贴即可。
+v1.2.2 的激活码约 130 字符，整段复制粘贴即可。
 
 ## 开源协议与素材说明
 

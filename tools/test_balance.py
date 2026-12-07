@@ -54,7 +54,7 @@ def main() -> None:
     import tkinter as tk
 
     import app as appmod
-    from modules import capture
+    from modules import balance, capture
 
     capture.make_dpi_aware()
     root = tk.Tk()
@@ -65,8 +65,8 @@ def main() -> None:
     data = {"is_available": True, "balance_infos": [{
         "currency": "CNY", "total_balance": "8.88",
         "granted_balance": "0.00", "topped_up_balance": "8.88"}]}
-    print("balance text:", a._balance_text(data))
-    print("error text:", a._balance_error(Exception("HTTP Error 401: Unauthorized")))
+    print("balance text:", balance._parse("deepseek", data)["text"])
+    print("error text:", str(balance.BalanceError("这张符不认路。密钥是不是抄错了？")))
 
     # 走界面按钮
     a._open_settings()
@@ -79,7 +79,8 @@ def main() -> None:
     def find_btn(widget):
         for w in widget.winfo_children():
             try:
-                if isinstance(w, __import__("tkinter.ttk", fromlist=["Button"]).Button) and w.cget("text") == "查香火钱":
+                if isinstance(w, (__import__("tkinter.ttk", fromlist=["Button"]).Button,
+                                  __import__("tkinter", fromlist=["Button"]).Button)) and w.cget("text") == "清点赛钱箱":
                     return w
             except Exception:
                 pass

@@ -33,9 +33,9 @@ from PIL import Image, ImageTk  # noqa: E402
 
 from modules import (answer_engine, answer_format, auto_diag, banner_time, capture,
                      clipboard, dashboard_art, dashboard_tiles, dashboard_view,
-                     first_run, float_window, greetings, hotkey, latex, llm,
+                     first_run, float_window, greetings, hotkey, latex, llm, markdown_view,
                      ocr_local, onboarding, prompts, question_reader, region,
-                     settings, setup_wizard, skip_ledger, startup, theme, tray,
+                     settings, setup_wizard, skip_ledger, startup, theme, toggle, tray,
                      user_name, verify_math, web)  # noqa: E402
 
 APP_TITLE = settings.APP_TITLE
@@ -219,6 +219,13 @@ class App:
         self.ASSETS = ASSETS
         self.assets_dir = ASSETS
         self.cfg = settings.load()
+        # 1.2.2：老用户升级后剪贴板也默认不勾选。只迁移一次；
+        # 之后用户手动勾选会正常保存，不会被再次重置。
+        self._v122_config_migrated = False
+        if not bool(self.cfg.get("clipboard_default_v122_applied")):
+            self.cfg["clipboard_on"] = False
+            self.cfg["clipboard_default_v122_applied"] = True
+            self._v122_config_migrated = True
         self.theme = str(self.cfg.get("theme", theme.THEME_CLASSIC))
         if self.theme == theme.THEME_NEW and (
                 not self.cfg.get("theme_unlocked") or not theme.assets_available(ASSETS)):
@@ -357,6 +364,9 @@ class App:
         self._diag_qno = 0
         self._diag_part: list[int] = []
         self._diag_kind = ""
+        # 赛钱箱存银：最近一次查询结果，只放内存，不上传、不写日志。
+        self._balance_last: dict = {}
+        self._balance_busy = False
 
         self._resolve_fonts()
         self._load_avatars()
@@ -374,6 +384,11 @@ class App:
         if getattr(self, "_channel_auto_migrated", False):
             try:
                 self._save_config()
+            except Exception:
+                pass
+        if getattr(self, "_v122_config_migrated", False):
+            try:
+                settings.save(self.cfg)
             except Exception:
                 pass
         self.root.after(1500, self._banner_phase_tick)
@@ -536,7 +551,7 @@ class App:
         self._build_panels()
         self._build_status()
         if self.theme == theme.THEME_NEW:
-            self.root.after(180, self._apply_glass_ui)
+            self.root.after(220, self._apply_theme_surfaces)
 
     def _build_full_bg(self) -> None:
         c = tk.Canvas(self.root, bg=C["bg"], highlightthickness=0, bd=0)
@@ -601,48 +616,115 @@ class App:
         c.create_text(30, 74, text="～ 幻想郷・宿題退治 ～", anchor="w", fill=sub_fill,
                       font=(self.F_JP, 11), tags="theme_title")
         c.tag_raise("theme_title")
+        self._apply_theme_surfaces()
 
-    def _set_layered(self, widget, alpha: int) -> None:
-        if os.name != "nt":
-            return
+    @staticmethod
+    def _rgb(value: str) -> tuple[int, int, int]:
+        value = str(value or "").strip().lstrip("#")
+        if len(value) == 3:
+            value = "".join(ch * 2 for ch in value)
         try:
-            hwnd = widget.winfo_id()
-            u = ctypes.windll.user32
-            ex = u.GetWindowLongW(hwnd, -20)
-            u.SetWindowLongW(hwnd, -20, int(ex) | 0x80000)
-            u.SetLayeredWindowAttributes(hwnd, 0, max(0, min(255, int(alpha))), 0x2)
+            return int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16)
         except Exception:
-            pass
+            return (21, 17, 29)
 
-    def _apply_glass_tree(self, widget, alpha: int = 212) -> None:
+    @classmethod
+    def _mix(cls, base: str, toward: tuple[int, int, int], t: float) -> str:
+        t = max(0.0, min(1.0, float(t)))
+        r, g, b = cls._rgb(base)
+        return "#%02x%02x%02x" % (
+            int(r * (1 - t) + toward[0] * t),
+            int(g * (1 - t) + toward[1] * t),
+            int(b * (1 - t) + toward[2] * t),
+        )
+
+    def _theme_bg_sample(self) -> tuple[int, int, int]:
+        im = self._full_bg_display
+        if im is None:
+            return self._rgb(C["bg"])
+        try:
+            w, h = im.size
+            box = (w // 4, h // 4, max(w // 4 + 1, 3 * w // 4),
+                   max(h // 4 + 1, 3 * h // 4))
+            small = im.crop(box).convert("RGB").resize((32, 32))
+            data = list(small.getdata())
+            n = max(1, len(data))
+            return (sum(p[0] for p in data) // n,
+                    sum(p[1] for p in data) // n,
+                    sum(p[2] for p in data) // n)
+        except Exception:
+            return self._rgb(C["bg"])
+
+    def _theme_surface_map(self) -> dict[str, str]:
+        if self.theme != theme.THEME_NEW:
+            return {}
+        try:
+            t = max(0, min(60, int(self.panel_transparency_var.get()))) / 100.0
+        except Exception:
+            t = 0.20
+        sample = self._theme_bg_sample()
+        mixed = {
+            C["panel"]: self._mix(C["panel"], sample, t * 0.85),
+            C["panel2"]: self._mix(C["panel2"], sample, t * 0.70),
+            C["bg"]: self._mix(C["bg"], sample, t * 0.30),
+            "#1b1730": self._mix("#1b1730", sample, t * 0.55),
+        }
+        # 第二次滑块/换时段时，控件已经是上一次的混合色；把旧混合色也映射到新值。
+        prev = getattr(self, "_theme_surface_prev", {})
+        out = dict(mixed)
+        for old, base in prev.items():
+            if old not in out and base in mixed:
+                out[old] = mixed[base]
+        self._theme_surface_prev = {mixed[k]: k for k in mixed}
+        return out
+
+    def _retheme_widget(self, widget, mapping: dict[str, str]) -> None:
         try:
             cls = widget.winfo_class()
         except Exception:
             return
-        a = alpha
-        if cls in ("Text", "Listbox"):
-            a = min(248, alpha + 24)
-        elif cls in ("Button", "Checkbutton", "Radiobutton", "Label"):
-            a = min(245, alpha + 14)
-        self._set_layered(widget, a)
+        try:
+            bg = str(widget.cget("bg")).lower()
+        except Exception:
+            bg = ""
+        new_bg = mapping.get(bg)
+        if new_bg is not None:
+            try:
+                if hasattr(widget, "set_colors"):
+                    widget.set_colors(bg=new_bg)
+                elif cls not in ("TEntry", "TCombobox", "TSpinbox", "TScrollbar"):
+                    widget.configure(bg=new_bg)
+            except Exception:
+                pass
+            if cls in ("Button", "Checkbutton", "Radiobutton"):
+                try:
+                    active = str(widget.cget("activebackground")).lower()
+                    if active in mapping:
+                        widget.configure(activebackground=mapping[active])
+                except Exception:
+                    pass
         try:
             for child in widget.winfo_children():
-                self._apply_glass_tree(child, alpha)
+                self._retheme_widget(child, mapping)
         except Exception:
             pass
 
-    def _apply_glass_ui(self) -> None:
+    def _apply_theme_surfaces(self) -> None:
+        """晨午宵面板用稳定混色模拟通透，不再给任何子控件加 WS_EX_LAYERED。"""
         if self.theme != theme.THEME_NEW:
             return
-        try:
-            self.root.update_idletasks()
-        except Exception:
-            pass
-        for w in (self._toolbar_bar, self._row2, self._status_bar, self.header_btns):
+        mapping = self._theme_surface_map()
+        if not mapping:
+            return
+        roots = [self._toolbar_bar, self._row2, self._status_bar,
+                 getattr(self, "header_btns", None)]
+        roots += list(getattr(self, "_theme_panel_frames", []))
+        for w in roots:
             if w is not None:
-                self._apply_glass_tree(w, 210)
-        for f in self._theme_panel_frames:
-            self._apply_glass_tree(f, 205)
+                try:
+                    self._retheme_widget(w, mapping)
+                except Exception:
+                    pass
 
     def _build_header(self) -> None:
         if self.theme == theme.THEME_NEW:
@@ -1130,11 +1212,11 @@ class App:
                   activebackground="#322a52", relief="flat", bd=0, padx=12, pady=5,
                   cursor="hand2", font=(self.F_UI, 10)).pack(side="left", padx=(0, 16))
 
-        self.clip_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(row2, text="剪贴板", variable=self.clip_var,
-                       bg=C["bg"], fg=C["muted"], selectcolor=C["panel2"],
-                       activebackground=C["bg"], activeforeground=C["text"],
-                       font=(self.F_UI, 10), cursor="hand2").pack(side="left")
+        self.clip_var = tk.BooleanVar(value=False)
+        toggle.CheckToggle(
+            row2, "剪贴板", self.clip_var,
+            bg=C["bg"], fg=C["muted"], muted=C["muted"], gold=C["gold"],
+            accent=C["accent"], font_ui=self.F_UI).pack(side="left")
 
         self._refresh_action_status()
 
@@ -1653,6 +1735,12 @@ class App:
             self._dash_view.set_auto(self._dash_auto_var.get())
         except Exception:
             pass
+        # 看板上的赛钱箱：静默清点一次，成功/失败都只刷新磁贴，不弹 Toast。
+        try:
+            self._refresh_balance_quiet(
+                lambda _text, _ok: self.root.after(80, self._refresh_dashboard_now))
+        except Exception:
+            pass
         self.root.after(180, self._layout_dashboard)
         self._status("灵梦：境界看板已张开。单击翻面，双击看详情。", "info")
 
@@ -1714,6 +1802,12 @@ class App:
         except Exception:
             self._dash_detail_win = None
         sid = str(spec.get("id") or "")
+        if sid == "balance":
+            try:
+                self._open_usage()
+            except Exception:
+                pass
+            return
         win = tk.Toplevel(self.root)
         win.title(f"符卡详情 · {spec.get('title', '')}")
         win.configure(bg=C["bg"])
@@ -2550,11 +2644,19 @@ class App:
         self.autostart_var = tk.BooleanVar(value=False)
         self.start_url_var = tk.StringVar(value=c.get("web_start_url", "https://kysu.edu") or "https://kysu.edu")
         if getattr(self, "clip_var", None) is None:
-            self.clip_var = tk.BooleanVar(value=bool(c.get("clipboard_on", True)))
+            self.clip_var = tk.BooleanVar(value=bool(c.get("clipboard_on", False)))
         else:
-            self.clip_var.set(bool(c.get("clipboard_on", True)))
-        self._clip_enabled = bool(c.get("clipboard_on", True))
+            self.clip_var.set(bool(c.get("clipboard_on", False)))
+        self._clip_enabled = bool(c.get("clipboard_on", False))
         self.browser_only_var = tk.BooleanVar(value=bool(c.get("auto_browser_only", True)))
+        # 晨午宵面板通透度：0=实色，60=最透；默认 20。
+        self.panel_transparency_var = tk.IntVar(
+            value=max(0, min(60, _cfg_int(c.get("panel_transparency"), 20))))
+        # 退治定则：两选一，默认「既行不返」。
+        _policy = str(c.get("web_return_policy") or "respect_manual_nav")
+        if _policy not in ("respect_manual_nav", "return_unanswered"):
+            _policy = "respect_manual_nav"
+        self.web_return_policy = _policy
 
         # 更新
         _ch = c.get("update_channel") or "auto"
@@ -2630,8 +2732,10 @@ class App:
             web_autostart=False,
             web_start_url=self.start_url_var.get().strip(),
             web_continue_on_wrong=bool(self.continue_wrong_var.get()),
+            web_return_policy=str(getattr(self, "web_return_policy", "respect_manual_nav")),
             clipboard_on=bool(self.clip_var.get()),
             auto_browser_only=bool(self.browser_only_var.get()),
+            panel_transparency=max(0, min(60, _var_int(self.panel_transparency_var, 20))),
             update_enabled=bool(self.update_enabled_var.get()),
             update_channel=self._channel_code(),
             update_interval_hours=self._interval_hours(),
@@ -2952,8 +3056,8 @@ class App:
         win.title("博麗神社 · 号外")
         win.configure(bg=C["bg"])
         win.transient(self.root)
-        win.geometry(f"600x560+{self.root.winfo_rootx() + 300}+{self.root.winfo_rooty() + 120}")
-        win.resizable(False, False)
+        win.geometry(f"680x640+{self.root.winfo_rootx() + 260}+{self.root.winfo_rooty() + 90}")
+        win.resizable(True, True)
 
         tk.Label(win, text="文文：新号外印好了——", bg=C["bg"], fg=C["gold"],
                  font=(self.F_TITLE, 20)).pack(pady=(18, 2))
@@ -2967,7 +3071,7 @@ class App:
                  font=(self.F_UI, 9), anchor="w").pack(fill="x", padx=24)
         body_wrap = tk.Frame(win, bg=C["bg"])
         body_wrap.pack(fill="both", expand=True, padx=24, pady=(4, 10))
-        body = tk.Text(body_wrap, height=10, bg=C["input"], fg=C["text"], bd=0,
+        body = tk.Text(body_wrap, height=12, bg=C["input"], fg=C["text"], bd=0,
                        font=(self.F_UI, 9), wrap="word", padx=8, pady=6)
         sb = ttk.Scrollbar(body_wrap, orient="vertical", command=body.yview,
                            style="Dark.Vertical.TScrollbar")
@@ -2975,8 +3079,18 @@ class App:
         body.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
         notes = (info.get("notes") or "").strip() or "（这次没有写说明，反正更新就对了。）"
-        body.insert("1.0", notes[:4000])
-        body.configure(state="disabled")
+        markdown_view.render_markdown(
+            body, notes[:12000], colors=C,
+            fonts={
+                "body": (self.F_UI, 10),
+                "small": (self.F_UI, 9),
+                "bold": (self.F_UI, 10, "bold"),
+                "italic": (self.F_UI, 10, "italic"),
+                "mono": (self.F_MONO[0], 10),
+                "h1": (self.F_TITLE, 18),
+                "h2": (self.F_TITLE, 15),
+                "h3": (self.F_TITLE, 13),
+            })
 
         row = tk.Frame(win, bg=C["bg"])
         row.pack(fill="x", padx=24, pady=(0, 16))
@@ -4357,6 +4471,9 @@ class App:
 
     def _web_jump_first_unfinished(self, drv, st: dict) -> bool:
         """如果前面还有没做完的题（比如 Q7 Partially correct），先回去补。"""
+        # 既行不返：残题只入账，不强行把用户拉回原题。
+        if str(getattr(self, "web_return_policy", "respect_manual_nav")) != "return_unanswered":
+            return False
         if self._web_has_more_parts(st):
             return False
         cur = int(st.get("qno") or 0)
@@ -7356,11 +7473,12 @@ class App:
             self._flush_stream("ans", "body")
             self.q.put(("busy", False))
 
-    def _check_balance_async(self, key: str, base: str, done) -> None:
+    def _check_balance_async(self, key: str, base: str, done,
+                             notify: bool = True) -> None:
         from modules import balance as _balance
         from modules import toast as _toast
 
-        def notify(text: str) -> None:
+        def notify_done(text: str) -> None:
             head = (text or "")[:16]
             speaker = "reimu"
             if "八云紫" in head:
@@ -7372,8 +7490,12 @@ class App:
 
         if not key:
             text = "灵梦：连通行密钥都没填，你是来参拜的还是来许愿的？"
+            self._balance_last = {"ok": False, "text": text, "kind": "none",
+                                  "amount": None, "currency": "", "endpoint": "",
+                                  "at": time.time(), "base": base}
             done(text, False)
-            threading.Thread(target=notify, args=(text,), daemon=True).start()
+            if notify:
+                threading.Thread(target=notify_done, args=(text,), daemon=True).start()
             return
 
         self._balance_done = done
@@ -7382,17 +7504,40 @@ class App:
             try:
                 res = _balance.check(base, key)
                 text, ok = res["text"], bool(res["ok"])
+                self._balance_last = {
+                    "ok": ok, "text": text, "kind": res.get("kind", ""),
+                    "amount": res.get("amount"), "currency": res.get("currency", ""),
+                    "endpoint": res.get("endpoint", ""), "at": time.time(),
+                    "base": base,
+                }
             except Exception as e:
                 msg = str(e)
                 if msg.startswith(("灵梦：", "八云紫：", "魔理沙：")):
                     text = msg
                 else:
-                    text = f"灵梦：翻钱包失败——{msg}"
+                    text = f"灵梦：翻赛钱箱失败——{msg}"
                 ok = False
+                self._balance_last = {"ok": False, "text": text, "kind": "error",
+                                      "amount": None, "currency": "", "endpoint": "",
+                                      "at": time.time(), "base": base}
             self.q.put(("balance_result", text, ok))
-            notify(text)
+            if notify:
+                notify_done(text)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _refresh_balance_quiet(self, done=None) -> None:
+        """账本/看板用：静默清点赛钱箱，不额外弹 Toast。"""
+        try:
+            key = self.key_var.get().strip()
+            base = self.base_var.get().strip()
+        except Exception:
+            key, base = "", ""
+        try:
+            self._check_balance_async(
+                key, base, done or (lambda _t, _ok: None), notify=False)
+        except Exception:
+            pass
 
     def _on_clip_image(self, img) -> None:
         if self.busy or self.web_on:

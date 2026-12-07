@@ -13,7 +13,7 @@ import time
 
 APP_DIRNAME = "SpellCardHomework"
 APP_TITLE = "符卡作业簿"
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 
 
 def config_dir() -> str:
@@ -72,8 +72,14 @@ DEFAULTS: dict = {
     "web_autostart": False,
     "web_start_url": "https://kysu.edu",
     "web_continue_on_wrong": True,
-    "clipboard_on": True,
+    # 剪贴板默认不勾选；1.2.2 升级时对老配置做一次强制迁移。
+    "clipboard_on": False,
+    "clipboard_default_v122_applied": False,
     "auto_browser_only": True,
+    # 退治定则：return_unanswered=残题必返；respect_manual_nav=既行不返（默认）
+    "web_return_policy": "respect_manual_nav",
+    # 晨午宵面板通透度（0=实色，60=最透），用稳定混色实现，不走逐控件分层。
+    "panel_transparency": 20,
     # 更新
     "update_enabled": True,
     "update_channel": "auto",
@@ -183,12 +189,14 @@ _INT_KEYS = {
     "toast_quiet_start": (0, 23),
     "toast_quiet_end": (0, 23),
     "onboarding_resume_step": (1, 9),
+    "panel_transparency": (0, 60),
 }
 _BOOL_KEYS = frozenset({
     "translate", "show_source", "startup_enabled", "minimize_to_float",
     "float_hint_seen", "update_channel_auto_migrated", "auto_enabled",
     "minimize_on_capture", "save_key",
     "web_autostart", "web_continue_on_wrong", "clipboard_on",
+    "clipboard_default_v122_applied",
     "auto_browser_only", "update_enabled", "toast_enabled", "toast_sound",
     "toast_update",
     "toast_trial", "toast_balance", "toast_auto", "theme_unlocked",
@@ -200,7 +208,7 @@ _STR_KEYS = frozenset({
     "window_title", "geometry", "web_start_url", "update_channel",
     "update_repo", "update_gitee_repo", "update_last_version", "theme",
     "onboarding_state", "onboarding_version", "onboarding_done_at",
-    "whats_new_seen_version",
+    "whats_new_seen_version", "web_return_policy",
 })
 _TRUE_WORDS = frozenset({"1", "true", "yes", "on", "y", "t", "是", "真"})
 _FALSE_WORDS = frozenset({"0", "false", "no", "off", "n", "f", "否", "假", ""})

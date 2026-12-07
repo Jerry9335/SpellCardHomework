@@ -48,10 +48,18 @@ class UsageWindow(tk.Toplevel):
         self._picked_var = tk.StringVar()
         self._total_var = tk.StringVar()
         self._calls_var = tk.StringVar()
+        self._balance_var = tk.StringVar(value="灵梦：赛钱箱还没清点。")
+        self._balance_note = tk.StringVar(value="点「清点赛钱箱」，向当前接口问个准数。")
+        self._balance_btn = None
 
         self._build()
         self.refresh_data()
         self.app._usage_win = self
+        # 账本打开后静默清点一次；失败不影响账本，也不弹重复 Toast。
+        try:
+            self.after(250, self._refresh_balance)
+        except Exception:
+            pass
         # 每次打开账本都播放一次走势动画，而不是只有切换图表时才有。
         self._initial_anim_job = self.after(220, self._start_initial_chart_anim)
 
@@ -81,6 +89,26 @@ class UsageWindow(tk.Toplevel):
         tk.Label(head, text="灵梦：香火钱要算清楚，别到时候又装傻。",
                  bg=C["bg"], fg=C["muted"], font=(self.F_UI, 9)).pack(anchor="w", pady=(2, 0))
         tk.Frame(self, bg=C["border"], height=1).pack(fill="x", padx=24, pady=(8, 0))
+
+        balance_box = tk.Frame(self, bg=C["panel"], highlightbackground=C["border"],
+                               highlightthickness=1)
+        balance_box.pack(fill="x", padx=24, pady=(10, 0))
+        bhead = tk.Frame(balance_box, bg=C["panel"])
+        bhead.pack(fill="x", padx=12, pady=(8, 0))
+        tk.Label(bhead, text="赛钱箱存银", bg=C["panel"], fg=C["gold"],
+                 font=(self.F_UI, 10, "bold")).pack(side="left")
+        self._balance_btn = tk.Button(
+            bhead, text="清点赛钱箱", command=self._refresh_balance,
+            bg=C["panel2"], fg=C["text"], activebackground=C["accent_dark"],
+            activeforeground="#ffffff", relief="flat", bd=0,
+            padx=10, pady=2, cursor="hand2", font=(self.F_UI, 9))
+        self._balance_btn.pack(side="right")
+        tk.Label(balance_box, textvariable=self._balance_var, bg=C["panel"],
+                 fg=C["text"], anchor="w", justify="left", wraplength=1000,
+                 font=(self.F_UI, 10)).pack(fill="x", padx=12, pady=(5, 0))
+        tk.Label(balance_box, textvariable=self._balance_note, bg=C["panel"],
+                 fg=C["muted"], anchor="w", font=(self.F_UI, 8)).pack(
+            fill="x", padx=12, pady=(2, 8))
 
         cards = tk.Frame(self, bg=C["bg"])
         cards.pack(fill="x", padx=24, pady=(10, 0))
@@ -218,6 +246,50 @@ class UsageWindow(tk.Toplevel):
         self.bind("<Configure>", self._on_resize)
 
     # --------------------------------------------------------------- data
+    def _refresh_balance(self) -> None:
+        if self._closed:
+            return
+        try:
+            if self._balance_btn is not None:
+                self._balance_btn.configure(state="disabled")
+        except Exception:
+            pass
+        self._balance_var.set("灵梦：正在清点赛钱箱……")
+        self._balance_note.set("正在向当前接口问数；密钥只在本机使用。")
+
+        def done(text: str, ok: bool) -> None:
+            if self._closed:
+                return
+            self._balance_var.set(text)
+            last = dict(getattr(self.app, "_balance_last", {}) or {})
+            kind = str(last.get("kind") or "")
+            when = last.get("at")
+            try:
+                stamp = dt.datetime.fromtimestamp(float(when)).strftime("%H:%M:%S")
+            except Exception:
+                stamp = "—"
+            if ok:
+                self._balance_note.set(
+                    f"接口：{kind or '当前接口'} · 清点时间 {stamp} · 实际以平台账单为准")
+            else:
+                self._balance_note.set(
+                    f"接口：{kind or '当前接口'} · 清点失败 {stamp} · 账本不受影响")
+            try:
+                if self._balance_btn is not None:
+                    self._balance_btn.configure(state="normal")
+            except Exception:
+                pass
+
+        try:
+            self.app._refresh_balance_quiet(done)
+        except Exception as e:
+            self._balance_var.set(f"灵梦：赛钱箱锁着——{e}")
+            try:
+                if self._balance_btn is not None:
+                    self._balance_btn.configure(state="normal")
+            except Exception:
+                pass
+
     def refresh_data(self) -> None:
         try:
             self._all_rows = usage.load()
