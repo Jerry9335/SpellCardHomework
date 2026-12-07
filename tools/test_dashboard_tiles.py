@@ -70,6 +70,8 @@ def main() -> int:
     check(len(tiles) == 9, "正好 9 块", str(len(tiles)))
     check(by_id["balance"]["value"] == "未清点", "赛钱箱未清点时显示未清点",
           by_id["balance"]["value"])
+    check(by_id["balance"]["char"] == "sakuya", "赛钱箱头像为咲夜",
+          by_id["balance"]["char"])
     check(by_id["draws"]["value"] == "42", "今日抽符取 calls", by_id["draws"]["value"])
     check(by_id["cost"]["value"] == "¥3.21", "香火钱取 cost", by_id["cost"]["value"])
     check(by_id["barrier"]["value"] == "张开", "结界在线", by_id["barrier"]["value"])
@@ -79,8 +81,11 @@ def main() -> int:
     check(len(by_id["pending"]["items"]) == 3, "残党正面只列最近 3 条",
           str(by_id["pending"]["items"]))
     check(by_id["gallery"]["chars"][0][1] == "reimu", "绘卷有灵梦/魔理沙")
-    check(by_id["draws"]["span"] == [1, 1] and by_id["gallery"]["span"] == [2, 1],
-          "默认跨度", f"{by_id['draws']['span']} / {by_id['gallery']['span']}")
+    check(by_id["draws"]["span"] == [1, 1] and by_id["gallery"]["span"] == [2, 2],
+          "默认跨度（绘卷 2×2）", f"{by_id['draws']['span']} / {by_id['gallery']['span']}")
+    check(sum(int(t["span"][0]) * int(t["span"][1]) for t in tiles) == 16,
+          "默认磁贴总面积 16（4×4 无空位）",
+          str(sum(int(t["span"][0]) * int(t["span"][1]) for t in tiles)))
     chart = by_id["chart"]
     check(chart["value"] == "¥105.00", "十四日合计 105", chart["value"])
     check(len(chart["series"]) == 14, "十四日序列 14 天", str(len(chart["series"])))

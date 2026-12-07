@@ -146,6 +146,7 @@ class DashboardView(tk.Frame):
         if not ids:
             return
         defaults = {str(s.get("id")): self._default_span(s) for s in self._specs}
+        migrated = False
         if not self._order:
             saved = self._layout_raw if isinstance(self._layout_raw, dict) else {}
             raw_order = saved.get("order") or []
@@ -155,6 +156,15 @@ class DashboardView(tk.Frame):
             spans = {}
             for sid in ids:
                 spans[sid] = self._norm_span(raw_spans.get(sid)) or defaults[sid]
+            # 旧布局把绘卷存成 2×1；1.2.2 改成 2×2 后正好补满 4×4。
+            # 迁移只做一次；用户之后手动改回 2×1 会保留。
+            try:
+                saved_v = int(saved.get("v") or 1)
+            except Exception:
+                saved_v = 1
+            if saved_v < 2 and "gallery" in spans:
+                spans["gallery"] = (2, 2)
+                migrated = True
             self._layout_raw = {}
         else:
             order = [sid for sid in self._order if sid in ids]
@@ -165,6 +175,8 @@ class DashboardView(tk.Frame):
             spans = dict(defaults)
         self._order = order
         self._spans = spans
+        if migrated:
+            self._notify_layout()
 
     # ------------------------------------------------------------------ 布局
     def _on_configure(self, _ev=None) -> None:
@@ -174,6 +186,9 @@ class DashboardView(tk.Frame):
             except Exception:
                 pass
         self._layout_job = self.after(120, self._reflow)
+
+    def _canvas_xy(self, ev) -> tuple[float, float]:
+        return self.canvas.canvasx(ev.x), self.canvas.canvasy(ev.y)
 
     @staticmethod
     def _pack(order: list[str], spans: dict[str, tuple[int, int]], cols: int):
@@ -211,9 +226,11 @@ class DashboardView(tk.Frame):
 
     def _choose_grid(self, order: list[str], spans: dict[str, tuple[int, int]],
                      w: int, h: int):
-        """在 4..8 列里挑一个：方形格子最大、行数不超 4。"""
+        """在 4..8 列里挑一个：优先铺满、无空位，再取最大的方格。"""
         margin, gap = 10, 10
-        best = None
+        area = sum(max(1, int(spans.get(sid, (1, 1))[0]))
+                   * max(1, int(spans.get(sid, (1, 1))[1])) for sid in order)
+        candidates = []
         for cols in range(_MIN_COLS, _MAX_COLS + 1):
             grid, rows = self._pack(order, spans, cols)
             if rows > _MAX_ROWS:
@@ -222,9 +239,22 @@ class DashboardView(tk.Frame):
                        (h - 2 * margin - (rows - 1) * gap) / rows)
             if cell < 60:
                 continue
-            if best is None or cell > best[3] + 0.5:
-                best = (cols, rows, grid, cell)
-        return best
+            empty = max(0, cols * rows - area)
+            candidates.append((cols, rows, grid, cell, empty))
+        if not candidates:
+            return None
+        # 默认是横向两行符卡墙：优先挑行数 2、无空位的排法；
+        # 16 格正好是 8 列 × 2 行。没有两行方案时再退回其他排法。
+        two_rows = [c for c in candidates if c[1] == 2 and c[4] == 0]
+        if two_rows:
+            best = max(two_rows, key=lambda c: c[3])
+            return best[0], best[1], best[2], best[3]
+        full = [c for c in candidates if c[4] == 0]
+        if full:
+            best = min(full, key=lambda c: (abs(c[0] - c[1]), -c[3]))
+            return best[0], best[1], best[2], best[3]
+        best = max(candidates, key=lambda c: c[3])
+        return best[0], best[1], best[2], best[3]
 
     def _reflow(self, force: bool = False) -> None:
         self._layout_job = None
@@ -301,7 +331,8 @@ class DashboardView(tk.Frame):
     def _on_press(self, ev) -> None:
         if self._drag is not None:
             return
-        sid = self._hit(ev.x, ev.y)
+        x, y = self._canvas_xy(ev)
+        sid = self._hit(x, y)
         if sid is None:
             return
         if sid in self._anim:
@@ -316,7 +347,7 @@ class DashboardView(tk.Frame):
         item = self._items.get(sid)
         if item is None:
             return
-        self._press = {"sid": sid, "x": ev.x, "y": ev.y, "item": item,
+        self._press = {"sid": sid, "x": x, "y": y, "item": item,
                        "orig": tuple(self.canvas.coords(item))}
 
     def _on_drag_motion(self, ev) -> None:
@@ -324,7 +355,8 @@ class DashboardView(tk.Frame):
             p = self._press
             if p is None:
                 return
-            if abs(ev.x - p["x"]) + abs(ev.y - p["y"]) < 7:
+            x, y = self._canvas_xy(ev)
+            if abs(x - p["x"]) + abs(y - p["y"]) < 7:
                 return
             self._begin_drag(ev)
         self._move_drag(ev)
@@ -342,8 +374,9 @@ class DashboardView(tk.Frame):
             self._click_job = None
             self._click_sid = None
         item = p["item"]
-        ox = p["x"] - p["orig"][0]
-        oy = p["y"] - p["orig"][1]
+        x, y = self._canvas_xy(ev)
+        ox = x - p["orig"][0]
+        oy = y - p["orig"][1]
         self._drag = {"sid": p["sid"], "item": item, "ox": ox, "oy": oy,
                       "target": None, "after": False}
         try:
@@ -366,19 +399,20 @@ class DashboardView(tk.Frame):
         d = self._drag
         if d is None:
             return
+        x, y = self._canvas_xy(ev)
         try:
-            self.canvas.coords(d["item"], ev.x - d["ox"], ev.y - d["oy"])
+            self.canvas.coords(d["item"], x - d["ox"], y - d["oy"])
         except Exception:
             return
-        target = self._hit(ev.x, ev.y)
+        target = self._hit(x, y)
         if target == d["sid"]:
             target = None
         after = False
         if target is not None:
             rect = self._rects.get(target)
             if rect is not None:
-                after = (ev.x > rect[0] + rect[2] / 2 or
-                         ev.y > rect[1] + rect[3] / 2)
+                after = (x > rect[0] + rect[2] / 2 or
+                         y > rect[1] + rect[3] / 2)
         d["target"] = target
         d["after"] = after
         self._show_drop(target)
@@ -480,7 +514,8 @@ class DashboardView(tk.Frame):
             self._click_job = None
         self._click_sid = None
         self._press = None
-        sid = self._hit(ev.x, ev.y)
+        x, y = self._canvas_xy(ev)
+        sid = self._hit(x, y)
         if sid is None:
             return
         spec = next((s for s in self._specs if str(s.get("id")) == sid), None)
@@ -491,7 +526,8 @@ class DashboardView(tk.Frame):
         if self._drag is not None:
             return
         try:
-            self.canvas.configure(cursor="hand2" if self._hit(ev.x, ev.y) else "")
+            x, y = self._canvas_xy(ev)
+            self.canvas.configure(cursor="hand2" if self._hit(x, y) else "")
         except Exception:
             pass
 
@@ -597,7 +633,8 @@ class DashboardView(tk.Frame):
     def _on_right(self, ev) -> None:
         if self._drag is not None:
             return
-        sid = self._hit(ev.x, ev.y)
+        x, y = self._canvas_xy(ev)
+        sid = self._hit(x, y)
         if sid is None:
             return
         old = getattr(self, "_menu", None)

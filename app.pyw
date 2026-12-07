@@ -32,11 +32,11 @@ if HERE not in sys.path:
 from PIL import Image, ImageTk  # noqa: E402
 
 from modules import (answer_engine, answer_format, auto_diag, banner_time, capture,
-                     clipboard, dashboard_art, dashboard_tiles, dashboard_view,
-                     first_run, float_window, greetings, hotkey, latex, llm, markdown_view,
-                     ocr_local, onboarding, prompts, question_reader, region,
-                     settings, setup_wizard, skip_ledger, startup, theme, toggle, tray,
-                     user_name, verify_math, web)  # noqa: E402
+                     clipboard, contributors_window, dashboard_art, dashboard_tiles,
+                     dashboard_view, first_run, float_window, greetings, hotkey,
+                     latex, llm, markdown_view, ocr_local, onboarding, prompts,
+                     question_reader, region, settings, setup_wizard, skip_ledger,
+                     startup, theme, toggle, tray, user_name, verify_math, web)  # noqa: E402
 
 APP_TITLE = settings.APP_TITLE
 ASSETS = os.path.join(HERE, "assets")
@@ -296,6 +296,7 @@ class App:
         self._theme_panel_frames = []
         self._theme_panel_windows = []
         self._theme_panel_parts: dict[str, tuple] = {}
+        self._panel_transparency_preview = None
         # 三块面板始终创建；隐藏只改布局，Text 内容与识别/翻译链路都不受影响。
         self._panel_order = ["src", "trans", "ans"]
         self._panel_frames: dict[str, tk.Frame] = {}
@@ -432,6 +433,7 @@ class App:
         self._status_icons: dict[str, ImageTk.PhotoImage] = {}
         self._btn_icons: dict[str, ImageTk.PhotoImage] = {}
         self._author_imgs: dict[str, ImageTk.PhotoImage] = {}
+        self._contributors_window = None
         self._greet_avatars: dict[str, ImageTk.PhotoImage] = {}
         for _ak in ("shinichi", "fastrof", "xiang"):
             _p = os.path.join(ASSETS, "authors", f"{_ak}.png")
@@ -664,11 +666,12 @@ class App:
         if self.theme != theme.THEME_NEW:
             return {}
         try:
-            value = max(0, min(60, int(self.panel_transparency_var.get())))
+            preview = getattr(self, "_panel_transparency_preview", None)
+            value = int(preview if preview is not None else self.panel_transparency_var.get())
         except Exception:
             value = 20
-        # 0 = 实色，60 = 最透。旧版 20% 的混合量太小，60% 几乎看不出；
-        # 现在按滑块直接插值，并混入亮部采样，让三档肉眼可分。
+        value = max(0, min(60, value))
+        # 0 = 实色，60 = 最透。
         t = value / 60.0
         sample = self._theme_bg_sample()
         # 保留一点深色调，保证白字在 60% 仍然读得清。
@@ -724,24 +727,9 @@ class App:
             pass
 
     def _apply_theme_surfaces(self) -> None:
-        """晨午宵面板：底色先做稳定混色，正文再单独做分层透明。
-
-        只给三块面板的外框/正文容器/Text 加分层属性，不再递归给每个子控件
-        加 WS_EX_LAYERED，避免旧版「鼠标晃一下才显示」的重绘问题。
-        """
+        """只处理三块内容面板的薄幕；顶栏、工具栏和按钮保持固定主题色。"""
         if self.theme != theme.THEME_NEW:
             return
-        mapping = self._theme_surface_map()
-        if not mapping:
-            return
-        roots = [self._toolbar_bar, self._row2, self._status_bar,
-                 getattr(self, "header_btns", None)]
-        for w in roots:
-            if w is not None:
-                try:
-                    self._retheme_widget(w, mapping)
-                except Exception:
-                    pass
         self._apply_panel_glass()
 
     # Windows 分层透明：只作用于三块面板的外框、正文容器和 Text。
@@ -788,14 +776,18 @@ class App:
         if not parts:
             return
         try:
-            value = max(0, min(60, int(self.panel_transparency_var.get())))
+            preview = getattr(self, "_panel_transparency_preview", None)
+            value = int(preview if preview is not None else self.panel_transparency_var.get())
         except Exception:
             value = 20
+        value = max(0, min(60, value))
         t = value / 60.0
         # 暗色玻璃垫底，60% 时保留 45% 的底色；数字越小越透。
         alpha = int(round(255 * (1.0 - 0.55 * t)))
         for frame, body, text, glass_bg in parts.values():
             try:
+                # 外框也抠底色，否则正文玻璃只会透出外框的实色；正文铺满后
+                # 外框没有内边距，不会再露出近黑色色键。
                 frame.configure(bg=self._GLASS_KEY_RGB,
                                 highlightbackground=C["border"])
                 body.configure(bg=self._GLASS_KEY_RGB)
@@ -836,6 +828,8 @@ class App:
         self.settings_btn = _hbtn("⚙  设置", self._open_settings)
         _hbtn("✦  关于程序", self._about_app)
         _hbtn("✿  关于作者", self._about_authors)
+        thanks_btn = _hbtn("✿  感谢同行", self._open_contributors)
+        Tooltip(thanks_btn, "感谢开发者、代码贡献者，以及每一位使用支持者")
         self.root.after(80, self._render_theme_header)
 
     def _schedule_theme_header(self, _ev=None) -> None:
@@ -876,6 +870,8 @@ class App:
         self.settings_btn = _hbtn("⚙  设置", self._open_settings)
         _hbtn("✦  关于程序", self._about_app)
         _hbtn("✿  关于作者", self._about_authors)
+        thanks_btn = _hbtn("✿  感谢同行", self._open_contributors)
+        Tooltip(thanks_btn, "感谢开发者、代码贡献者，以及每一位使用支持者")
 
     BANNER_FILES = {
         "day": "banner_day.png",
@@ -1588,26 +1584,11 @@ class App:
                      font=(self.F_UI, 10)).grid(
                 row=1, column=1, columnspan=2, sticky="w", pady=(0, 4))
 
-        if key == "ans":
-            follow = tk.Frame(f, bg=C["panel"])
-            follow.pack(side="bottom", fill="x", padx=(9, 6), pady=(0, 8))
-            self.follow_var = tk.StringVar()
-            tk.Label(follow, text="追问", bg=C["panel"], fg=C["muted"],
-                     font=(self.F_UI, 9)).pack(side="left", padx=(2, 6))
-            self.follow_entry = tk.Entry(follow, textvariable=self.follow_var, width=1, bg=C["panel2"],
-                                         fg=C["text"], insertbackground=C["gold"], relief="flat",
-                                         highlightthickness=1, highlightbackground=C["border"],
-                                         highlightcolor=C["accent"], font=(self.F_UI, 10))
-            self.follow_entry.pack(side="left", fill="x", expand=True, ipady=5)
-            self.follow_entry.bind("<Return>", lambda _e: self._send_followup())
-            tk.Button(follow, text="发送", command=self._send_followup, bg=C["accent"],
-                      fg="#ffffff", relief="flat", bd=0, padx=10, pady=3, cursor="hand2",
-                      font=(self.F_UI, 9, "bold")).pack(side="left", padx=(6, 0))
-
         body = tk.Frame(f, bg=C["panel"])
-        body.pack(fill="both", expand=True, padx=(9, 4), pady=(0, 9))
+        body.pack(fill="both", expand=True, padx=0, pady=0)
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
+        body.rowconfigure(1, weight=0)
         glass_bg = None
         if self.theme == theme.THEME_NEW:
             # 正文先用一层可调透明度的暗色玻璃垫底；Text 再单独抠掉背景，
@@ -1625,6 +1606,25 @@ class App:
         sb.grid(row=0, column=1, sticky="ns")
         sb.grid_remove()
         self._scrollbars[key] = sb
+
+        follow = None
+        if key == "ans":
+            follow = tk.Frame(body, bg=C["panel"])
+            follow.grid(row=1, column=0, columnspan=2, sticky="ew")
+            self.follow_var = tk.StringVar()
+            bar = tk.Frame(follow, bg=C["panel"])
+            bar.pack(fill="x", padx=(9, 6), pady=(0, 8))
+            tk.Label(bar, text="追问", bg=C["panel"], fg=C["muted"],
+                     font=(self.F_UI, 9)).pack(side="left", padx=(2, 6))
+            self.follow_entry = tk.Entry(bar, textvariable=self.follow_var, width=1, bg=C["panel2"],
+                                         fg=C["text"], insertbackground=C["gold"], relief="flat",
+                                         highlightthickness=1, highlightbackground=C["border"],
+                                         highlightcolor=C["accent"], font=(self.F_UI, 10))
+            self.follow_entry.pack(side="left", fill="x", expand=True, ipady=5)
+            self.follow_entry.bind("<Return>", lambda _e: self._send_followup())
+            tk.Button(bar, text="发送", command=self._send_followup, bg=C["accent"],
+                      fg="#ffffff", relief="flat", bd=0, padx=10, pady=3, cursor="hand2",
+                      font=(self.F_UI, 9, "bold")).pack(side="left", padx=(6, 0))
 
         txt.tag_configure("body", foreground=C["text"])
         txt.tag_configure("dim", foreground=C["muted"], font=(self.F_UI, 10))
@@ -1875,6 +1875,7 @@ class App:
                 if 1 <= cw <= 4 and 1 <= ch <= 2:
                     clean[str(sid)] = [cw, ch]
             self.cfg["dashboard_layout"] = {
+                "v": 2,
                 "order": [str(x) for x in (order or [])][:16],
                 "spans": clean,
             }
@@ -2588,6 +2589,15 @@ class App:
 
         win.bind("<Key>", _on_author_key)
         win.after(150, win.focus_force)
+
+    def _open_contributors(self) -> None:
+        try:
+            contributors_window.show(self, C, ASSETS)
+        except Exception as exc:
+            try:
+                self._status(f"灵梦：感谢同行的小窗没打开——{exc}", "err")
+            except Exception:
+                pass
 
     def _author_shake(self, win: tk.Toplevel, key: str) -> None:
         """方向键让关于作者窗口轻轻晃一下。"""

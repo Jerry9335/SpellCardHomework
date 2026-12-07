@@ -178,7 +178,7 @@ def collect(app) -> list[dict]:
             "back_lines": [f"本月合计 ¥{month:.2f}", "账本只记在本机，不上传。"],
         },
         {
-            "id": "balance", "kind": "stat", "tone": "yukari", "char": "yukari",
+            "id": "balance", "kind": "stat", "tone": "sakuya", "char": "sakuya",
             "title": "赛钱箱存银", "value": balance_value, "unit": "",
             "sub": balance_sub, "span": [2, 1],
             "back_title": "赛钱箱",
@@ -203,7 +203,7 @@ def collect(app) -> list[dict]:
         },
         {
             "id": "gallery", "kind": "gallery", "tone": "reimu", "char": gallery_char,
-            "title": "绘卷", "value": "", "unit": "", "sub": "", "span": [2, 1],
+            "title": "绘卷", "value": "", "unit": "", "sub": "", "span": [2, 2],
             "chars": [("灵梦", "reimu"), ("魔理沙", "marisa")],
             "back_title": "境界绘卷",
             "back_lines": [

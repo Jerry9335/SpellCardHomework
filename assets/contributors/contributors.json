@@ -1,0 +1,70 @@
+{
+  "developers": [
+    {
+      "key": "shinichi",
+      "name": "Shinichi",
+      "role": "主开发者",
+      "avatar": "dev_shinichi.png"
+    },
+    {
+      "key": "fastrof",
+      "name": "Fastrof",
+      "role": "副开发者",
+      "avatar": "dev_fastrof.png"
+    },
+    {
+      "key": "xiang",
+      "name": "会哈气の祥",
+      "role": "开发组成员",
+      "avatar": "dev_xiang.png"
+    }
+  ],
+  "code": [
+    {
+      "key": "46c577899c8d8be453703c1301387bca",
+      "avatar": "code_46c577899c8d8be453703c1301387bca.png"
+    }
+  ],
+  "supporters": [
+    {
+      "key": "093011541bff6db2746b107fbb8ec008",
+      "avatar": "supporter_093011541bff6db2746b107fbb8ec008.png",
+      "random": true
+    },
+    {
+      "key": "1149dd41d98d1df3295e3199e4a46422",
+      "avatar": "supporter_1149dd41d98d1df3295e3199e4a46422.png",
+      "random": true
+    },
+    {
+      "key": "173036ec657e97b83973d1a480eeed79",
+      "avatar": "supporter_173036ec657e97b83973d1a480eeed79.png",
+      "random": true
+    },
+    {
+      "key": "1bec36554b920a36caaf543789fd82b8",
+      "avatar": "supporter_1bec36554b920a36caaf543789fd82b8.png",
+      "random": true
+    },
+    {
+      "key": "1ca8a7af8233a68da21b57e6c3287112",
+      "avatar": "supporter_1ca8a7af8233a68da21b57e6c3287112.png",
+      "random": true
+    },
+    {
+      "key": "a9463317fcfd2ac87ab099b593f887f6",
+      "avatar": "supporter_a9463317fcfd2ac87ab099b593f887f6.png",
+      "random": true
+    },
+    {
+      "key": "c510b2d7e8b90d60ed46dc845668494e",
+      "avatar": "supporter_c510b2d7e8b90d60ed46dc845668494e.png",
+      "random": true
+    },
+    {
+      "key": "f65cdb56e79320d87e1375c2f227a15f",
+      "avatar": "supporter_f65cdb56e79320d87e1375c2f227a15f.png",
+      "random": true
+    }
+  ]
+}

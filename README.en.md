@@ -19,9 +19,9 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 [中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
 
-![Main window](docs/main.png?v=1.2.2-3)
+![Main window](docs/main.png?v=1.2.2-4)
 
-![Chenwuxiao main window](docs/theme_main.png?v=1.2.2-3)
+![Chenwuxiao main window](docs/theme_main.png?v=1.2.2-4)
 
 ## Features
 
@@ -36,7 +36,10 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
   - multi-part questions (Part 1 of N)
   - retries with feedback on wrong answers (up to 2)
 - 💰 **Usage ledger**: tokens, duration and estimated cost per call, 30-day chart, CSV export
-- 🔍 **Balance check**: DeepSeek account balance
+- 🔍 **Balance check**: DeepSeek / OpenRouter / SiliconFlow account balance
+- 🪟 **Chenwuxiao true glass**: 0–60% real panel transparency; text stays opaque; preview is transient until saved
+- ✿ **Thanks to companions**: developers, code contributor and shrine visitors in a circular avatar wall
+- 🏯 **Two-row dashboard**: 8 × 2 default wall, 2×2 gallery, Sakuya on the balance tile, no empty cells
 - 🔐 **One machine, one code**: Ed25519 signatures, 3-day trial on first launch
 - 🌸 **Touhou Project fan-art UI** (AI-generated)
 - 🧿 **Tray + floating window**: when hidden, the main window becomes an 88×88 tile; hover for live status, answer summary and six quick actions; the tray restores it any time
@@ -48,19 +51,23 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.2.2-3) | ![Download](docs/download_window.png?v=1.2.2-3) |
+| ![Splash](docs/splash.png?v=1.2.2-4) | ![Download](docs/download_window.png?v=1.2.2-4) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.2.2-3) | ![Settings](docs/settings.png?v=1.2.2-3) |
+| ![Update](docs/update_dialog.png?v=1.2.2-4) | ![Settings](docs/settings.png?v=1.2.2-4) |
 
-| 1.2.0 floating capsule | Notification sounds |
+| Floating capsule | Notification sounds |
 | --- | --- |
-| ![Floating capsule](docs/float_capsule.png?v=1.2.2-3) | ![Notification sounds](docs/settings_sounds.png?v=1.2.2-3) |
+| ![Floating capsule](docs/float_capsule.png?v=1.2.2-4) | ![Notification sounds](docs/settings_sounds.png?v=1.2.2-4) |
 
-| 1.2.2 release notes | Dashboard |
+| Thanks to companions | Dashboard |
 | --- | --- |
-| ![Release notes](docs/update_notes.png?v=1.2.2-3) | ![Dashboard](docs/dashboard.png?v=1.2.2-3) |
+| ![Thanks](docs/contributors.png?v=1.2.2-4) | ![Dashboard](docs/dashboard.png?v=1.2.2-4) |
+
+| 1.2.2 release notes (3 pages) | Usage ledger |
+| --- | --- |
+| ![Release notes](docs/update_notes.png?v=1.2.2-4) | ![Usage](docs/usage.png?v=1.2.2-4) |
 
 > More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 
@@ -81,7 +88,7 @@ Download from [Releases](../../releases):
 | --- | --- |
 | `SpellCardHomework-Setup-1.2.2.exe` | Standard installer (Inno Setup) |
 
-> SHA256 (1.2.2 installer): `1E870B4DDF2119EEAA0A9F9ADA8F0CB033F1717E99D8D29DA49364BFA4E484F1`
+> SHA256 (1.2.2 installer): `A97E83AB74576DDD11E60C5A4B1A7D8210826AA23BE1DC52769DB043B799D477`
 
 ### Option 2: Run from source
 
@@ -168,12 +175,14 @@ docs/                  screenshots and docs
 ### v1.2.2 (2026-12-07, desktop hotfix / true glass)
 
 - **Real panel transparency**: the three Chenwuxiao theme panels now use layered glass. 0% is solid; 60% reveals the full background art while text stays opaque and readable.
-- **Live preview**: the panel transparency slider updates the main window while dragging, then persists shortly after.
+- **Preview only**: transparency and other settings persist only after clicking Save; closing without saving restores the previous values.
 - **Balance in the stats row**: the remaining API balance is now the fifth stat card in the usage ledger, next to today/picked/total/calls.
 - **Refresh button**: the balance refresh button moved to the filter row and updates the balance card directly.
 - **Circular Aya avatar**: the update-note portrait for Aya Shameimaru is now circular, matching the other character avatars. Only her portrait changed.
 - **GitHub first**: automatic update checks ask GitHub first. Only if GitHub does not answer within 10 seconds (or fails) does the app fall back to Gitee. A successful GitHub response is used directly; versions are not compared across sources.
-- **Current release only**: the update-note wizard now shows only the current release. Older notes live in `docs/release_notes_*.md` and are no longer paged through in the UI.
+- **Three pages for the current release**: the update-note wizard shows only 1.2.2, split into glass/ledger/rules pages; older notes live in `docs/release_notes_*.md`.
+- **Thanks to companions**: developers, code contributor and shrine visitors in a circular avatar wall.
+- **Two-row dashboard**: 8 × 2 default wall, 2×2 gallery, Sakuya on the balance tile, no empty cells.
 - **Clipboard off by default**: fresh installs and upgrades start with clipboard monitoring unchecked. The migration runs once; later manual choices are preserved.
 - **Mutually exclusive retreat rules**: choose “return to unfinished questions” or “respect manual navigation”; the default is “respect manual navigation”. Unfinished questions are still recorded but no longer force the user back.
 - **Shrine offering balance**: the usage ledger and dashboard now show API account balance for DeepSeek / OpenRouter / SiliconFlow; local models report “local shikigami spend no offerings”.

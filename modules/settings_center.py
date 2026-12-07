@@ -62,7 +62,6 @@ class SettingsCenter(tk.Toplevel):
         self._license_logo_ref = None
         self._current_page = "contract"
         self._snapshot = ()
-        self._glass_save_job = None
 
         self._build_vars()
         self._build_window()
@@ -306,31 +305,11 @@ class SettingsCenter(tk.Toplevel):
             self.v_panel_text.set(f"{val}%")
         except Exception:
             pass
-        # 拖动时直接预览主界面，不必等「记入卷宗」。
+        # 只做临时预览：主界面立即变化，但不写配置。
+        # 只有「记入卷宗」才落盘；收回符纸/关窗会恢复原值。
         try:
-            self.app.panel_transparency_var.set(val)
+            self.app._panel_transparency_preview = val
             self.app._apply_theme_surfaces()
-        except Exception:
-            pass
-        # 停顿半秒后静默落盘，避免用户以为「调了但没保存」。
-        try:
-            if self._glass_save_job is not None:
-                self.after_cancel(self._glass_save_job)
-            self._glass_save_job = self.after(500, self._persist_panel_transparency)
-        except Exception:
-            self._glass_save_job = None
-
-    def _persist_panel_transparency(self) -> None:
-        self._glass_save_job = None
-        try:
-            if not self.winfo_exists():
-                return
-        except Exception:
-            return
-        try:
-            val = max(0, min(60, int(self.app.panel_transparency_var.get())))
-            self.app.cfg["panel_transparency"] = val
-            self.app._save_config()
         except Exception:
             pass
 
@@ -1133,6 +1112,7 @@ class SettingsCenter(tk.Toplevel):
             a.panel_transparency_var.set(max(0, min(60, int(self.v_panel_transparency.get()))))
         except Exception:
             a.panel_transparency_var.set(20)
+        a._panel_transparency_preview = None
         a.start_url_var.set(self.v_start_url.get().strip() or "https://kysu.edu")
         a.update_channel_var.set(self.v_channel.get())
         a.update_enabled_var.set(bool(self.v_update_enabled.get()))
@@ -1242,6 +1222,12 @@ class SettingsCenter(tk.Toplevel):
             return
         self._closed = True
         a = self.app
+        try:
+            # 未保存的透明度预览必须撤销；已保存时 preview 已在 _save 清空。
+            a._panel_transparency_preview = None
+            a._apply_theme_surfaces()
+        except Exception:
+            pass
         try:
             if getattr(a, "_settings_win", None) is self:
                 a._settings_win = None

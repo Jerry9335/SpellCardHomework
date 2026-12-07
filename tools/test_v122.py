@@ -55,9 +55,11 @@ def main() -> int:
 
     print("=== 1.2.2 更新说明 ===")
     from modules import update as update_mod, whats_new  # noqa: E402
-    check(len(whats_new.STEPS) == 1, "只保留当前版本说明", str(len(whats_new.STEPS)))
-    check("1.2.2" in whats_new.STEPS[0]["title"], "当前版本页标题",
-          whats_new.STEPS[0]["title"])
+    check(len(whats_new.STEPS) == 3, "当前版本拆成 3 页", str(len(whats_new.STEPS)))
+    check(all("1.2.2" in str(s.get("title", "")) for s in whats_new.STEPS),
+          "三页都属于当前版本")
+    check(any("感谢同行" in str(s.get("title", "")) for s in whats_new.STEPS),
+          "更新说明包含感谢同行")
     check(update_mod.check.__defaults__[1] == 10.0, "更新默认超时 10 秒",
           str(update_mod.check.__defaults__))
     av = os.path.join(ROOT, "assets", "char", "fan", "avatar_aya.png")

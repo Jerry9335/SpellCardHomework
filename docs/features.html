@@ -73,29 +73,33 @@ document.documentElement.classList.add("js");
       <div class="container">
         <div class="section-head reveal">
           <span class="seal">报</span>
-          <h2>1.2.2 · 号外与薄幕</h2>
-          <p class="sub">透明、余额、头像与更新规则都并进这一版</p>
+          <h2>1.2.2 · 真薄幕与感谢同行</h2>
+          <p class="sub">透明、余额、感谢同行、两行看板与更新规则都并进这一版</p>
         </div>
         <div class="grid grid-2">
           <article class="spell-card reveal" data-seal="透">
             <h3>正文真透明</h3>
-            <p>晨午宵三块面板的正文改为分层玻璃：0% 实色，60% 直接透出绘卷背景，文字保持不透明；滑块拖动即预览并自动保存。</p>
+            <p>晨午宵三块面板的正文改为分层玻璃：0% 实色，60% 直接透出绘卷背景，文字保持不透明；滑块只做预览，点保存才写入。</p>
           </article>
           <article class="spell-card reveal" data-seal="箱">
             <h3>剩余余额并排</h3>
             <p>香火钱账本把「剩余余额」放进今日香火/所选区间/累计香火/累计抽符同一排，成为第五张统计卡。</p>
           </article>
           <article class="spell-card reveal" data-seal="圆">
-            <h3>文文头像圆形</h3>
-            <p>更新说明里的射命丸文头像改为圆形，只修她这一张，和其他角色的圆头像保持一致。</p>
+            <h3>新增感谢同行</h3>
+            <p>顶栏新增感谢同行小窗：三位开发者一排、代码贡献者靠左单列、神社访客圆形头像随机排列。</p>
           </article>
           <article class="spell-card reveal" data-seal="先">
             <h3>GitHub 优先</h3>
             <p>自动更新先问 GitHub，给 10 秒响应时间；无响应或失败才切 Gitee。GitHub 成功即采用，不再比较两边版本号。</p>
           </article>
           <article class="spell-card reveal" data-seal="一">
-            <h3>只报当前版</h3>
-            <p>更新说明只展示当前最新版本；1.2.1、1.2.0 等旧内容不再一页页出现在 UI 里。</p>
+            <h3>看板两行</h3>
+            <p>境界看板默认 8 列 × 2 行，绘卷 2×2，赛钱箱存银由咲夜守着，16 格刚好铺满。</p>
+          </article>
+          <article class="spell-card reveal" data-seal="三">
+            <h3>当前版 3 页</h3>
+            <p>更新说明仍只报当前 1.2.2，但拆成真薄幕 / 账本 / 规则三页，不再翻旧版本。</p>
           </article>
           <article class="spell-card reveal" data-seal="档">
             <h3>旧版留档</h3>
@@ -121,7 +125,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/float_capsule.png?v=1.2.2-3" alt="悬浮窗实时胶囊" loading="lazy" />
+            <img src="assets/img/float_capsule.png?v=1.2.2-4" alt="悬浮窗实时胶囊" loading="lazy" />
           </figure>
         </div>
 
@@ -138,7 +142,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings_sounds.png?v=1.2.2-3" alt="通知铃声设置：12 条铃声与试听" loading="lazy" />
+            <img src="assets/img/settings_sounds.png?v=1.2.2-4" alt="通知铃声设置：12 条铃声与试听" loading="lazy" />
           </figure>
         </div>
 
@@ -150,12 +154,28 @@ document.documentElement.classList.add("js");
             <ul>
               <li>隐藏摘录只影响显示，OCR 仍然识别</li>
               <li>隐藏翻译会跳过翻译调用，按原题作答</li>
-              <li>看板自动排 4~8 列，右键改大小/跨格，拖动换位并保存</li>
+              <li>看板默认 2 行；右键可改大小/跨格、拖动换位并保存</li>
               <li>手动/自动翻面、授权徽章、图表与许可详情保留</li>
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/dashboard.png?v=1.2.2-3" alt="境界看板：方形符卡格" loading="lazy" />
+            <img src="assets/img/dashboard.png?v=1.2.2-4" alt="境界看板：8 列 × 2 行、绘卷 2×2" loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="feature-row reveal">
+          <div class="text">
+            <div class="en">Thanks · 同行</div>
+            <h3>感谢同行</h3>
+            <p>顶栏新增「感谢同行」：三位开发者一排，代码贡献者靠左单列，神社访客圆形头像随机排列。这里不是排名，只是把这群一起把神社撑起来的人记在一起。</p>
+            <ul>
+              <li>开发者、代码贡献、使用支持分区</li>
+              <li>神社访客每次打开随机排列，无先后顺序</li>
+              <li>独立头像副本，不影响「关于作者」</li>
+            </ul>
+          </div>
+          <figure class="shot reveal" style="margin:0">
+            <img src="assets/img/contributors.png?v=1.2.2-4" alt="感谢同行：开发者、代码贡献者与神社访客" loading="lazy" />
           </figure>
         </div>
 
@@ -163,7 +183,7 @@ document.documentElement.classList.add("js");
           <div class="text">
             <div class="en">Release · 新版本</div>
             <h3>1.2.2 更新说明</h3>
-            <p>每个新版本首次打开时展示一次更新说明；覆盖升级保留已完成状态、授权和旧设置，只有新安装/卸载重装才重新走契约与引导。</p>
+            <p>当前 1.2.2 拆成 3 页：真薄幕与感谢同行、香火钱与自动更新、退治规则与号外；旧版本只留在 docs/release_notes_*.md。</p>
             <ul>
               <li>设置 → 神社登记 → 更新说明，可随时重看</li>
               <li>更新渠道默认「自动（GitHub 优先）」；GitHub 10 秒无响应再切 Gitee</li>
@@ -172,7 +192,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/update_notes.png?v=1.2.2-3" alt="1.2.2 号外与文文更新说明" loading="lazy" />
+            <img src="assets/img/update_notes.png?v=1.2.2-4" alt="1.2.2 更新说明第 1/3 页：真薄幕与感谢同行" loading="lazy" />
           </figure>
         </div>
       </div>
@@ -193,7 +213,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/main.png?v=1.2.2-3" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
+            <img src="assets/img/main.png?v=1.2.2-4" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
           </figure>
         </div>
 
@@ -209,7 +229,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings.png?v=1.2.2-3" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
+            <img src="assets/img/settings.png?v=1.2.2-4" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
           </figure>
         </div>
 
@@ -246,7 +266,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/usage.png?v=1.2.2-3" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
+            <img src="assets/img/usage.png?v=1.2.2-4" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
           </figure>
         </div>
 
@@ -264,7 +284,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/activation.png?v=1.2.2-3" alt="首次启动的结界许可窗口" loading="lazy" />
+            <img src="assets/img/activation.png?v=1.2.2-4" alt="首次启动的结界许可窗口" loading="lazy" />
           </figure>
         </div>
 
@@ -280,7 +300,7 @@ document.documentElement.classList.add("js");
             </ul>
           </div>
           <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings_panels.png?v=1.2.2-3" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
+            <img src="assets/img/settings_panels.png?v=1.2.2-4" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
           </figure>
         </div>
       </div>
@@ -336,9 +356,9 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-3 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.2-3" alt="早上主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.2-3" alt="下午主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.2-3" alt="晚上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.2-4" alt="早上主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.2-4" alt="下午主题" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.2-4" alt="晚上主题" loading="lazy" /></figure>
       </div>
     </div>
 
@@ -354,8 +374,8 @@ document.documentElement.classList.add("js");
         </ul>
       </div>
       <div class="grid grid-2 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.2-3" alt="号外下载窗口" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.2-3" alt="下载完成窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.2-4" alt="号外下载窗口" loading="lazy" /></figure>
+        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.2-4" alt="下载完成窗口" loading="lazy" /></figure>
       </div>
     </div>
       </div>
