@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import uuid
 
 from modules import ed25519, settings
@@ -33,6 +34,22 @@ EMAILS = [
 
 # 验签公钥（私钥只在作者手里，见 license_private.key）
 PUBLIC_KEY_HEX = "e34745657d86a72a2adceb97ef9a710a937a71cb960a4d446f73c4aebbfef4fd"
+
+# 已吊销的许可咒文：只存"规范化后的 SHA-256"，不存原文。
+# 需要吊销某张码时：
+#     python tools/license_keygen.py --revoke <码>
+# 会打印一行指纹，粘到下面这个集合里即可。下一版客户端在任意机器上都不再认它。
+# 这是唯一能在离线授权里"止损"的手段 —— 不必轮换密钥、不影响其它用户。
+REVOKED_CODES: frozenset[str] = frozenset()
+
+
+def _code_digest(raw: str) -> str:
+    return hashlib.sha256(str(raw or "").encode("utf-8")).hexdigest()
+
+
+def code_digest(code: str) -> str:
+    """规范化后算指纹（吊销名单用），不修改传入的字符串。"""
+    return _code_digest(_parse_code(code)[3])
 
 
 # ------------------------------------------------------------------ 机器指纹
@@ -177,8 +194,15 @@ def _payload(machine16: str, expiry: int) -> bytes:
     return f"{machine16}|{expiry:08X}".encode()
 
 
+# 从聊天软件复制激活码时，常混进全角字符、零宽空格或换行。
+# 先做 NFKC 归一（全角→半角）、去掉零宽字符与所有空白，再按 6 段解析。
+_ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"), None)
+
+
 def _parse_code(code: str):
-    raw = re.sub(r"\s+", "", code or "").upper()
+    raw = unicodedata.normalize("NFKC", code or "").translate(_ZERO_WIDTH)
+    raw = re.sub(r"\s+", "", raw).upper()
+    raw = re.sub(r"[\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uff0d]", "-", raw)
     parts = raw.split("-")
     if len(parts) != 6:
         return None, "许可咒文的格式不对（要 6 段，用 - 隔开）", 0, ""
@@ -200,6 +224,8 @@ def _verify_detail(code: str, machine: str | None = None):
     parsed, err, expiry, _raw = _parse_code(code)
     if parsed is None:
         return False, err, expiry, ""
+    if _raw and _code_digest(_raw) in REVOKED_CODES:
+        return False, "这张许可咒文已经被神社吊销了", expiry, ""
     if machine:
         candidates = [(_machine16(machine), str(machine))]
     else:
@@ -244,7 +270,15 @@ def _read_license_record() -> dict:
     if not isinstance(raw, dict):
         return {}
     if raw.get("v") == 2 and raw.get("payload"):
-        text = settings._unprotect(str(raw.get("payload") or ""))
+        payload = str(raw.get("payload") or "")
+        # 2026-12-13：v2 记录只能是 DPAPI 密文。
+        # 以前这里接受任意明文 payload，而 settings._unprotect() 对不带 dpapi:
+        # 前缀的字符串是原样返回的 —— 于是谁都能手写一份 license.json 冒充本机
+        # 记录（配合 legacy 字段即可用一枚真码在任意机器上激活）。现在明文一律
+        # 不认；旧版明文记录仍然是 v1 格式，照样能迁移。
+        if not payload.startswith("dpapi:"):
+            return {}
+        text = settings._unprotect(payload)
         if not text:
             return {}
         try:
@@ -284,16 +318,15 @@ def _write_license_record(rec: dict) -> bool:
 
 
 def save_license(code: str) -> None:
+    """记下许可咒文。
+
+    2026-12-13：不再写 legacy 指纹。它原本用于"旧网卡消失后仍能恢复授权"，
+    但它是本地 JSON 里的一个普通字段、无法验真，等于把"本机机器码"交给用户
+    自己填写 —— 任何拿到一枚真码的人都能据此在别的机器上激活。
+    现在记录里只留 code 与 stable，验签只按本机硬件候选进行。
+    """
     code = (code or "").strip()
-    rec: dict = {"code": code, "stable": machine_code()}
-    if code:
-        try:
-            ok, _msg, _expiry, hit = _verify_detail(code)
-            if ok and hit and hit != rec["stable"]:
-                rec["legacy"] = hit
-        except Exception:
-            pass
-    _write_license_record(rec)
+    _write_license_record({"code": code, "stable": machine_code()})
 
 
 def load_license() -> str:
@@ -305,24 +338,42 @@ def status() -> tuple[bool, str]:
     code = str(rec.get("code") or "").strip()
     if not code:
         return False, "未激活"
-    ok, msg, hit = False, "", ""
-    # 1) 先认旧版迁移记录里的指纹（DPAPI 加密，只在本机/本用户可读）。
-    legacy = str(rec.get("legacy") or "")
-    if legacy:
-        ok, msg, _expiry, hit = _verify_detail(code, machine=legacy)
-    # 2) 再按当前稳定指纹 + 所有网卡候选验签（兼容还没迁移的旧明文授权）。
-    if not ok:
-        ok, msg, _expiry, hit = _verify_detail(code)
+    # 只按本机硬件候选验签：新稳定指纹优先，旧网卡 MAC 候选兜底
+    # （_machine_candidates 里仍然包含旧算法能算出的那个机器码，所以
+    #   旧码只要本机还有对应网卡就照样能过）。
+    #
+    # 2026-12-13 安全修复：删掉了「用记录里的 legacy 指纹验签」这条路径。
+    # 那个字段来自本地文件、无法验真，一枚真码就能被改造成任意机器的通行证。
+    ok, msg, expiry, _hit = _verify_detail(code)
     if not ok:
         return False, msg
+    now = int(time.time())
+    seen = _safe_int(rec.get("seen"))
+    # 限时许可：记录里存着"见过的最大时间"，只增不减。
+    # 系统时间被往回调时这里能发现，避免把 30 天的码变成永久码。
+    if expiry and seen and now < seen - LICENSE_CLOCK_TOLERANCE:
+        gap = seen - now
+        if gap > LICENSE_CLOCK_MAX_SKEW:
+            return False, ("本机时间和授权记录差了 %d 天（系统时间可能被改过）。"
+                           "时间校准后，把许可咒文再贴一次即可恢复" % (gap // 86400))
+        return False, ("系统时间比上次开结界时早了约 %d 小时（校时、改时都会造成）。"
+                       "时间校准后，把许可咒文再贴一次即可恢复"
+                       % max(1, gap // 3600))
     stable = machine_code()
-    keep_legacy = "" if hit == stable else (hit or legacy)
-    new_rec = {"code": code, "stable": stable}
-    if keep_legacy:
-        new_rec["legacy"] = keep_legacy
+    new_seen = 0
+    if expiry:
+        # 不到一小时的推进不必反复写盘。
+        if seen and 0 <= now - seen < 3600:
+            new_seen = seen
+        else:
+            new_seen = max(seen, now)
+    new_rec: dict = {"code": code, "stable": stable}
+    if new_seen:
+        new_rec["seen"] = new_seen
     changed = (rec.get("_plain") or not rec.get("_encrypted")
                or rec.get("stable") != stable
-               or str(rec.get("legacy") or "") != keep_legacy)
+               or _safe_int(rec.get("seen")) != new_seen
+               or "legacy" in rec)
     if changed:
         _write_license_record(new_rec)
     return True, msg
@@ -330,7 +381,19 @@ def status() -> tuple[bool, str]:
 
 # ------------------------------------------------------------------ 试炼（试用期）
 TRIAL_DAYS = 3
-CLOCK_TOLERANCE = 3600  # 允许 1 小时的时钟误差
+# 允许 6 小时的时钟误差。以前是 1 小时：Windows 校时/手动改时常常跳好几个小时，
+# 1 小时容差会把正常用户直接判成"改过时间"，试炼作废。
+CLOCK_TOLERANCE = 6 * 3600
+
+# 限时许可：记录里"见过的最大时间"允许的回退量；超过多少天就认为记录不可信。
+LICENSE_CLOCK_TOLERANCE = 6 * 3600
+LICENSE_CLOCK_MAX_SKEW = 30 * 86400
+
+# 2026-12-08T00:00:00Z —— 此后不再接受"旧公开密钥"签的试炼账本。
+# 旧密钥硬编码在发行源码里，等于公开；如果永远认"没有 seed 时的旧账本"，
+# 谁都能拿它造一条"刚开试炼"的记录。给一个截止时间：老版本升级上来的用户
+# 还能把账本迁移过来，新伪造的过不了这一关。
+_LEGACY_TRIAL_DEADLINE = 1796688000
 
 _TRIAL_SEED_FILENAME = "trial_seed"
 _TRIAL_USED_FILENAME = "trial_used"
@@ -389,8 +452,22 @@ def _trial_seed_path() -> str:
     return os.path.join(_trial_state_dir(), _TRIAL_SEED_FILENAME)
 
 
+_DPAPI_OK: bool | None = None
+
+
+def _dpapi_available() -> bool:
+    """DPAPI 在这台机器上到底能不能用（只探一次）。"""
+    global _DPAPI_OK
+    if _DPAPI_OK is None:
+        try:
+            _DPAPI_OK = bool(settings._protect("spellcard-probe"))
+        except Exception:
+            _DPAPI_OK = False
+    return _DPAPI_OK
+
+
 def _load_seed() -> tuple[bytes | None, bool]:
-    """返回 (seed, 文件是否存在)。存在但解不开 → (None, True)，按记录损坏处理。"""
+    """返回 (seed, 文件是否存在)。存在但用不了 → (None, True)，按记录损坏处理。"""
     path = _trial_seed_path()
     try:
         if not os.path.exists(path):
@@ -405,6 +482,12 @@ def _load_seed() -> tuple[bytes | None, bool]:
     try:
         if raw.startswith("dpapi:"):
             hexed = settings._unprotect(raw)
+        elif _dpapi_available():
+            # 2026-12-13：DPAPI 可用时，明文 seed 一律不认。
+            # 否则只要把 trial_seed 写成 raw:<自己挑的一串 hex>，就能用自己
+            # 挑的密钥签一条"刚开试炼"的记录，把三天试用无限重开。
+            # DPAPI 真的坏掉的机器仍然放行明文，免得整台机器完全没有试炼。
+            return None, True
         elif raw.startswith("raw:"):
             hexed = raw[4:]
         else:
@@ -468,6 +551,13 @@ def _trial_sig(first: int, last: int, runs: int) -> str:
     if not present or seed is None:
         return ""
     return _trial_sig_with(seed, first, last, runs)
+
+
+def _safe_int(value, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _record_valid(data: object, seed: bytes | None) -> bool:
@@ -725,8 +815,10 @@ def trial_status(update: bool = True) -> tuple[str, int, str]:
             continue
         if _record_valid(data, seed):
             valid.append(data)
-        elif not seed_present and _legacy_record_valid(data):
-            # 迁移窗口：还没生成 seed 的机器，认一次上一版留下的合法账本
+        elif (not seed_present and _legacy_record_valid(data)
+              and _safe_int(data.get("first")) < _LEGACY_TRIAL_DEADLINE):
+            # 迁移窗口：还没生成 seed 的机器，认一次上一版留下的合法账本。
+            # 只认截止日之前开始的试炼 —— 旧密钥是公开的，不能让它长期可签。
             legacy.append(data)
         else:
             invalid = True
@@ -737,6 +829,12 @@ def trial_status(update: bool = True) -> tuple[str, int, str]:
     # 有试炼痕迹（无论过期、损坏）就留下卸载不掉的“已用过”标记。
     if (present or copies) and not _trial_used_present():
         _mark_trial_used()
+
+    if seed_present and seed is None:
+        # seed 在、却用不了：DPAPI 换了用户/密钥损坏，或者写着明文 seed 被拒。
+        # 不喊“账本被撕破”（那只会吓到人），按“需要重新登记”处理，
+        # 并且绝不因此重发一次试用。
+        return "expired", 0, "试炼记录校验不过（可能被改过或换了用户），需要许可咒文"
 
     if invalid:
         return "tampered", 0, torn
@@ -758,7 +856,15 @@ def trial_status(update: bool = True) -> tuple[str, int, str]:
     runs = max(int(c.get("runs", 0)) for c in copies) + 1
 
     if now < last - CLOCK_TOLERANCE:
-        return "tampered", 0, "系统时间被往回调过，试炼作废，需要许可咒文"
+        gap = last - now
+        if gap > LICENSE_CLOCK_MAX_SKEW:
+            # 记录里的时间比现在晚了一个月以上：多半是系统时间曾经跑飞。
+            # 不授予任何时间，也不说“账本被撕”；按需要重新登记处理。
+            return "expired", 0, "试炼记录的时间和现在差得太远，无法认定还在试炼期，需要许可咒文"
+        return "tampered", 0, (
+            "系统时间比上次运行早了约 %d 小时（校时、改时都会造成），"
+            "先把系统时间调准再重启；若时间本来是对的，则试炼作废、需要许可咒文"
+            % max(1, gap // 3600))
 
     elapsed = now - first
     if elapsed > TRIAL_DAYS * 86400:

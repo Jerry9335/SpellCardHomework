@@ -38,7 +38,7 @@ def _get(url: str, key: str, timeout: float) -> dict:
         url,
         headers={
             "Authorization": f"Bearer {key}",
-            "User-Agent": "SpellCardHomework/1.2.2",
+            "User-Agent": "SpellCardHomework/1.2.3",
             "Accept": "application/json",
         },
         method="GET",

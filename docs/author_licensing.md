@@ -57,7 +57,7 @@ python tools\license_keygen.py D6B1-411D-F9B1-414F --key D:\path\license_private
 ## 三、激活码长什么样
 
 ```
-D6B1-411D-F9B1-414F-00000000-DVKUIEYYGGOCNEZKH4ZSLYQXBZLO24Q7OGD3VBKMM...
+ABCD-1234-5678-9ABC-00000000-<签名 Base32>...
 ```
 
 - 6 段，用 `-` 分隔：4 段机器码 + 1 段有效期（十六进制时间戳，`00000000` 表示永久）+ 1 段签名

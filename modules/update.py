@@ -2,8 +2,8 @@
 
 返回统一结构：
     {
-        "version": "1.2.2",  # 去掉 v 的版本号
-        "tag": "v1.2.2",
+        "version": "1.2.3",  # 去掉 v 的版本号
+        "tag": "v1.2.3",
         "notes": "...",           # Release 说明（纯文本）
         "url": "https://...",     # Release 页面
         "download": "https://...",# 安装包地址（没有则同 url）
@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-USER_AGENT = "SpellCardHomework/1.2.2"
+USER_AGENT = "SpellCardHomework/1.2.3"
 
 GITHUB_REPO = "Jerry9335/SpellCardHomework"
 GITEE_REPO = "jerry6663/SpellCardHomework"

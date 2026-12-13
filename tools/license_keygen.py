@@ -5,6 +5,7 @@
     python tools/license_keygen.py D6B1-411D-F9B1-414F # 生成永久激活码
     python tools/license_keygen.py D6B1-411D-F9B1-414F --days 365   # 一年有效期
     python tools/license_keygen.py D6B1-411D-F9B1-414F --check CODE # 校验一个码
+    python tools/license_keygen.py --revoke CODE       # 打印吊销指纹（贴进 REVOKED_CODES）
 
 把生成的激活码通过邮件发给用户即可。
 """
@@ -19,6 +20,16 @@ from modules import license_sign as signer  # noqa: E402
 
 
 def main() -> int:
+    if "--revoke" in sys.argv:
+        i = sys.argv.index("--revoke")
+        code = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
+        if not code:
+            print("--revoke 后面要跟一张激活码")
+            return 2
+        print("把下面这行加进 modules/license.py 的 REVOKED_CODES：")
+        print('    "%s",' % lic.code_digest(code))
+        return 0
+
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     days = 0
     if "--days" in sys.argv:

@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.2-c8323c.svg" alt="v1.2.2" />
+  <img src="https://img.shields.io/badge/version-1.2.3-c8323c.svg" alt="v1.2.3" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 [中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
 
-![Main window](docs/main.png?v=1.2.2-4)
+![Main window](docs/main.png?v=1.2.3-4)
 
-![Chenwuxiao main window](docs/theme_main.png?v=1.2.2-4)
+![Chenwuxiao main window](docs/theme_main.png?v=1.2.3-4)
 
 ## Features
 
@@ -43,6 +43,7 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 - 🔐 **One machine, one code**: Ed25519 signatures, 3-day trial on first launch
 - 🌸 **Touhou Project fan-art UI** (AI-generated)
 - 🧿 **Tray + floating window**: when hidden, the main window becomes an 88×88 tile; hover for live status, answer summary and six quick actions; the tray restores it any time
+- 🎬 **Dynamic splash**: a gold-line progress bar and real stage text under both the classic and Chenwuxiao splash; license/first-run handoff and a 1.5 s minimum before fading out
 - ⏰ **Run at login**: HKCU Run entry, goes straight to the floating window, no admin rights needed
 - 🔔 **Custom notification sounds**: 12 original wa-ei / shrine-bell cues; Toasts are silent and play our WAV instead
 - 📰 **Update notice**: checks once per launch and only shows a prompt; open the download page or copy the link, never auto-installs
@@ -51,23 +52,23 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.2.2-4) | ![Download](docs/download_window.png?v=1.2.2-4) |
+| ![Splash](docs/splash.png?v=1.2.3-5) | ![Download](docs/download_window.png?v=1.2.3-4) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.2.2-4) | ![Settings](docs/settings.png?v=1.2.2-4) |
+| ![Update](docs/update_dialog.png?v=1.2.3-4) | ![Settings](docs/settings.png?v=1.2.3-4) |
 
 | Floating capsule | Notification sounds |
 | --- | --- |
-| ![Floating capsule](docs/float_capsule.png?v=1.2.2-4) | ![Notification sounds](docs/settings_sounds.png?v=1.2.2-4) |
+| ![Floating capsule](docs/float_capsule.png?v=1.2.3-4) | ![Notification sounds](docs/settings_sounds.png?v=1.2.3-4) |
 
 | Thanks to companions | Dashboard |
 | --- | --- |
-| ![Thanks](docs/contributors.png?v=1.2.2-4) | ![Dashboard](docs/dashboard.png?v=1.2.2-4) |
+| ![Thanks](docs/contributors.png?v=1.2.3-4) | ![Dashboard](docs/dashboard.png?v=1.2.3-4) |
 
-| 1.2.2 release notes (3 pages) | Usage ledger |
+| 1.2.3 release notes (4 pages) | Usage ledger |
 | --- | --- |
-| ![Release notes](docs/update_notes.png?v=1.2.2-4) | ![Usage](docs/usage.png?v=1.2.2-4) |
+| ![Release notes](docs/update_notes_123.png?v=1.2.3-5) | ![Usage](docs/usage.png?v=1.2.3-4) |
 
 > More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 
@@ -86,9 +87,9 @@ Download from [Releases](../../releases):
 
 | File | Description |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.2.exe` | Standard installer (Inno Setup) |
+| `SpellCardHomework-Setup-1.2.3.exe` | Standard installer (Inno Setup) |
 
-> SHA256 (1.2.2 installer): `A97E83AB74576DDD11E60C5A4B1A7D8210826AA23BE1DC52769DB043B799D477`
+> SHA256 (1.2.3 installer): `605A804D80E169F4A8D64C1C795089912CCF3BB06DB5A4D92DE8559AB6BC08E0`
 
 ### Option 2: Run from source
 
@@ -170,7 +171,17 @@ docs/                  screenshots and docs
 
 ## Changelog
 
-> Only versions actually published on GitHub / Gitee Releases are listed here. Unreleased builds are no longer mixed into this log.
+> Versions published on GitHub / Gitee Releases are listed here; the 1.2.3 installer is built and its Release will follow.
+
+### v1.2.3 (2026-12-13, Golden-line Departure)
+
+- **Dynamic splash**: the classic and Chenwuxiao splash screens now carry a gold-line progress bar and real stage text: waking the spellbook, loading config, checking the license, unrolling the scroll, and building the shrine UI.
+- **Real stages**: while the main UI is built the bar holds at the current stage and the text stays visible; it never fakes 100%. Minimum 1.5 s, then a 220 ms fade.
+- **License / first-run handoff**: activation or first-run setup fades the splash into the license window; it is not counted as completed. Clicking or pressing a key only starts the real stages earlier.
+- **Four update-note pages**: the existing three keep their order; a fourth page, “1.2.3 · Golden-line Departure”, is appended. The onboarding stays at six stops and only gained copy in existing stops.
+- **Version and copyright**: app, installer, classic splash and file versions are 1.2.3; copyright years are 2025-2026.
+- **Installer**: `SpellCardHomework-Setup-1.2.3.exe`; SHA256 in the Install section.
+- **Full notes**: [docs/release_notes_v1.2.3.en.md](docs/release_notes_v1.2.3.en.md).
 
 ### v1.2.2 (2026-12-07, desktop hotfix / true glass)
 
@@ -180,7 +191,7 @@ docs/                  screenshots and docs
 - **Refresh button**: the balance refresh button moved to the filter row and updates the balance card directly.
 - **Circular Aya avatar**: the update-note portrait for Aya Shameimaru is now circular, matching the other character avatars. Only her portrait changed.
 - **GitHub first**: automatic update checks ask GitHub first. Only if GitHub does not answer within 10 seconds (or fails) does the app fall back to Gitee. A successful GitHub response is used directly; versions are not compared across sources.
-- **Three pages for the current release**: the update-note wizard shows only 1.2.2, split into glass/ledger/rules pages; older notes live in `docs/release_notes_*.md`.
+- **Three pages for 1.2.2**: that release's update-note wizard showed only 1.2.2, split into glass/ledger/rules pages; older notes live in `docs/release_notes_*.md`.
 - **Thanks to companions**: developers, code contributor and shrine visitors in a circular avatar wall.
 - **Two-row dashboard**: 8 × 2 default wall, 2×2 gallery, Sakuya on the balance tile, no empty cells.
 - **Clipboard off by default**: fresh installs and upgrades start with clipboard monitoring unchecked. The migration runs once; later manual choices are preserved.
@@ -283,10 +294,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q: The first launch went straight to the main window.**
-Check that About shows **v1.2.2**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
+Check that About shows **v1.2.3**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
 
 **Q: The activation code is very long.**
-v1.2.2 codes are about 130 characters — paste the whole string.
+v1.2.3 codes are about 130 characters — paste the whole string.
 
 ## License and assets
 

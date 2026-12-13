@@ -4,6 +4,8 @@ from __future__ import annotations
 import datetime as dt
 import random
 
+from modules import festival_lines
+
 MORNING = "morning"
 AFTERNOON = "afternoon"
 EVENING = "evening"
@@ -110,11 +112,11 @@ _RAW = [
     ("铃仙", "reisen", LATE, "{name}，已经这么晚了……再不睡，明天会没精神的。"),
     ("铃仙", "reisen", "any", "{name}，欢迎回来。要买点月都的药吗？很、很有效的。"),
 
-    ("天为", "tewi", MORNING, "早啊，{name}！今天也来试试运气吧，我保证不骗你～"),
-    ("天为", "tewi", AFTERNOON, "下午好，{name}。胡萝卜分你一半——只有一半哦。"),
-    ("天为", "tewi", EVENING, "晚上好，{name}。月兔的恶作剧时间到啦！"),
-    ("天为", "tewi", LATE, "{name}，这么晚还不睡？嘿嘿，是不是在等我讲鬼故事？"),
-    ("天为", "tewi", "any", "{name}，来玩吧！输了的人请我吃胡萝卜。"),
+    ("帝", "tewi", MORNING, "早啊，{name}！今天也来试试运气吧，我保证不骗你～"),
+    ("帝", "tewi", AFTERNOON, "下午好，{name}。胡萝卜分你一半——只有一半哦。"),
+    ("帝", "tewi", EVENING, "晚上好，{name}。月兔的恶作剧时间到啦！"),
+    ("帝", "tewi", LATE, "{name}，这么晚还不睡？嘿嘿，是不是在等我讲鬼故事？"),
+    ("帝", "tewi", "any", "{name}，来玩吧！输了的人请我吃胡萝卜。"),
 
     ("影狼", "kagerou", MORNING, "早、早上好，{name}。今天的太阳……真好啊。"),
     ("影狼", "kagerou", AFTERNOON, "下午好，{name}。那个，我最近有在好好控制变身了……"),
@@ -123,11 +125,49 @@ _RAW = [
     ("影狼", "kagerou", "any", "{name}，欢迎。要、要一起散步吗？我不会咬人的。"),
 ]
 
-ENTRIES = [
-    {"id": i, "speaker": speaker, "avatar": avatar, "slot": slot, "text": text}
-    for i, (speaker, avatar, slot, text) in enumerate(_RAW)
+# 补齐覆盖：让每个角色都能在五个时段里出现
+_MORE = [
+    ("蕾米莉亚", "remilia", MORNING, "早上好，{name}。太阳还没落，我该去睡了。"),
+    ("蕾米莉亚", "remilia", AFTERNOON, "{name}，下午了。命运的骰子已经掷出。"),
+    ("蕾米莉亚", "remilia", LATE, "{name}，夜还长着呢。命运可不会催你睡。"),
+    ("慧音", "keine", EVENING, "晚上好，{name}。寺子屋的灯灭了，书还没合上。"),
+    ("慧音", "keine", LATE, "{name}，夜校可没有这么晚的课。去睡吧。"),
+    ("文文", "aya", LATE, "{name}，深夜的新闻最值钱。有线索记得叫我。"),
+    ("芙兰", "flandre", "any", "{name}，来玩吗？我保证这次不会弄坏东西。"),
 ]
-assert len(ENTRIES) == 85, len(ENTRIES)
+
+# 雪见限定：只在冬天（12/1–次年 2 月末）真的落雪时参与抽取
+_SNOW = [
+    ("灵梦", "reimu", MORNING, "结界外落雪了，{name}。香火钱更不好挣了。"),
+    ("慧音", "keine", MORNING, "雪天路滑，{name}，走慢一点。"),
+    ("影狼", "kagerou", MORNING, "{name}，雪上有脚印……是、是谁的呢？"),
+    ("文文", "aya", MORNING, "早上好，{name}。雪中的神社，拍出来一定上号外。"),
+    ("永琳", "eirin", MORNING, "早上好，{name}。雪天寒气重，先喝碗药再出门。"),
+    ("铃仙", "reisen", EVENING, "{name}，雪光很亮，月兔的眼睛反而看得更清楚了。"),
+    ("帕秋莉", "patchouli", EVENING, "晚上好，{name}。雪天湿冷，别把书页弄潮了。"),
+    ("帝", "tewi", LATE, "雪夜最适合恶作剧了……{name}，你听见了吗？"),
+    ("蕾米莉亚", "remilia", LATE, "{name}，雪夜的红月，命运也亮得刺眼。"),
+    ("咲夜", "sakuya", "any", "{name}，外面在下雪，红茶里我多加了一块方糖。"),
+    ("紫", "yukari", "any", "{name}，雪把境界的缝都盖住了，今天走这边吧～"),
+    ("辉夜", "kaguya", "any", "{name}，雪落在竹叶上，比月都的还安静。"),
+    ("魔理沙", "marisa", "any", "{name}，雪地里做实验最有意思了，来不来？"),
+    ("芙兰", "flandre", "any", "{name}，陪我堆个雪人吧？堆完……再拆掉。"),
+]
+
+
+def _build_entries() -> list[dict]:
+    entries: list[dict] = []
+    for group, when in ((_RAW, ""), (_MORE, ""), (_SNOW, "snow")):
+        for speaker, avatar, slot, text in group:
+            entries.append({
+                "id": len(entries), "speaker": speaker, "avatar": avatar,
+                "slot": slot, "text": text, "when": when,
+            })
+    return entries
+
+
+ENTRIES = _build_entries()
+assert len(ENTRIES) == 106, len(ENTRIES)
 
 
 def slot_for_hour(hour: int) -> str:
@@ -158,16 +198,65 @@ def next_boundary(now: dt.datetime | None = None) -> dt.datetime:
     return candidates[-1]
 
 
-def entries_for(slot: str) -> list[dict]:
-    return [e for e in ENTRIES if e["slot"] in (slot, "any")]
+def entries_for(slot: str, snow: bool = False) -> list[dict]:
+    return [e for e in ENTRIES if e["slot"] in (slot, "any")
+            and (e["when"] != "snow" or snow)]
+
+
+_FEST_CACHE: dict = {}
+
+
+def _festival_pool(festival: dict, slot: str) -> list[dict]:
+    """某个节日·阶段·时段的话术池（只含该阶段，绝不混用）。"""
+    key = (festival.get("key"), festival.get("phase"), slot)
+    pool = _FEST_CACHE.get(key)
+    if pool is not None:
+        return pool
+    slots = festival_lines.LINES.get(festival.get("key"), {}).get(festival.get("phase"), {})
+    raw = slots.get(slot) or []
+    pool = [
+        {
+            "id": f"f:{festival['key']}:{festival['phase']}:{slot}:{i}",
+            "speaker": speaker,
+            "avatar": avatar,
+            "text": text,
+            "slot": slot,
+            "when": "festival",
+        }
+        for i, (speaker, avatar, text) in enumerate(raw)
+    ]
+    _FEST_CACHE[key] = pool
+    return pool
+
+
+def pick_festival_entry(festival: dict | None, slot: str, recent_ids=(),
+                        last_avatar: str = "", rng: random.Random | None = None) -> dict | None:
+    """节日期间只从该节日当前阶段的话术里抽，混不进正常/雪见话术。"""
+    if not festival:
+        return None
+    rng = rng or random
+    pool = _festival_pool(festival, slot)
+    if not pool:
+        return None
+    recent = set(recent_ids)
+    fresh = [e for e in pool if e["id"] not in recent]
+    if last_avatar:
+        changed = [e for e in fresh if e["avatar"] != last_avatar]
+        if changed:
+            fresh = changed
+    if not fresh:
+        fresh = pool
+    return rng.choice(fresh)
 
 
 def pick_entry(slot: str, recent_ids=(), last_avatar: str = "",
-               rng: random.Random | None = None) -> dict:
+               rng: random.Random | None = None, snow: bool = False) -> dict:
     rng = rng or random
+    # 雪见话术只在冬天落雪时参与；其它条目不受影响。
+    allowed = [e for e in ENTRIES if e["when"] != "snow" or snow]
     # 时段专属文案权重更高，避免总是抽到通用句
-    specific = [e for e in ENTRIES if e["slot"] == slot]
-    general = [e for e in ENTRIES if e["slot"] == "any"]
+    specific = [e for e in allowed if e["slot"] == slot]
+    general = [e for e in allowed if e["slot"] == "any"]
     pool = specific * 3 + general
     recent = set(recent_ids)
     fresh = [e for e in pool if e["id"] not in recent]

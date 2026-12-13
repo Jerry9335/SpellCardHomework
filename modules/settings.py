@@ -13,7 +13,7 @@ import time
 
 APP_DIRNAME = "SpellCardHomework"
 APP_TITLE = "符卡作业簿"
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.2.3"
 
 
 def config_dir() -> str:
@@ -80,6 +80,24 @@ DEFAULTS: dict = {
     "web_return_policy": "respect_manual_nav",
     # 晨午宵面板通透度（0=实色，60=最透），用稳定混色实现，不走逐控件分层。
     "panel_transparency": 20,
+    # 雪见：冬之结界。12/1–次年 2 月末自动落雪，非冬季封印；雪量 1–100。
+    "snow_amount": 40,
+    # 省电：最多重 30fps（不再按焦点提到 60fps）
+    "snow_saver": False,
+    # 全自动退治：可选的置顶悬浮小条（默认关）
+    "auto_mini_bar": False,
+    "auto_mini_pos": "",
+    # 新春祝福彩蛋（2027 丁未羊年首次生效）
+    "newyear_seen_year": 0,
+    "newyear_first_year": 0,
+    "newyear_first_variant": -1,
+    "newyear_last_year": 0,
+    "newyear_last_variant": -1,
+    "newyear_accepted_variant": -1,
+    "newyear_pool_version": 0,
+    # 授时锚点（DPAPI 封装；手改会解不开 → 视为未对时，雪见暂歇）
+    "snow_anchor_enc": "",
+    "snow_last_check": 0,
     # 更新
     "update_enabled": True,
     "update_channel": "auto",
@@ -190,6 +208,8 @@ _INT_KEYS = {
     "toast_quiet_end": (0, 23),
     "onboarding_resume_step": (1, 9),
     "panel_transparency": (0, 60),
+    "snow_amount": (1, 100),
+    "snow_last_check": (0, 10 ** 12),
 }
 _BOOL_KEYS = frozenset({
     "translate", "show_source", "startup_enabled", "minimize_to_float",
@@ -201,6 +221,7 @@ _BOOL_KEYS = frozenset({
     "toast_update",
     "toast_trial", "toast_balance", "toast_auto", "theme_unlocked",
     "onboarding_api_skipped", "onboarding_tour_skipped", "onboarding_reinstall",
+    "snow_saver",
 })
 _STR_KEYS = frozenset({
     "base_url", "api_key_enc", "model", "vision_model", "vision_base_url",
@@ -209,6 +230,7 @@ _STR_KEYS = frozenset({
     "update_repo", "update_gitee_repo", "update_last_version", "theme",
     "onboarding_state", "onboarding_version", "onboarding_done_at",
     "whats_new_seen_version", "web_return_policy",
+    "snow_anchor_enc",
 })
 _TRUE_WORDS = frozenset({"1", "true", "yes", "on", "y", "t", "是", "真"})
 _FALSE_WORDS = frozenset({"0", "false", "no", "off", "n", "f", "否", "假", ""})

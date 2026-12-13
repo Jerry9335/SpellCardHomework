@@ -16,7 +16,7 @@ from tkinter import ttk
 
 from PIL import Image, ImageTk
 
-from modules import first_run, llm, settings, theme, toggle, usage
+from modules import first_run, llm, settings, snow, theme, toggle, usage
 
 
 NAV = [
@@ -36,6 +36,100 @@ QUOTES = {
     "usage": "灵梦：香火钱要算清楚，别到时候又装傻。",
     "about": "灵梦：神社的登记簿，可不是随便涂改的。",
 }
+
+
+class _SnowSlider(tk.Canvas):
+    """雪量滑杆：金色手柄 + 四档刻度；封印时画一把小锁，不接受拖动。"""
+
+    LABELS = ((0.125, "细雪"), (0.375, "小雪"), (0.625, "中雪"), (0.875, "大雪"))
+
+    def __init__(self, parent, palette, variable, *, width=392, height=54,
+                 lo=1, hi=100, command=None, font_family="Microsoft YaHei UI"):
+        super().__init__(parent, width=width, height=height, bg=palette["panel"],
+                         highlightthickness=0, bd=0, cursor="hand2")
+        self.C = palette
+        self.var = variable
+        self.lo, self.hi = lo, hi
+        self.command = command
+        self.font_family = font_family
+        self.enabled = True
+        self._pad = 14
+        self._y = 13
+        self.bind("<Button-1>", self._on_click)
+        self.bind("<B1-Motion>", self._on_click)
+        try:
+            self.var.trace_add("write", lambda *_: self._redraw())
+        except Exception:
+            pass
+        self._redraw()
+
+    def set_enabled(self, enabled: bool) -> None:
+        self.enabled = bool(enabled)
+        try:
+            self.configure(cursor="hand2" if self.enabled else "arrow")
+        except Exception:
+            pass
+        self._redraw()
+
+    def _kx(self, value) -> float:
+        span = max(1, self.winfo_reqwidth() - 2 * self._pad)
+        frac = (float(value) - self.lo) / max(1, self.hi - self.lo)
+        return self._pad + max(0.0, min(1.0, frac)) * span
+
+    def _redraw(self) -> None:
+        try:
+            if not self.winfo_exists():
+                return
+            self.delete("all")
+            try:
+                value = int(self.var.get())
+            except Exception:
+                value = self.lo
+            w = self.winfo_reqwidth()
+            x0, x1 = self._pad, w - self._pad
+            y = self._y
+            active = self.C["gold"] if self.enabled else "#6d5f38"
+            self.create_line(x0, y, x1, y, width=8, capstyle="round",
+                             fill=self.C["panel2"])
+            kx = self._kx(value)
+            if kx > x0 + 1:
+                self.create_line(x0, y, kx, y, width=8, capstyle="round", fill=active)
+            for frac, label in self.LABELS:
+                tx = x0 + (x1 - x0) * frac
+                self.create_line(tx, y + 12, tx, y + 17, fill=self.C["border"])
+                self.create_text(tx, y + 27, text=label, anchor="center",
+                                 fill=self.C["gold"]
+                                 if (self.enabled and frac == 0.875) else self.C["muted"],
+                                 font=(self.font_family, 8))
+            if self.enabled:
+                self.create_oval(kx - 9, y - 9, kx + 9, y + 9,
+                                 fill=self.C["gold"], outline="#8a6a1f")
+            else:
+                self.create_oval(kx - 9, y - 9, kx + 9, y + 9,
+                                 fill="#3a3346", outline=self.C["border"])
+                self.create_arc(kx - 6, y - 6, kx + 6, y + 4, start=0, extent=180,
+                                style="arc", outline=self.C["muted"], width=2)
+                self.create_rectangle(kx - 6, y - 1, kx + 6, y + 8,
+                                      fill=self.C["muted"], outline="")
+        except Exception:
+            pass
+
+    def _on_click(self, event) -> None:
+        if not self.enabled:
+            return
+        span = max(1, self.winfo_reqwidth() - 2 * self._pad)
+        frac = (event.x - self._pad) / span
+        frac = max(0.0, min(1.0, frac))
+        value = int(round(self.lo + frac * (self.hi - self.lo)))
+        try:
+            self.var.set(value)
+        except Exception:
+            return
+        if self.command:
+            try:
+                self.command(value)
+            except Exception:
+                pass
 
 
 class SettingsCenter(tk.Toplevel):
@@ -104,6 +198,17 @@ class SettingsCenter(tk.Toplevel):
         self.v_panel_transparency = tk.IntVar(
             value=int(getattr(a, "panel_transparency_var", tk.IntVar(value=20)).get()))
         self.v_panel_text = tk.StringVar(value=f"{self.v_panel_transparency.get()}%")
+        self.v_snow_amount = tk.IntVar(
+            value=max(1, min(100, int(
+                getattr(a, "snow_amount_var", tk.IntVar(value=40)).get()))))
+        self.v_snow_text = tk.StringVar(
+            value=f"{snow.tier_of(self.v_snow_amount.get())} · {self.v_snow_amount.get()}")
+        self.v_snow_saver = tk.BooleanVar(
+            value=bool(getattr(a, "snow_saver_var", tk.BooleanVar(value=False)).get()))
+        self.v_snow_power = tk.StringVar(value="")
+        self.v_snow_label = tk.StringVar(value="")
+        self.v_snow_sub = tk.StringVar(value="")
+        self.v_snow_trust = tk.StringVar(value="")
         self.v_browser = tk.BooleanVar(value=bool(a.browser_only_var.get()))
         self.v_port = tk.IntVar(value=int(a.web_port_var.get() or 9222))
         self.v_continue = tk.BooleanVar(value=bool(a.continue_wrong_var.get()))
@@ -141,7 +246,8 @@ class SettingsCenter(tk.Toplevel):
             self.v_quiet_start, self.v_quiet_end, self.v_channel,
             self.v_update_enabled, self.v_update_interval,
             self.v_update_custom, self.v_update_threads,
-            self.v_return_policy, self.v_panel_transparency,
+            self.v_return_policy, self.v_panel_transparency, self.v_snow_amount,
+            self.v_snow_saver,
         ]
 
     # --------------------------------------------------------------- window
@@ -310,6 +416,79 @@ class SettingsCenter(tk.Toplevel):
         try:
             self.app._panel_transparency_preview = val
             self.app._apply_theme_surfaces()
+        except Exception:
+            pass
+
+    def _on_snow_amount(self, value) -> None:
+        """雪量滑块：只做即时预览，不写配置。"""
+        try:
+            val = max(1, min(100, int(float(value))))
+        except Exception:
+            val = 40
+        try:
+            self.v_snow_text.set(f"{snow.tier_of(val)} · {val}")
+        except Exception:
+            pass
+        try:
+            self.app._snow_amount_preview = val
+            self.app._snow_apply_amount()
+        except Exception:
+            pass
+
+    def _on_snow_saver(self) -> None:
+        """省电开关：即时预览，不写配置。"""
+        try:
+            self.app._snow_saver_preview = bool(self.v_snow_saver.get())
+            self.app._snow_apply_saver()
+        except Exception:
+            pass
+
+    def _set_snow_power_text(self) -> None:
+        """显示 Windows 省电状态：系统一开，雪见会自动跟上。"""
+        try:
+            on = bool(getattr(self.app, "_snow_win_saver", False))
+        except Exception:
+            on = False
+        try:
+            self.v_snow_power.set(
+                "紫：Windows 省电已开——雪见自动降到 30fps。" if on
+                else "Windows 省电未开；关掉本开关才是 60fps。")
+            self._snow_power_lbl.configure(
+                fg=self.C["warn"] if on else self.C["muted"])
+        except Exception:
+            pass
+
+    def _resync_snow(self) -> None:
+        try:
+            self.app._snow_resync()
+            self._set_status("紫：正在向外界对时……", self.C["muted"])
+        except Exception:
+            return
+        try:
+            self.after(3000, self._refresh_snow)
+        except Exception:
+            pass
+
+    def _refresh_snow(self) -> None:
+        try:
+            snap = self.app._snow_snapshot(refresh=True)
+        except Exception:
+            return
+        state = str((snap or {}).get("state") or "unverified")
+        try:
+            self.v_snow_label.set(str(snap.get("label") or ""))
+            self.v_snow_sub.set(str(snap.get("sub") or ""))
+            self.v_snow_trust.set(
+                f"授时 · {snap.get('source_label', '待对时')}　{snap.get('time_text', '—')}")
+            self._snow_open = state == "open"
+            self._snow_scale.set_enabled(self._snow_open)
+            self._snow_note.configure(
+                text="灵梦：雪大点，作弊的心也凉快点。" if self._snow_open
+                else "灵梦：冬天不给雪，紫会把境界冻上哦。")
+            self._set_snow_power_text()
+            self._set_status(
+                "紫：对上了。" if snap.get("trusted") else "紫：还是对不上，雪见先歇着。",
+                self.C["ok"] if snap.get("trusted") else self.C["warn"])
         except Exception:
             pass
 
@@ -643,6 +822,62 @@ class SettingsCenter(tk.Toplevel):
                       "拖动即预览；只作用晨午宵三块面板正文")
         self._note(gt, "灵梦：通透一点好看，但别透到看不清字——文字我替你留实了。", C["muted"]).grid(
             row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
+
+        # 雪见：冬之结界（12/1 – 次年 2 月末自动落雪；非冬季封印）
+        try:
+            _snap = self.app._snow_snapshot()
+        except Exception:
+            _snap = {}
+        _snow_state = str((_snap or {}).get("state") or "unverified")
+        self._snow_open = _snow_state == "open"
+        self.v_snow_label.set(str(_snap.get("label") or "雪见待启"))
+        self.v_snow_sub.set(str(_snap.get("sub") or ""))
+        self.v_snow_trust.set(
+            f"授时 · {_snap.get('source_label', '待对时')}　{_snap.get('time_text', '—')}")
+        gs = self._card(body, "雪见", "冬之结界：12 月 1 日 – 次年 2 月末自动落雪；非冬季封印")
+        head = tk.Frame(gs, bg=C["panel"])
+        tk.Label(head, textvariable=self.v_snow_label, bg=C["panel"],
+                 fg=C["ok"] if self._snow_open else C["muted"],
+                 font=(self.F_UI, 10, "bold")).pack(side="left")
+        self._add_row(gs, 0, "节气", "冬之结界", head, "", sticky="w")
+        tk.Label(gs, textvariable=self.v_snow_sub, bg=C["panel"], fg=C["muted"],
+                 anchor="w", font=(self.F_UI, 9)).grid(
+            row=1, column=0, columnspan=3, sticky="w", pady=(0, 2))
+        srow = tk.Frame(gs, bg=C["panel"])
+        self._snow_scale = _SnowSlider(
+            srow, C, self.v_snow_amount, width=392, height=54,
+            command=self._on_snow_amount, font_family=self.F_UI)
+        self._snow_scale.pack(side="left")
+        tk.Label(srow, textvariable=self.v_snow_text, bg=C["panel"], fg=C["gold"],
+                 font=(self.F_MONO[0], 11, "bold")).pack(side="left", padx=(12, 0))
+        self._add_row(gs, 2, "雪量", "雪花密度", srow,
+                      "拖动即预览；点「记入卷宗」才生效")
+        if not self._snow_open:
+            self._snow_scale.set_enabled(False)
+        self._snow_note = self._note(
+            gs,
+            "灵梦：雪大点，作弊的心也凉快点。" if self._snow_open
+            else "灵梦：冬天不给雪，紫会把境界冻上哦。", C["muted"])
+        self._snow_note.grid(row=3, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        save_row = tk.Frame(gs, bg=C["panel"])
+        self._toggle(save_row, "雪见省电", self.v_snow_saver,
+                     command=self._on_snow_saver).pack(side="left")
+        tk.Label(save_row, text="最多 30fps", bg=C["panel"], fg=C["muted"],
+                 font=(self.F_UI, 9)).pack(side="left", padx=(10, 0))
+        self._add_row(gs, 4, "省电", "帧率上限", save_row,
+                      "关掉是 60fps；打开最多 30fps")
+        self._snow_power_lbl = tk.Label(
+            gs, textvariable=self.v_snow_power, bg=C["panel"], fg=C["muted"],
+            anchor="w", font=(self.F_UI, 9))
+        self._snow_power_lbl.grid(row=5, column=0, columnspan=3, sticky="w", pady=(0, 2))
+        self._set_snow_power_text()
+        trow = tk.Frame(gs, bg=C["panel"])
+        tk.Label(trow, textvariable=self.v_snow_trust, bg=C["panel"], fg=C["muted"],
+                 font=(self.F_UI, 9)).pack(side="left")
+        self._button(trow, "重新对时", self._resync_snow, small=True).pack(
+            side="left", padx=(10, 0))
+        self._add_row(gs, 6, "授时", "博麗标准时", trow,
+                      "改系统月份不计：雪见只认博麗标准时")
 
         g2 = self._card(body, "式神传讯", "Windows 通知与安静时段")
         self._toggle(g2, "启用式神传讯", self.v_toast).grid(
@@ -1113,6 +1348,24 @@ class SettingsCenter(tk.Toplevel):
         except Exception:
             a.panel_transparency_var.set(20)
         a._panel_transparency_preview = None
+        try:
+            a.snow_amount_var.set(max(1, min(100, int(self.v_snow_amount.get()))))
+        except Exception:
+            pass
+        a._snow_amount_preview = None
+        try:
+            a._snow_apply_amount()
+        except Exception:
+            pass
+        try:
+            a.snow_saver_var.set(bool(self.v_snow_saver.get()))
+        except Exception:
+            pass
+        a._snow_saver_preview = None
+        try:
+            a._snow_apply_saver()
+        except Exception:
+            pass
         a.start_url_var.set(self.v_start_url.get().strip() or "https://kysu.edu")
         a.update_channel_var.set(self.v_channel.get())
         a.update_enabled_var.set(bool(self.v_update_enabled.get()))
@@ -1226,6 +1479,17 @@ class SettingsCenter(tk.Toplevel):
             # 未保存的透明度预览必须撤销；已保存时 preview 已在 _save 清空。
             a._panel_transparency_preview = None
             a._apply_theme_surfaces()
+        except Exception:
+            pass
+        try:
+            # 雪量预览同理：没点「记入卷宗」就恢复配置里的值。
+            a._snow_amount_preview = None
+            a._snow_apply_amount()
+        except Exception:
+            pass
+        try:
+            a._snow_saver_preview = None
+            a._snow_apply_saver()
         except Exception:
             pass
         try:

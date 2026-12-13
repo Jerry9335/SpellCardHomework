@@ -31,7 +31,8 @@ if HERE not in sys.path:
 
 from PIL import Image, ImageTk  # noqa: E402
 
-from modules import (answer_engine, answer_format, auto_diag, banner_time, capture,
+from modules import (answer_engine, answer_format, auto_diag, auto_progress,
+                     banner_time, capture,
                      clipboard, contributors_window, dashboard_art, dashboard_tiles,
                      dashboard_view, first_run, float_window, greetings, hotkey,
                      latex, llm, markdown_view, ocr_local, onboarding, prompts,
@@ -262,6 +263,27 @@ class App:
         self._dash_view = None
         self._dash_layout_job = None
         self._dash_refresh_job = None
+        # 全自动退治进度：双进度条 + 图例 + 任务栏
+        self._prog = auto_progress.AutoProgress()
+        self._progress_host = None
+        self._progress_strip = None
+        self._progress_tick_job = None
+        self._taskbar = None
+        self._web_stop_reason = ""
+        self._web_stop_detail = ""
+        self._prog_stuck_notified = False
+        self._mini_progress = None
+        self._mini_auto_shown = False
+        self._mini_auto_suppressed = False
+        self._mini_watch_job = None
+        self._newyear_win = None
+        self._newyear_toast = None
+        self._newyear_job = None
+        self._newyear_pending = False
+        self._newyear_dismissed_year = 0
+        self._newyear_shown_year = 0
+        self._newyear_year = 0
+        self._newyear_variant = -1
         self._setup_win = None
         self._onboarding_win = None
         self._whats_new_win = None
@@ -283,6 +305,7 @@ class App:
         self._greet_slot = greetings.slot_for_now()
         self._greet_recent = []
         self._greet_last_avatar = ""
+        self._greet_festival = None
         self._greet_rotate_job = None
         self._greet_timer_job = None
         self._theme_header_photo = None
@@ -325,6 +348,17 @@ class App:
         self._float_tick_job = None
         self._float_metric_t = 0.0
         self._float_metrics = (0, 0.0, 0)
+        # 运行中复查授权：常驻托盘/浮窗时，限时许可与试用也会随时间失效。
+        self._license_checking = False
+        # 雪见：冬之结界。季节由 snow.SnowClock 判定，非冬季不落雪。
+        self._snow = None
+        self._snow_clock = None
+        self._snow_syncing = False
+        self._snow_amount_preview = None
+        self._snow_saver_preview = None
+        self._snow_win_saver = False        # Windows 省电（电池节能）当前状态
+        self._snow_last_state = ""
+        self._snow_next_try = 0.0
         self._full_bg_canvas = None
         self._full_bg_item = None
         self._full_bg_photo = None
@@ -337,6 +371,8 @@ class App:
         self.web_on = False
         self._barrier_last = None          # 结界（调试端口）上一次是否在线
         self._barrier_closing = False
+        self._barrier_probing = False      # 端口探测在工作线程里，别叠着起
+        self._barrier_probe_at = 0.0
         self._barrier_launching = False
         self._barrier_launch_until = 0.0
         self.web_stop = threading.Event()
@@ -406,6 +442,8 @@ class App:
         self.root.after(3000, self._render_banner)
         self.root.after(12000, self._rotate_quote)
         self.root.after(2500, self._trial_reminder)
+        self.root.after(30 * 60 * 1000, self._license_watchdog)
+        self.root.after(900, self._setup_snow)
         self.root.after(1200, self._watch_barrier)
         self.clip_var.trace_add("write", lambda *_: setattr(self, "_clip_enabled", bool(self.clip_var.get())))
         self._start_clipboard()
@@ -551,6 +589,10 @@ class App:
         self._build_header()
         self._add_dashboard_button()
         self._build_toolbar()
+        # 退治进度条的停靠位：夹在工具栏与「目标/剪贴板」行之间。
+        # 不跑全自动时高度为 0；跑起来时把下面的内容整体往下推，不遮面板。
+        self._progress_host = tk.Frame(self.root, bg=C["panel"])
+        self._progress_host.pack(fill="x", padx=14, before=self._row2)
         self._build_panels()
         self._build_status()
         if self.theme == theme.THEME_NEW:
@@ -620,6 +662,12 @@ class App:
                       font=(self.F_JP, 11), tags="theme_title")
         c.tag_raise("theme_title")
         self._apply_theme_surfaces()
+        self._full_bg_size = (w, h)
+        if self._snow is not None:
+            try:
+                self._snow.raise_all()
+            except Exception:
+                pass
 
     @staticmethod
     def _rgb(value: str) -> tuple[int, int, int]:
@@ -842,6 +890,12 @@ class App:
 
     def _render_theme_header(self) -> None:
         self._theme_header_job = None
+        # 背景已经画过、尺寸也没变 → 不再做一次 140ms 的全幅合成。
+        # （3 秒定时器以前会让主线程顿一下，雪花正好被看见。）
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if (getattr(self, "_full_bg_item", None) is not None
+                and getattr(self, "_full_bg_size", None) == (w, h)):
+            return
         self._render_full_bg()
 
     def _build_classic_header(self) -> None:
@@ -962,6 +1016,11 @@ class App:
                       font=(self.F_TITLE, 26), tags="banner_text")
         c.create_text(30, 74, text="～ 幻想郷・宿題退治 ～", anchor="w", fill=C["gold"],
                       font=(self.F_JP, 11), tags="banner_text")
+        if self._snow is not None:
+            try:
+                self._snow.raise_all()
+            except Exception:
+                pass
 
     def _fade_to_banner(self, new_src, duration_ms: int = 200) -> None:
         """200ms 交叉淡入；圆角/布局仍由 header Canvas 负责。"""
@@ -1076,9 +1135,37 @@ class App:
         except Exception:
             pass
 
+    def _snow_active_for_greeting(self) -> bool:
+        """当前是不是「真的在落雪」：只有冬季且时间可信才说话术。"""
+        try:
+            return str(self._snow_snapshot().get("state") or "") == "open"
+        except Exception:
+            return False
+
+    def _festival_now(self) -> dict | None:
+        """当天的节令（优先用授时日期；离线退回本机日期）。"""
+        try:
+            from modules import festivals
+            snap = self._snow_snapshot()
+            epoch = float(snap.get("epoch") or 0.0)
+            if snap.get("trusted") and epoch > 0:
+                when = dt.datetime.fromtimestamp(epoch, festivals.TZ)
+            else:
+                when = dt.datetime.now(festivals.TZ)
+            return festivals.active_on(when.date())
+        except Exception:
+            return None
+
     def _refresh_greeting(self, slot: str | None = None) -> None:
         slot = slot or greetings.slot_for_now()
-        entry = greetings.pick_entry(slot, self._greet_recent, self._greet_last_avatar)
+        fest = self._festival_now()
+        entry = greetings.pick_festival_entry(
+            fest, slot, self._greet_recent, self._greet_last_avatar)
+        if entry is None:
+            entry = greetings.pick_entry(
+                slot, self._greet_recent, self._greet_last_avatar,
+                snow=self._snow_active_for_greeting())
+        self._greet_festival = (fest["key"], fest["phase"]) if fest else None
         full = entry["speaker"] + "：" + greetings.format_entry(entry, self._user_display)
         self._greet_slot = slot
         self._greet_last_avatar = entry["avatar"]
@@ -1143,7 +1230,9 @@ class App:
     def _check_greeting_slot(self) -> None:
         try:
             slot = greetings.slot_for_now()
-            if slot != self._greet_slot:
+            fest = self._festival_now()
+            fest_key = (fest["key"], fest["phase"]) if fest else None
+            if slot != self._greet_slot or fest_key != self._greet_festival:
                 self._refresh_greeting(slot)
                 self._schedule_greeting_rotation()
         except Exception:
@@ -1542,6 +1631,12 @@ class App:
             self._apply_theme_phase(phase, fade)
         else:
             self._apply_banner_phase(phase, fade)
+        if self._snow is not None:
+            try:
+                self._snow.set_phase(phase)
+                self._snow.raise_all()
+            except Exception:
+                pass
 
     def _apply_theme_phase(self, phase: str, fade: bool = True) -> None:
         if phase not in theme.MAIN_FILES:
@@ -1661,10 +1756,13 @@ class App:
     def _open_activation(self) -> None:
         from modules import license as lic
 
-        if lic.status()[0]:
+        ok, why = lic.status()
+        if ok:
             messagebox.showinfo(APP_TITLE, "这台机器已经在博麗神社登记过了。")
             return
-        show_activation(self.root, "灵梦：把新拿到的咒文贴进来吧。")
+        # 把真正的原因带进窗口（机器码对不上 / 时间被调过 / 过期），
+        # 否则用户只会看到一句"把咒文贴进来"，不知道该去换码还是校准时间。
+        show_activation(self.root, f"灵梦：{why}。把许可咒文贴进来吧。")
 
     def _fmt_tokens(self, n: int) -> str:
         n = int(n or 0)
@@ -2257,6 +2355,10 @@ class App:
                 self.root.after(250, lambda: self.maybe_show_whats_new(True))
             except Exception:
                 pass
+        try:
+            self.root.after(1200, self._newyear_after_boot)
+        except Exception:
+            pass
 
     def maybe_show_whats_new(self, config_existed: bool) -> None:
         if self._setup_win is not None or self._onboarding_win is not None:
@@ -2297,6 +2399,10 @@ class App:
                 if not skipped else
                 "更新说明先跳过；设置 → 神社登记 → 更新说明，随时可以重看。",
                 "info")
+        except Exception:
+            pass
+        try:
+            self.root.after(600, self._newyear_after_boot)
         except Exception:
             pass
 
@@ -2473,7 +2579,7 @@ class App:
         except Exception:
             _msg, _machine = "未授权", "-"
 
-        tk.Label(win, text="© 2025 Shinichi · Fastrof · 会哈气の祥. 保留所有权利。",
+        tk.Label(win, text="© 2025-2026 Shinichi · Fastrof · 会哈气の祥. 保留所有权利。",
                  bg=C["bg"], fg=C["text"], font=(self.F_UI, 10)).pack()
         tk.Label(win, text=f"授权：{_msg}    本机机器码：{_machine}",
                  bg=C["bg"], fg=C["gold"], font=(self.F_MONO[0], 9)).pack(pady=(4, 0))
@@ -2754,6 +2860,11 @@ class App:
         # 晨午宵面板通透度：0=实色，60=最透；默认 20。
         self.panel_transparency_var = tk.IntVar(
             value=max(0, min(60, _cfg_int(c.get("panel_transparency"), 20))))
+        # 雪见：雪量 1–100（非冬季滑杆锁定，但数值保留）
+        self.snow_amount_var = tk.IntVar(
+            value=max(1, min(100, _cfg_int(c.get("snow_amount"), 40))))
+        self.snow_saver_var = tk.BooleanVar(value=bool(c.get("snow_saver", False)))
+        self.mini_bar_var = tk.BooleanVar(value=bool(c.get("auto_mini_bar", False)))
         # 退治定则：两选一，默认「既行不返」。
         _policy = str(c.get("web_return_policy") or "respect_manual_nav")
         if _policy not in ("respect_manual_nav", "return_unanswered"):
@@ -2838,6 +2949,10 @@ class App:
             clipboard_on=bool(self.clip_var.get()),
             auto_browser_only=bool(self.browser_only_var.get()),
             panel_transparency=max(0, min(60, _var_int(self.panel_transparency_var, 20))),
+            snow_amount=max(1, min(100, _var_int(self.snow_amount_var, 40))),
+            snow_saver=bool(self.snow_saver_var.get()),
+            auto_mini_bar=bool(self.mini_bar_var.get()),
+            auto_mini_pos=str(self.cfg.get("auto_mini_pos", "") or ""),
             update_enabled=bool(self.update_enabled_var.get()),
             update_channel=self._channel_code(),
             update_interval_hours=self._interval_hours(),
@@ -3334,7 +3449,12 @@ class App:
         self._save_config()
         self._status(f"灵梦：行吧，让文文歇到 {d.month} 月 {d.day} 日。别到时候又忘了。", "ok")
 
-    def _trial_reminder(self) -> None:
+    def _trial_reminder(self, reschedule: bool = True) -> None:
+        """试用到期提醒；常驻运行时每 6 小时再看一次。
+
+        以前只在启动后 2.5 秒查一次 —— 托盘一挂一整天，用户永远等不到
+        「只剩 1 天」那一条。现在自己续期（原来的 after 只排了一次）。
+        """
         try:
             # 首次契约/引导还在全屏时不要弹试用提醒，避免和仪式抢焦点。
             if (getattr(self, "_first_run_hide_main", False)
@@ -3351,6 +3471,300 @@ class App:
                 self._status(body, "warn")
         except Exception:
             pass
+        finally:
+            if reschedule:
+                try:
+                    self.root.after(6 * 3600 * 1000, self._trial_reminder)
+                except Exception:
+                    pass
+
+    def _license_watchdog(self) -> None:
+        """运行中复查授权，每 30 分钟一次。
+
+        以前只在启动时查两次，之后整个进程生命周期都不再管 —— 常驻托盘/浮窗
+        的用户只要不重启，限时许可到期、试用到期都能一直用下去。
+        这里掉授权就先停自动，再弹登记窗；记录还在、只是这次读不出来
+        （DPAPI 抖动、磁盘临时错误）时不退出，免得误杀已付费用户。
+        """
+        if getattr(self, "_license_checking", False):
+            return
+        self._license_checking = True
+        try:
+            from modules import license as _lic
+            try:
+                state, msg, _days = _lic.check_access(update=False)
+            except Exception as e:
+                state, msg = "tampered", f"授权检查失败：{e}"
+            if state in ("licensed", "trial"):
+                if state == "trial":
+                    self._trial_reminder(reschedule=False)
+                return
+            # 掉授权：先把还在跑的东西停掉，别让它继续刷题。
+            self._status(f"紫：结界松了——{msg}", "warn")
+            try:
+                if self.web_on:
+                    self.web_var.set(False)
+                    self._toggle_web()
+            except Exception:
+                pass
+            try:
+                if self.auto_var.get():
+                    self.auto_var.set(False)
+            except Exception:
+                pass
+            try:
+                stored = str(_lic.load_license() or "")
+            except Exception:
+                stored = ""
+            try:
+                granted = show_activation(
+                    self.root, f"灵梦：{msg}。窗口外的结界已经合上了。")
+            except Exception as exc:
+                granted = False
+                _boot_log(f"license watchdog activation failed: {exc!r}")
+            if granted:
+                self._status("灵梦：结界又接上了。", "ok")
+                return
+            if stored:
+                # 有记录却验不过：可能只是这次读盘/DPAPI 出了岔子。
+                # 不强制退出，留给用户手动重登（顶栏「神社登记」仍可点）。
+                self._status("紫：授权验不过，全自动与监听已停；请重新登记。", "warn")
+                return
+            self._status("灵梦：没有许可，先收工吧。", "warn")
+            try:
+                self._on_close()
+            except Exception:
+                pass
+        finally:
+            self._license_checking = False
+            try:
+                self.root.after(30 * 60 * 1000, self._license_watchdog)
+            except Exception:
+                pass
+
+    # ------------------------------------------------------------------ 雪见
+    def _snow_canvas(self):
+        """雪见画在哪块画布上：晨午宵整卷，经典只有顶部绘卷。"""
+        if self.theme == theme.THEME_NEW:
+            return self._full_bg_canvas
+        return getattr(self, "header", None)
+
+    def _snow_target_amount(self) -> int:
+        if self._snow_amount_preview is not None:
+            return max(0, min(100, int(self._snow_amount_preview)))
+        try:
+            return max(1, min(100, int(self.snow_amount_var.get())))
+        except Exception:
+            return 40
+
+    def _snow_saver_enabled(self) -> bool:
+        if self._snow_saver_preview is not None:
+            return bool(self._snow_saver_preview)
+        try:
+            return bool(self.snow_saver_var.get())
+        except Exception:
+            return False
+
+    def _snow_effective_saver(self) -> bool:
+        """手动开关 或 Windows 省电，任一成立就省电。"""
+        return bool(self._snow_saver_enabled() or self._snow_win_saver)
+
+    def _snow_apply_saver(self) -> None:
+        """省电开关的即时预览：不写配置。"""
+        if self._snow is None:
+            return
+        try:
+            self._snow.set_saver(self._snow_effective_saver())
+        except Exception:
+            pass
+
+    def _snow_power_tick(self) -> None:
+        """每 10 秒看一次 Windows 省电：系统一开，雪见自动跟上。"""
+        try:
+            try:
+                from modules import power
+                win_saver = bool(power.windows_saver_on())
+            except Exception:
+                win_saver = False
+            if win_saver != self._snow_win_saver:
+                self._snow_win_saver = win_saver
+                self._snow_apply_saver()
+                try:
+                    win = getattr(self, "_settings_win", None)
+                    if win is not None:
+                        win._refresh_snow()
+                except Exception:
+                    pass
+                self._status(
+                    "紫：Windows 开了省电，雪见也跟着省电了。" if win_saver
+                    else "紫：Windows 省电关了，雪见照你自己的设定来。", "info")
+        except Exception:
+            pass
+        finally:
+            try:
+                self.root.after(10 * 1000, self._snow_power_tick)
+            except Exception:
+                pass
+
+    def _snow_snapshot(self, refresh: bool = False) -> dict:
+        if self._snow_clock is None:
+            return {"state": "unverified", "winter": False, "label": "雪见未起",
+                    "sub": "", "source_label": "待对时", "time_text": "—"}
+        try:
+            return self._snow_clock.snapshot(refresh=refresh)
+        except Exception:
+            return {"state": "unverified", "winter": False, "label": "雪见未起",
+                    "sub": "", "source_label": "待对时", "time_text": "—"}
+
+    def _setup_snow(self) -> None:
+        """挂上雪见：季节判定 + 精灵库 + 40ms 帧循环。"""
+        if self._snow is not None:
+            return
+        try:
+            from modules import snow as _snow
+            self._snow_clock = _snow.SnowClock(
+                lambda: self.cfg, save_cfg=self._save_config)
+        except Exception:
+            self._snow_clock = None
+            return
+        canvas = self._snow_canvas()
+        if canvas is None:
+            return
+        try:
+            from modules import power
+            self._snow_win_saver = bool(power.windows_saver_on())
+        except Exception:
+            self._snow_win_saver = False
+        try:
+            from modules import snow_view as _sv
+            self._snow = _sv.SnowField(
+                self.root, canvas,
+                amount=self._snow_target_amount(),
+                phase=self._banner_phase,
+                scale=capture.dpi_scale(),
+                saver=self._snow_effective_saver(),
+                is_paused=lambda: bool(getattr(self, "_capturing", False)
+                                       or getattr(self, "_dash_open", False)),
+            )
+        except Exception:
+            self._snow = None
+            return
+        self._apply_snow_snapshot(self._snow_snapshot())
+        # 启动时问候可能先于雪见时钟生成；拿到授时日期后立刻按节日重抽一次。
+        try:
+            self._refresh_greeting()
+        except Exception:
+            pass
+        self._snow_sync_async()
+        try:
+            self.root.after(60 * 1000, self._snow_state_tick)
+            self.root.after(10 * 1000, self._snow_power_tick)
+        except Exception:
+            pass
+
+    def _apply_snow_snapshot(self, snap: dict) -> None:
+        if self._snow is None:
+            return
+        state = str((snap or {}).get("state") or "unverified")
+        amount = self._snow_target_amount() if state == "open" else 0
+        try:
+            self._snow.set_phase(self._banner_phase)
+            self._snow.set_enabled(amount > 0)
+            self._snow.set_amount(amount)
+            self._snow.raise_all()
+        except Exception:
+            pass
+        if state != self._snow_last_state and self._snow_last_state:
+            self._snow_toast(state, snap)
+            # 季节开关一变，问候里的雪天话术也要立刻跟着换/撤。
+            try:
+                self._refresh_greeting()
+            except Exception:
+                pass
+        self._snow_last_state = state
+
+    def _snow_toast(self, state: str, snap: dict) -> None:
+        try:
+            if state == "open":
+                body = "紫：冬至已至，境界落雪了。"
+                sound = "border_open"
+            elif state == "sealed":
+                body = "紫：春天要来了，雪见收了。"
+                sound = "border_close"
+            else:
+                body = "紫：境界的钟和外面对不上，雪见先歇一会儿。"
+                sound = "youkai_warning"
+            self._notify("auto", "博麗神社 · 雪见", body, force=True,
+                         avatar="yukari", sound=sound)
+        except Exception:
+            pass
+
+    def _snow_apply_amount(self) -> None:
+        """设置里拖动雪量时的即时预览（不落盘）。"""
+        if self._snow is None:
+            return
+        snap = self._snow_snapshot()
+        state = str((snap or {}).get("state") or "unverified")
+        amount = self._snow_target_amount() if state == "open" else 0
+        try:
+            self._snow.set_enabled(amount > 0)
+            self._snow.set_amount(amount)
+            self._snow.raise_all()
+        except Exception:
+            pass
+
+    def _snow_sync_async(self) -> None:
+        if self._snow_clock is None or self._snow_syncing:
+            return
+        self._snow_syncing = True
+
+        def work():
+            snap = None
+            try:
+                snap = self._snow_clock.resync()
+            except Exception:
+                snap = None
+            self.q.put(("snow_sync", snap))
+
+        try:
+            threading.Thread(target=work, daemon=True).start()
+        except Exception:
+            self._snow_syncing = False
+
+    def _on_snow_sync(self, snap) -> None:
+        self._snow_syncing = False
+        if snap is not None and self._snow_clock is not None:
+            try:
+                self._snow_clock.persist_anchor()
+            except Exception:
+                pass
+            self._snow_next_try = 0.0
+        self._apply_snow_snapshot(self._snow_snapshot(refresh=True))
+
+    def _snow_resync(self) -> None:
+        """设置里的「重新对时」。"""
+        self._snow_sync_async()
+
+    def _snow_state_tick(self) -> None:
+        """每分钟看一眼季节；未对时或锚点老了就再对一次。"""
+        try:
+            snap = self._snow_snapshot(refresh=True)
+            self._apply_snow_snapshot(snap)
+            state = str(snap.get("state") or "")
+            now = time.time()
+            want = state == "unverified"
+            if not want and self._snow_clock is not None:
+                want = self._snow_clock.last_sync_age() > 30 * 60
+            if want and now >= getattr(self, "_snow_next_try", 0.0):
+                self._snow_next_try = now + 5 * 60
+                self._snow_sync_async()
+        except Exception:
+            pass
+        finally:
+            try:
+                self.root.after(60 * 1000, self._snow_state_tick)
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------ 窗口/区域
     def _refresh_windows_async(self) -> None:
@@ -3817,6 +4231,10 @@ class App:
                 self.web_stop.set()
             except Exception:
                 pass
+            try:
+                self._prog.finish("error", f"启动失败：{e}")
+            except Exception:
+                pass
             self._status(f"魔理沙：开启退治失败——{e}", "err")
         finally:
             self._refresh_action_status()
@@ -3892,6 +4310,16 @@ class App:
                     self.btn_web.configure(text="⛩  开始退治")
                     return
             self.web_stop.clear()
+            self._web_stop_reason = ""
+            self._web_stop_detail = ""
+            self._prog_stuck_notified = False
+            self._prog.start(resume=True)
+            self._show_progress()
+            self._show_mini_if_enabled()
+            self._mini_auto_shown = False
+            self._mini_auto_suppressed = False
+            self._start_mini_watch()
+            self._progress_tick()
             self.web_thread = threading.Thread(target=self._web_loop, args=(_gen,), daemon=True)
             self.web_thread.start()
             self._status("紫：全自动已开启——等题目出现就会自动读题、作答、交卷、翻页。", "ok")
@@ -3901,7 +4329,17 @@ class App:
         else:
             self.web_on = False
             self._web_user_stop = True
+            self._web_stop_reason = "stopped"
             self.web_stop.set()
+            try:
+                self._prog.set_stage("stopping", "等当前调用返回")
+            except Exception:
+                pass
+            if not (getattr(self, "web_thread", None) and self.web_thread.is_alive()):
+                try:
+                    self._prog.finish("stopped", "已停止（本轮未开始）")
+                except Exception:
+                    pass
             self.btn_web.configure(text="⛩  开始退治")
             self._status("全自动模式已关闭", "info")
             self._notify("auto", "博麗神社 · 退治",
@@ -3918,13 +4356,46 @@ class App:
             pass
 
     def _watch_barrier(self) -> None:
-        """轮询调试端口：手动开/关浏览器时也推送结界 Toast。"""
+        """轮询调试端口：手动开/关浏览器时也推送结界 Toast。
+
+        2026-12-13：探测挪到工作线程。以前 `socket.create_connection(timeout=0.4)`
+        在主线程上跑，端口关着时要等满 0.4 秒才超时 —— 每 1.9 秒冻一次界面，
+        雪花、动画和所有交互都会跟着卡一下。现在只负责派活，结果走队列回主线程。
+        """
         try:
             # 正在收结界的时候别插手，否则勾选框会被轮询来回拨（P2-12 配套）。
             if getattr(self, "_barrier_closing", False):
                 return
+            now = time.time()
+            if getattr(self, "_barrier_probing", False):
+                # 探测卡死（极小概率）时别让轮询永远停摆。
+                if now - float(getattr(self, "_barrier_probe_at", 0.0)) < 3.0:
+                    return
+                self._barrier_probing = False
+            self._barrier_probing = True
+            self._barrier_probe_at = now
             port = int(self.web_port_var.get() or 9222)
-            open_now = self._web_port_open(port)
+
+            def work():
+                try:
+                    opened = bool(self._web_port_open(port))
+                except Exception:
+                    opened = False
+                self.q.put(("barrier_probe", port, opened))
+
+            threading.Thread(target=work, daemon=True).start()
+        except Exception:
+            self._barrier_probing = False
+        finally:
+            try:
+                self.root.after(1500, self._watch_barrier)
+            except Exception:
+                pass
+
+    def _on_barrier_probe(self, port: int, open_now: bool) -> None:
+        """端口探测结果回到主线程之后再动界面。"""
+        self._barrier_probing = False
+        try:
             last = getattr(self, "_barrier_last", None)
             launching = bool(getattr(self, "_barrier_launching", False))
             if open_now:
@@ -3963,11 +4434,6 @@ class App:
                         self._status("紫：浏览器关掉了，全自动也先停了。", "warn")
         except Exception:
             pass
-        finally:
-            try:
-                self.root.after(1500, self._watch_barrier)
-            except Exception:
-                pass
 
     def _close_answer_browser(self, port: int) -> str:
         """通过 CDP Browser.close 关闭专用答题浏览器。
@@ -4141,6 +4607,546 @@ class App:
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} [{level}] {text}\n")
         except Exception:
             pass
+        try:
+            self._prog.note(text)
+        except Exception:
+            pass
+
+    # ---------------------------------------------------------------- 退治进度
+    def _ensure_mini_progress(self) -> None:
+        if self._mini_progress is not None:
+            return
+        try:
+            from modules import mini_progress
+            self._mini_progress = mini_progress.MiniProgress(
+                self.root, colors=C, font_ui=self.F_UI,
+                on_stop=self._stop_auto_from_strip,
+                on_close=lambda: self._set_mini_bar(False, manual=True),
+                on_focus=self._focus_main,
+                on_move=self._on_mini_moved,
+                pos=str(self.cfg.get("auto_mini_pos", "") or ""))
+        except Exception:
+            self._mini_progress = None
+
+    def _focus_main(self) -> None:
+        try:
+            self.root.deiconify()
+            self.root.lift()
+            self.root.focus_force()
+        except Exception:
+            pass
+
+    def _on_mini_moved(self, pos: str) -> None:
+        try:
+            self.cfg["auto_mini_pos"] = str(pos or "")
+            self._save_config()
+        except Exception:
+            pass
+
+    def _show_mini_if_enabled(self) -> None:
+        if not bool(self.mini_bar_var.get()):
+            return
+        self._ensure_mini_progress()
+        if self._mini_progress is not None:
+            try:
+                self._mini_progress.show()
+            except Exception:
+                pass
+
+    def _set_mini_bar(self, enabled: bool, manual: bool = False) -> None:
+        enabled = bool(enabled)
+        try:
+            self.mini_bar_var.set(enabled)
+            self.cfg["auto_mini_bar"] = enabled
+            self._save_config()
+        except Exception:
+            pass
+        if enabled:
+            self._mini_auto_shown = False
+            self._mini_auto_suppressed = False
+            self._ensure_mini_progress()
+            if self._mini_progress is not None:
+                try:
+                    self._mini_progress.show()
+                except Exception:
+                    pass
+            self._progress_tick()
+        else:
+            self._mini_auto_shown = False
+            if manual and self.web_on:
+                self._mini_auto_suppressed = True
+            if self._mini_progress is not None:
+                try:
+                    self._mini_progress.hide()
+                except Exception:
+                    pass
+        if self._progress_strip is not None:
+            try:
+                self._progress_strip.set_mini_enabled(enabled)
+            except Exception:
+                pass
+
+    def _toggle_mini_bar(self) -> None:
+        self._set_mini_bar(not bool(self.mini_bar_var.get()), manual=True)
+
+    def _is_app_foreground(self) -> bool:
+        try:
+            if self.root.state() == "iconic":
+                return False
+            import ctypes
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetForegroundWindow()
+            if not hwnd:
+                return False
+            pid = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if int(pid.value) != os.getpid():
+                return False
+            # 悬浮条自己在前台：主窗口仍在后台，别把刚弹出的条又收掉
+            try:
+                if self._mini_progress is not None and self._mini_progress.winfo_exists():
+                    mini = int(self._mini_progress.winfo_id())
+                    mini_root = int(user32.GetAncestor(mini, 2))
+                    fg_root = int(user32.GetAncestor(hwnd, 2))
+                    if int(hwnd) in (mini, mini_root) or fg_root == mini_root:
+                        return False
+            except Exception:
+                pass
+            return True
+        except Exception:
+            try:
+                return bool(self.root.focus_get())
+            except Exception:
+                return True
+
+    def _start_mini_watch(self) -> None:
+        self._stop_mini_watch()
+        if self.web_on:
+            self._mini_watch_job = self.root.after(400, self._mini_watch_tick)
+
+    def _stop_mini_watch(self) -> None:
+        if self._mini_watch_job is not None:
+            try:
+                self.root.after_cancel(self._mini_watch_job)
+            except Exception:
+                pass
+            self._mini_watch_job = None
+
+    def _mini_watch_tick(self) -> None:
+        self._mini_watch_job = None
+        try:
+            background = not self._is_app_foreground()
+            if self.web_on and background:
+                if (not bool(self.mini_bar_var.get())
+                        and not self._mini_auto_shown
+                        and not self._mini_auto_suppressed):
+                    self._ensure_mini_progress()
+                    if self._mini_progress is not None:
+                        self._mini_progress.show()
+                        self._mini_auto_shown = True
+                        try:
+                            self._mini_progress.update_snapshot(self._prog.snapshot())
+                        except Exception:
+                            pass
+            elif not background:
+                if self._mini_auto_shown:
+                    self._mini_auto_shown = False
+                    if (not bool(self.mini_bar_var.get())
+                            and self._mini_progress is not None):
+                        try:
+                            self._mini_progress.hide()
+                        except Exception:
+                            pass
+                self._mini_auto_suppressed = False
+        except Exception:
+            pass
+        if self.web_on or self._mini_auto_shown:
+            self._mini_watch_job = self.root.after(500, self._mini_watch_tick)
+
+    # ---------------------------------------------------------------- 新春祝福
+    def _newyear_seed(self) -> str:
+        try:
+            from modules import license as _lic
+            code = str(_lic.machine_code() or "")
+            if code:
+                return code
+        except Exception:
+            pass
+        try:
+            return f"{os.environ.get('COMPUTERNAME','')}|{os.getpid()}"
+        except Exception:
+            return "unknown"
+
+    def _newyear_after_boot(self) -> None:
+        if not getattr(self, "_ui_ready", False):
+            return
+        try:
+            self._newyear_schedule()
+        except Exception:
+            pass
+        self._newyear_check("boot")
+
+    def _newyear_schedule(self) -> None:
+        try:
+            if self._newyear_job is not None:
+                self.root.after_cancel(self._newyear_job)
+                self._newyear_job = None
+        except Exception:
+            pass
+        try:
+            from modules import newyear as _ny
+            secs = _ny.seconds_to_next(dt.datetime.now())
+            if secs is None:
+                return
+            delay = secs if secs <= 20 * 86400 else 6 * 3600
+            self._newyear_job = self.root.after(
+                max(1500, int(delay * 1000)), self._newyear_fire)
+        except Exception:
+            pass
+
+    def _newyear_fire(self) -> None:
+        self._newyear_job = None
+        self._newyear_check("midnight")
+        self._newyear_schedule()
+
+    def _newyear_check(self, trigger: str = "boot") -> None:
+        if not getattr(self, "_ui_ready", False):
+            return
+        if self._newyear_win is not None:
+            return
+        if (self._setup_win is not None or self._onboarding_win is not None
+                or self._whats_new_win is not None):
+            self._newyear_pending = True
+            return
+        self._newyear_pending = False
+        try:
+            from modules import newyear as _ny
+            from modules import newyear_lines as _nl
+            from modules import newyear_ui as _nui
+        except Exception:
+            return
+        now = dt.datetime.now()
+        seen = int(self.cfg.get("newyear_seen_year") or 0)
+        year = _ny.target_year(now, seen)
+        if not year:
+            return
+        if int(getattr(self, "_newyear_dismissed_year", 0) or 0) == int(year):
+            return
+        pool = _nl.pool_for(year)
+        if not pool:
+            return
+        count = len(pool)
+        if int(self.cfg.get("newyear_pool_version") or 0) != int(_nl.POOL_VERSION):
+            self.cfg["newyear_pool_version"] = int(_nl.POOL_VERSION)
+            self.cfg["newyear_first_year"] = 0
+            self.cfg["newyear_first_variant"] = -1
+            self.cfg["newyear_last_year"] = 0
+            self.cfg["newyear_last_variant"] = -1
+        first, start = _ny.resolve_show(
+            year, count, self._newyear_seed(),
+            int(self.cfg.get("newyear_first_year") or 0),
+            int(self.cfg.get("newyear_first_variant")
+                if self.cfg.get("newyear_first_variant") is not None else -1),
+            int(self.cfg.get("newyear_last_year") or 0),
+            int(self.cfg.get("newyear_last_variant")
+                if self.cfg.get("newyear_last_variant") is not None else -1),
+        )
+        self.cfg["newyear_first_year"] = int(year)
+        self.cfg["newyear_first_variant"] = int(first)
+        self.cfg["newyear_last_year"] = int(year)
+        self.cfg["newyear_last_variant"] = int(start)
+        self._save_config()
+        self._newyear_year = int(year)
+        self._newyear_variant = int(start)
+        self._newyear_shown_year = int(year)
+        self._newyear_dismissed_year = 0
+        try:
+            from modules import sound as _snd
+            _snd.play("newyear")
+        except Exception:
+            pass
+        try:
+            self._newyear_win = _nui.NewYearWindow(
+                self.root, year, pool, start,
+                on_accept=self._newyear_accept,
+                on_hold=self._newyear_hold,
+                on_reroll=self._newyear_reroll)
+            self._newyear_toast = _nui.NewYearToast(
+                self.root, year, pool[start],
+                on_click=self._newyear_lift)
+        except Exception as exc:
+            self._newyear_win = None
+            self._newyear_toast = None
+            try:
+                _boot_log(f"newyear show failed: {exc!r}")
+            except Exception:
+                pass
+
+    def _newyear_accept(self, blessing: dict) -> None:
+        try:
+            idx = (int(self._newyear_win.index) if self._newyear_win is not None
+                   else int(self._newyear_variant))
+        except Exception:
+            idx = int(self._newyear_variant)
+        year = int(self._newyear_year or 0)
+        if year:
+            self.cfg["newyear_seen_year"] = year
+            self.cfg["newyear_accepted_variant"] = idx
+            self._save_config()
+        self._newyear_close()
+        try:
+            self._status("紫：新春祝福收下了——明年正月初一再会。", "ok")
+        except Exception:
+            pass
+
+    def _newyear_hold(self, blessing: dict) -> None:
+        try:
+            idx = (int(self._newyear_win.index) if self._newyear_win is not None
+                   else int(self._newyear_variant))
+        except Exception:
+            idx = int(self._newyear_variant)
+        year = int(self._newyear_year or 0)
+        self._newyear_dismissed_year = year
+        self.cfg["newyear_last_year"] = year
+        self.cfg["newyear_last_variant"] = idx
+        self._save_config()
+        self._newyear_close()
+        try:
+            self._status("紫：先放着，下次再给你看。", "info")
+        except Exception:
+            pass
+
+    def _newyear_reroll(self, blessing: dict) -> None:
+        try:
+            idx = (int(self._newyear_win.index) if self._newyear_win is not None
+                   else int(self._newyear_variant))
+        except Exception:
+            idx = int(self._newyear_variant)
+        self._newyear_variant = idx
+        self.cfg["newyear_last_year"] = int(self._newyear_year or 0)
+        self.cfg["newyear_last_variant"] = idx
+        self._save_config()
+        try:
+            from modules import sound as _snd
+            _snd.play("newyear_ding")
+        except Exception:
+            pass
+
+    def _newyear_lift(self) -> None:
+        if self._newyear_win is not None:
+            self._newyear_win.lift()
+
+    def _newyear_close(self) -> None:
+        try:
+            if self._newyear_toast is not None:
+                self._newyear_toast.close()
+        except Exception:
+            pass
+        self._newyear_toast = None
+        try:
+            if self._newyear_win is not None:
+                self._newyear_win.close()
+        except Exception:
+            pass
+        self._newyear_win = None
+
+    def _newyear_stop(self) -> None:
+        try:
+            if self._newyear_job is not None:
+                self.root.after_cancel(self._newyear_job)
+        except Exception:
+            pass
+        self._newyear_job = None
+        self._newyear_close()
+
+    def _ensure_progress_strip(self) -> None:
+        if self._progress_strip is not None or self._progress_host is None:
+            return
+        try:
+            from modules import progress_strip
+            self._progress_strip = progress_strip.ProgressStrip(
+                self._progress_host, colors=C, font_ui=self.F_UI,
+                on_stop=self._stop_auto_from_strip,
+                on_close=self._hide_progress,
+                on_resize=self._progress_resized,
+                on_mini=self._toggle_mini_bar)
+            self._progress_strip.set_mini_enabled(bool(self.mini_bar_var.get()))
+            self._progress_strip.pack(fill="x", padx=0, pady=(2, 6))
+        except Exception:
+            self._progress_strip = None
+
+    def _show_progress(self) -> None:
+        self._ensure_progress_strip()
+        if self._progress_strip is not None:
+            try:
+                self._progress_strip.show()
+            except Exception:
+                pass
+        if self.theme == theme.THEME_NEW:
+            try:
+                self._schedule_theme_panels()
+            except Exception:
+                pass
+
+    def _progress_resized(self) -> None:
+        if self.theme == theme.THEME_NEW:
+            try:
+                self._schedule_theme_panels()
+            except Exception:
+                pass
+
+    def _hide_progress(self) -> None:
+        if self._progress_strip is not None:
+            try:
+                self._progress_strip.hide()
+            except Exception:
+                pass
+        if self.theme == theme.THEME_NEW:
+            try:
+                self._schedule_theme_panels()
+            except Exception:
+                pass
+
+    def _stop_auto_from_strip(self) -> None:
+        try:
+            if getattr(self, "web_on", False):
+                self.web_var.set(False)
+                self._toggle_web()
+        except Exception:
+            pass
+
+    def _observe_progress(self, st) -> None:
+        """把页面快照换算成进度状态（题/对错/待人工/Part）。"""
+        try:
+            st = st or {}
+            qs = [q for q in (st.get("questions") or []) if int(q.get("n") or 0) > 0]
+            marks = {}
+            for q in qs:
+                n = int(q.get("n") or 0)
+                kind = self._web_status_kind(q.get("status"))
+                if kind in ("correct", "incorrect", "partial"):
+                    marks[n] = kind
+            partial_done = getattr(self, "_web_partial_done", set()) or set()
+            for n in partial_done:
+                marks.setdefault(int(n), "partial")
+            qno = int(st.get("qno") or 0)
+            q = next((x for x in qs if int(x.get("n") or 0) == qno), None)
+            judged = bool(q is not None and (
+                self._web_done_status(q.get("status")) or qno in partial_done))
+            self._prog.observe(
+                qno=qno, total=len(qs), marks=marks,
+                blocked=getattr(self, "_web_blocked", []) or [],
+                part=st.get("part") or None,
+                part_judged=judged,
+                kind=getattr(self, "_diag_kind", ""),
+                ok=int(getattr(self, "_web_ok", 0) or 0),
+                fail=int(getattr(self, "_web_fail", 0) or 0))
+        except Exception:
+            pass
+
+    def _progress_tick(self) -> None:
+        self._progress_tick_job = None
+        if self._progress_strip is None:
+            return
+        snap = self._prog.snapshot()
+        try:
+            self._progress_strip.update_snapshot(snap)
+        except Exception:
+            pass
+        if self._mini_progress is not None:
+            try:
+                if self._mini_progress.state() != "withdrawn":
+                    self._mini_progress.update_snapshot(snap)
+            except Exception:
+                pass
+        self._update_taskbar(snap)
+        try:
+            if snap.get("stuck") == 2 and not self._prog_stuck_notified:
+                self._prog_stuck_notified = True
+                stage = snap.get("stage_label") or ""
+                sec = int(snap.get("stage_elapsed") or 0)
+                qno = int(snap.get("qno") or 0)
+                self._notify(
+                    "auto", "博麗神社 · 退治",
+                    f"紫：好像卡住了。Q{qno} · {stage} 已经 {sec} 秒没动。\n"
+                    "你可以看一眼浏览器，或者点停止。",
+                    key=f"stuck:{getattr(self, '_web_gen', 0)}",
+                    force=True, avatar="yukari", sound="youkai_warning")
+            elif int(snap.get("stuck") or 0) < 2:
+                self._prog_stuck_notified = False
+        except Exception:
+            pass
+        if self._prog.running:
+            try:
+                self._progress_tick_job = self.root.after(200, self._progress_tick)
+            except Exception:
+                self._progress_tick_job = None
+
+    def _update_taskbar(self, snap: dict) -> None:
+        try:
+            if self._taskbar is None:
+                from modules import taskbar_progress
+                self._taskbar = taskbar_progress.TaskbarProgress(self.root)
+            tb = self._taskbar
+            if not getattr(tb, "ok", False):
+                return
+            done = int(snap.get("processed") or 0)
+            total = int(snap.get("q_total") or 0)
+            if snap.get("finished"):
+                kind = str(snap.get("status_key") or "")
+                if kind in ("error", "disconnected"):
+                    tb.set(done, total, "error")
+                elif kind in ("stuck", "needs_human"):
+                    tb.set(done, total, "paused")
+                else:
+                    tb.clear()
+                return
+            if total <= 0:
+                tb.set(0, 0, "indeterminate")
+            else:
+                state = "paused" if (snap.get("stuck") or
+                                     snap.get("status_key") == "stopping") else "normal"
+                tb.set(done, total, state)
+        except Exception:
+            self._taskbar = False
+
+    def _classify_finish(self) -> str:
+        if getattr(self, "_web_all_done", False):
+            return "done_blocked" if getattr(self, "_web_blocked", None) else "done"
+        reason = str(getattr(self, "_web_stop_reason", "") or "")
+        if reason in ("stopped", "stuck", "error", "needs_human", "disconnected"):
+            return reason
+        if self.web_stop.is_set() or getattr(self, "_web_user_stop", True):
+            return "stopped"
+        if getattr(self, "_web_round_failed", False):
+            return "error"
+        return "stuck"
+
+    def _progress_finish_detail(self) -> str:
+        try:
+            snap = self._prog.snapshot()
+            qno = int(snap.get("qno") or 0)
+            if not qno:
+                return "尚未进入题目"
+            part = ""
+            if int(snap.get("part_total") or 0) > 1:
+                part = f" · {snap.get('part_label')}"
+            stage = str(snap.get("stage_label") or "")
+            sec = int(snap.get("stage_elapsed") or 0)
+            return f"停在 Q{qno}{part} · {stage} {sec}s"
+        except Exception:
+            return ""
+
+    def _finish_progress(self, gen: int) -> None:
+        try:
+            if gen and gen != getattr(self, "_web_gen", 0):
+                return
+            kind = self._classify_finish()
+            detail = "" if kind == "done" else (
+                self._web_stop_detail or self._progress_finish_detail())
+            self._prog.finish(kind, detail)
+        except Exception:
+            pass
 
     def _web_loop(self, gen: int = 0) -> None:
         """全自动主循环：连不上就等，断了就重连，一直做到没有下一题。
@@ -4150,6 +5156,7 @@ class App:
         """
         drv = None
         errs = 0
+        connect_fails = 0
         run_id = auto_diag.start_run({
             "port": int(getattr(self, "_web_port", 0) or 0),
             "model": str((getattr(self, "_web_ctx", {}) or {}).get("model") or ""),
@@ -4167,13 +5174,29 @@ class App:
                                             log=lambda m: self._web_status(f"紫：{m}"))
                         drv.connect()
                         errs = 0
+                        connect_fails = 0
                     except Exception as e:
                         drv = None
+                        connect_fails += 1
                         auto_diag.event(run_id, "connect_failed",
                                         error_code="CDP_CONNECT_FAILED",
                                         detail=str(e)[:160])
+                        try:
+                            self._prog.set_stage(
+                                "connecting", f"重连第 {connect_fails}/8 次")
+                        except Exception:
+                            pass
+                        if connect_fails >= 8:
+                            self._web_round_failed = True
+                            self._web_stop_reason = "disconnected"
+                            self._web_stop_detail = f"结界连续 {connect_fails} 次连不上"
+                            self._web_status(
+                                "紫：结界连续 8 次连不上，全自动先停了。"
+                                "检查浏览器和端口后再开。", "err")
+                            break
                         self._web_status(
-                            f"灵梦：还没连上浏览器（{e}）——先点☂张开结界，3 秒后重试…", "warn")
+                            f"灵梦：还没连上浏览器（{e}）——先点☂张开结界，"
+                            f"3 秒后重试（{connect_fails}/8）…", "warn")
                         if self.web_stop.wait(3):
                             break
                         continue
@@ -4227,6 +5250,7 @@ class App:
                         drv = None
                     if errs >= 12:
                         self._web_round_failed = True
+                        self._web_stop_reason = "error"
                         self._web_status("魔理沙：连着出错太多次，先关了全自动。", "err")
                         break
                     if self.web_stop.wait(2):
@@ -4262,6 +5286,8 @@ class App:
                 elif _blocked:
                     _body = (f"魔理沙：这一轮跑完了。对 {_ok} 错 {_fail}；"
                              f"第 {','.join('Q'+str(n) for n in _blocked)} 题留给人工。")
+                elif getattr(self, "_web_stop_reason", "") == "disconnected":
+                    _body = "紫：结界连续连不上，这一轮没开始。检查浏览器和端口后再开。"
                 elif _fail or (getattr(self, "_web_round_failed", False)
                                and not getattr(self, "_web_all_done", False)):
                     _body = (f"魔理沙：啧，这一轮没退治干净……对 {_ok} 错 {_fail}，"
@@ -4289,6 +5315,10 @@ class App:
                     self._web_status(
                         f"魔理沙：全自动收工——对 {_ok} / 错 {_fail}；"
                         f"第 {','.join('Q'+str(n) for n in _blocked)} 题留给人工。", "ok")
+                elif getattr(self, "_web_stop_reason", "") == "disconnected":
+                    self._web_status(
+                        "紫：结界连续连不上，全自动已停下。检查浏览器和端口后再开。",
+                        "err")
                 elif getattr(self, "_web_round_failed", False) \
                         and not getattr(self, "_web_all_done", False):
                     self._web_status(
@@ -4297,11 +5327,13 @@ class App:
                 else:
                     self._web_status(
                         f"灵梦：全自动收工——没有更多题了（对 {_ok} / 错 {_fail}）。", "ok")
+            self._finish_progress(gen)
             self.q.put(("web_off", gen if gen else getattr(self, "_web_gen", 0)))
 
     def _web_recover_blocked(self, drv) -> bool:
         """单题失败不要退出全自动：标记待人工，跳到下一道未完成题。"""
         if getattr(self, "_web_ledger_failed", False):
+            self._web_stop_reason = "error"
             self._web_status("魔理沙：跳过账本没写成，停在原题等人工，不再跳过。", "err")
             return False
         # 如果上一轮是被“停止”打断的，不要在这里把停止伪装成正常收工。
@@ -4800,6 +5832,7 @@ class App:
                 return False
             if cks.get("ok"):
                 try:
+                    self._prog.set_stage("checking")
                     res = drv.click_check_unique()
                     if res == "ok":
                         return True
@@ -4885,6 +5918,10 @@ class App:
 
         如果当前有反馈弹窗，只点弹窗内部的 Next；绝不点弹窗背后的旧 Next/Check。
         """
+        try:
+            self._prog.set_stage("next")
+        except Exception:
+            pass
         n, m = 0, 0
         try:
             st = drv.state() or {}
@@ -4971,18 +6008,124 @@ class App:
             right = t[-1]
         return left, right
 
+    def _fill_doc_ok(self, drv, fid: str, val) -> bool:
+        """确认“页面上真正画出来的公式”里有答案的关键符号。
+
+        aria-label 是朗读文本，`set_math_text()` 还会把它写成输入串；两者都
+        可能和实际渲染不一致。2026-12-12 Q4 实测：`parse("&infin;")` 把 ∞
+        吞掉，页面只剩 ``(-,5),(7,)``，aria 却仍写着 ``&infin;``，于是被当成
+        填对、继续复核/交卷。这里只对 ∞、根号、π 和区间括号做硬校验，普通
+        数值答案不受影响。
+        """
+        raw = str(val or "")
+        low = raw.lower()
+        groups: list[tuple[str, ...]] = []
+        if "∞" in raw or "\\infty" in low or "\\inf" in low or "infinity" in low:
+            groups.append(("∞", "infinity"))
+        if "√" in raw or "sqrt" in low:
+            groups.append(("√", "root"))
+        if "π" in raw or "\\pi" in low:
+            groups.append(("π", "pi"))
+        interval = bool(re.match(r"^[\[(].*,.*[\])]$", raw.strip()))
+        if not groups and not interval:
+            return True
+        try:
+            doc = str(drv.field_document_text(fid) or "")
+        except Exception:
+            return True
+        if not doc.strip():
+            return False
+        dlow = doc.lower()
+        # 题干里的说明词（select:/choose:/click:）绝不能留在公式里：
+        # 2026-12-12 Q5 实测，粘贴时旧剪贴板里的答案尾巴会被一起粘进来，
+        # 变成 `(-∞,-3/2),(2,∞)select: ...`，Check 必判错。
+        if re.search(r"\b(?:select|choose|click)\b", dlow):
+            return False
+        for group in groups:
+            if not any(x.lower() in dlow for x in group):
+                return False
+        if interval:
+            try:
+                if self._edge_chars(doc) != self._edge_chars(raw):
+                    return False
+            except Exception:
+                pass
+        return True
+
+    @staticmethod
+    def _has_inf(text) -> bool:
+        low = str(text or "").lower()
+        return ("∞" in str(text or "") or "\\infty" in low
+                or "\\inf" in low or "infinity" in low)
+
+    @staticmethod
+    def _interval_paste_text(raw) -> str:
+        """给区间联合准备粘贴串：保留 `), (` 里的空格。
+
+        2026-12-12 Q6 实测：Pearson 的粘贴解析器会把 `),(`（逗号后没有空格）
+        当成两个相邻括号，答案显示成 `(-∞,-4)(-4,∞)`，逗号被吞，判错；
+        正确写法是 `), (`。`to_paste_input()` 会压缩所有空白，所以这里补回来。
+        """
+        s = latex.to_paste_input(raw).replace("∞", "&infin;")
+        if re.match(r"^[\[(].*,.*[\])]$", str(raw or "").strip()):
+            s = re.sub(r"\),\(", "), (", s)
+            s = re.sub(r"\],\[", "], [", s)
+        return s
+
+    def _write_math_api(self, drv, fid: str, raw: str) -> bool:
+        """用公式编辑器 `parse()` 写值，只认页面上真正渲染出来的结果。
+
+        ∞ 必须用真正的 `∞`（U+221E）走 `parse()`：内部会存成 `&inf;`，
+        Pearson 判分才认。`&infin;`（长实体）虽然也能画成 ∞，但判分不认
+        （2026-12-12 Q6 实测）。写完还要 `commit_field()`，否则 Check 可能
+        仍是灰的。
+        """
+        base = latex.to_editor_linear(raw)
+        # 关键：∞ 必须用真正的 U+221E 走 parse()，内部会存成 `&inf;`；
+        # `&infin;`（长实体）只是看起来像 ∞，Pearson 判分不认（2026-12-12 Q6 实测）。
+        # 写完还要 commit_field()，否则 Check 可能还是灰的。
+        variants = [base.replace("&infin;", "∞")] if "&infin;" in base else [base]
+        for text in variants:
+            try:
+                drv.focus_field(fid)
+                time.sleep(0.2)
+                if not drv.clear_field():
+                    # 焦点没进编辑器时清不干净；此时再 parse 可能把新值
+                    # 叠在旧值后面，宁可放弃这一种写法。
+                    drv.focus_field(fid)
+                    time.sleep(0.2)
+                    if not drv.clear_field():
+                        continue
+                time.sleep(0.2)
+                val = drv.set_math_text(fid, text)
+                time.sleep(0.2)
+                try:
+                    drv.commit_field(fid)
+                except Exception:
+                    pass
+                time.sleep(0.25)
+            except Exception:
+                val = ""
+            if val and self._fill_doc_ok(drv, fid, raw):
+                return True
+        return False
+
     def _fill_math_value(self, drv, fid: str, val: str, hint: str = "") -> bool:
         """填一个非矩阵值；返回「写入后读回是否一致」。
 
         Pearson 的公式编辑器会把 ``[`` 自动补成 ``]``：键入 ``[9/5, ∞)``
         时最后的 ``)`` 会被吞掉，页面实际存成 ``[9/5, ∞]``，Check 必判错
         （2026-12-04 Q8 实测：模型答对，写进去却变了形）。
-        所以区间/有序对优先**粘贴**，并读回左右括号核对；两种写法都对不上
-        就返回 False，让调用方**不要交卷**，别把错值当正确答案提交。
+        所以优先用编辑器 `parse()` 写入（∞ 用真字符、其它符号用真符号），
+        再读页面实际渲染核对；对不上就返回 False，让调用方**不要交卷**，
+        别把错值当正确答案提交。
         """
         self._fill_used_paste = False
         self._fill_used_api = False
         raw = prompts.strip_answer_tail(str(val or "")).strip()
+        if re.search(r"\b(?:select|choose|click)\b", raw, re.I):
+            # 剥完还残留说明词，说明答案本身已经脏了；绝不往格子里写。
+            return False
         ed = latex.to_editor_input(raw)
         paste = latex.to_paste_input(raw)
         _inf_tokens = {"∞", "infinity", r"\infty", r"\inf"}
@@ -4998,15 +6141,17 @@ class App:
         # （Q19 的 `select:` 就是从粘贴分支混进去的）。失败才回退下面的
         # 有序对 / 粘贴 / 按键路径。
         try:
-            drv.focus_field(fid)
-            time.sleep(0.2)
-            _api_val = drv.set_math_text(fid, latex.to_editor_linear(raw))
+            _api_ok = self._write_math_api(drv, fid, raw)
         except Exception:
-            _api_val = ""
-        if _api_val:
+            _api_ok = False
+        if _api_ok:
             self._fill_used_api = True
             self._fill_skip_commit = True   # parse + changed 已经同步过
             return True
+        if self._has_inf(raw):
+            auto_diag.event(self._diag_run, "fill", qno=self._diag_qno,
+                            part=self._diag_part, error_code="FILL_DOC_MISMATCH",
+                            detail="含 ∞ 的答案 parse() 未渲染成功")
 
 
         # 有序对：Pearson 认「粘贴」出来的 (a,b)，逐键敲括号/逗号会判
@@ -5016,6 +6161,8 @@ class App:
             r"(?:\s*,\s*\(\s*[^,()]+\s*,\s*[^,()]+\s*\))*", raw)
         _pair_hint = str(hint or "").lower()
         if _pair and ("ordered pair" in _pair_hint or "point" in _pair_hint):
+            if self._has_inf(raw):
+                return False
             try:
                 drv.focus_field(fid)
                 time.sleep(0.35)
@@ -5050,6 +6197,10 @@ class App:
                 _top_comma = True
                 break
         if _top_comma:
+            if self._has_inf(raw):
+                # 粘贴处理器会吞掉 ∞；parse() 已经试过且没渲染出来，
+                # 这里不能再粘一遍去破坏页面，交给调用方停下。
+                return False
             try:
                 drv.focus_field(fid)
                 time.sleep(0.35)
@@ -5060,10 +6211,14 @@ class App:
                 time.sleep(0.55)
                 drv.focus_field(fid)
                 time.sleep(0.25)
-                drv.paste_math(raw)
+                if self._has_inf(raw) or "),(" in raw.replace(" ", ""):
+                    drv.paste_math(self._interval_paste_text(raw))
+                else:
+                    drv.paste_math(raw)
                 time.sleep(0.8)
                 got = drv.field_text(fid) or ""
-                if got and "enter your response" not in got.lower():
+                if (got and "enter your response" not in got.lower()
+                        and self._fill_doc_ok(drv, fid, raw)):
                     self._fill_used_paste = True
                     return True
             except Exception:
@@ -5099,6 +6254,10 @@ class App:
 
         # 区间 / 有序对：括号必须和期望一致，不能让它自动补成另一对。
         if re.match(r"^[\[(].*,.*[\])]$", raw):
+            if self._has_inf(raw):
+                # 含 ∞ 的区间不能走粘贴（U+221E 会被吞掉）；parse() 已经失败，
+                # 宁可让调用方停下，也不能把缺 ∞ 的式子留在页面上。
+                return False
             want = self._edge_chars(raw)
             for how in ("paste", "insert"):
                 try:
@@ -5118,7 +6277,8 @@ class App:
                         drv.insert_math(ed)
                     time.sleep(0.7)
                     got = drv.field_text(fid) or ""
-                    if got and self._edge_chars(got) == want:
+                    if (got and self._edge_chars(got) == want
+                            and self._fill_doc_ok(drv, fid, raw)):
                         self._fill_used_paste = (how == "paste")
                         return True
                 except Exception:
@@ -5126,7 +6286,8 @@ class App:
             return False
 
         drv.insert_math(ed)
-        return True
+        time.sleep(0.15)
+        return self._fill_doc_ok(drv, fid, raw)
 
     def _fill_fields(self, drv, fields, vals) -> str:
         """把 vals 逐个填进 fields。成功返回 ""，失败返回一句人话。
@@ -5154,6 +6315,10 @@ class App:
         for i, (fld, val) in enumerate(zip(fields, vals), 1):
             fid = fld["id"]
             self._fill_skip_commit = False
+            try:
+                self._prog.set_stage("filling", f"{i}/{total}")
+            except Exception:
+                pass
             self._web_status(f"灵梦：落笔第 {i}/{total} 格…", "info")
             drv.focus_field(fid)
             drv.wait_js("document.activeElement"
@@ -5270,6 +6435,49 @@ class App:
                                         error_code="FILL_READBACK_MISMATCH",
                                         detail=f"第 {i} 空读回与期望写法不同")
         return ""
+
+    def _refill_field(self, drv, fid: str, val) -> bool:
+        """清空并重写一个已经填过的空；只有页面上真的写对了才返回 True。
+
+        2026-12-12 Q4 的根因：重粘循环只调了 `clear_field()` 和 `paste_math()`，
+        没检查焦点是否真的在 `focusNode` 上、也没检查粘完以后页面上还剩什么。
+        焦点被按钮抢走时 `clear_field()` 返回 False，循环却照样把 `_refilled`
+        置 True，后面就带着一个缺 ∞ 的式子继续复核/交卷。
+        """
+        # `_web_last_fills` 里存的是模型原值，可能带 `select:` 尾巴；
+        # 重粘前必须和第一次落笔一样先剥掉，否则会把说明词也粘进公式。
+        val = prompts.strip_answer_tail(str(val or "")).strip()
+        try:
+            if self._has_inf(val):
+                # 含 ∞ 的值统一用 parse(真正的 ∞) + commit_field：
+                # 这样内部存 `&inf;`，Pearson 判分才认；粘贴 U+221E 会被吞，
+                # 粘 `&infin;` 虽然看着像 ∞，判分仍算错。
+                if self._write_math_api(drv, fid, val):
+                    return True
+                try:
+                    drv.focus_field(fid)
+                    drv.clear_field()
+                except Exception:
+                    pass
+                return False
+            drv.focus_field(fid)
+            time.sleep(0.2)
+            if not drv.clear_field():
+                # 焦点被页面抢走时再扶一次；还是不行就不硬发 Ctrl+A/Ctrl+V，
+                # 免得把整页选起来，或者把内容粘到别的控件上。
+                drv.focus_field(fid)
+                time.sleep(0.25)
+                if not drv.clear_field():
+                    return False
+            time.sleep(0.2)
+            drv.paste_math(latex.to_paste_input(val))
+            time.sleep(0.55)
+            if self._fill_doc_ok(drv, fid, val):
+                return True
+            # 粘贴仍没画对：再用 parse() 写一次，并读页面校验。
+            return self._write_math_api(drv, fid, val)
+        except Exception:
+            return False
 
     @staticmethod
     def _pending_fields(st: dict) -> list:
@@ -5579,6 +6787,10 @@ class App:
     def _web_skip(self, drv, key: str) -> bool:
         """这题答不了：先写入 review 账本，再让主循环跳到下一道未完成题。"""
         self._web_round_failed = True
+        try:
+            self._prog.set_stage("blocked", "留给人工")
+        except Exception:
+            pass
         self._web_hint = ""
         self._web_hint_qno = 0
         self._web_hint_part = ()
@@ -6314,6 +7526,11 @@ class App:
                 self._diag_kind = "other"
         except Exception:
             self._diag_qno, self._diag_part, self._diag_kind = 0, [], "other"
+        try:
+            self._prog.set_stage("reading")
+            self._observe_progress(st)
+        except Exception:
+            pass
         # 重试提示只属于“同一道题”。一旦页面已经换题，旧提示必须丢掉，
         # 否则下一题会被当成重试、题号不自增，还会把上一题的答案提示带过去。
         try:
@@ -6350,6 +7567,7 @@ class App:
         # 灵梦：那不是我能碰的按钮 —— 交不交卷是人的事。看见就停，让它自己决定。
         try:
             if st.get("hasDanger") and not st.get("hasCheck"):
+                self._web_stop_reason = "needs_human"
                 self._web_status(
                     "灵梦：这页有「Submit / Done」按钮，看着像交作业的页面，"
                     "我不点，你自己确认后再继续。", "warn")
@@ -6360,6 +7578,7 @@ class App:
         if st.get("graph") and not (
                 st.get("fields") or st.get("inputs") or st.get("radios")
                 or st.get("checks") or st.get("selects") or st.get("dropdowns")):
+            self._prog.set_stage("waiting_controls", "图形控件加载中")
             for _wait in range(10):
                 time.sleep(0.45)
                 st2 = drv.state()
@@ -6373,6 +7592,7 @@ class App:
         try:
             if st.get("incomplete"):
                 _inv = st.get("inventory") or {}
+                self._prog.set_stage("waiting_controls", "控件清单不完整")
                 self._web_status(
                     f"魔理沙：页面控件没认全（渲染 {_inv.get('rendered')} / 捕获 "
                     f"{_inv.get('captured')}，缺组 {_inv.get('missing')}），先刷新再读…",
@@ -6443,6 +7663,7 @@ class App:
                         "灵梦：当前题还有小问没翻过去，停在这里等你处理，不跳到下一题。",
                         "warn")
                     self._web_round_failed = True
+                    self._web_stop_reason = "stuck"
                     return False
         except Exception:
             pass
@@ -6784,6 +8005,7 @@ class App:
         # Q4 这种只有一张图加一个空，文字模型会一直“没交出可用答案”。
         if use_img:
             vision_tried = True
+            self._prog.set_stage("thinking", "视觉模型读图中")
             spec = self._web_vision_spec(drv, st, text, ctx) or {}
             if self._web_spec_has_answer(spec):
                 self._web_status("灵梦：带图题先交给视觉模型看，已拿到答案。", "ok")
@@ -6791,6 +8013,7 @@ class App:
                 self._web_model_fails = 0
             else:
                 self._web_status("魔理沙：视觉模型没答出来，改走文字多路求解…", "warn")
+        self._prog.set_stage("thinking", "式神作答中")
         try:
             def _ask_engine(msgs, temperature=0.7, tag="sample"):
                 if tag == "fallback":
@@ -7201,8 +8424,9 @@ class App:
                 if _err:
                     self._web_status("魔理沙：" + _err + "，先跳过", "warn")
                     return self._web_skip(drv, key)
-                self._web_last_fills = [(key, b["id"], v)
-                                        for b, v in zip(targets[:len(vals)], vals)]
+                self._web_last_fills = [
+                    (key, b["id"], prompts.strip_answer_tail(str(v)))
+                    for b, v in zip(targets[:len(vals)], vals)]
                 self.q.put(("append", "ans", "已填入： " + " ; ".join(vals) + "\n", "dim"))
 
             else:
@@ -7214,8 +8438,11 @@ class App:
                 if _err:
                     self._web_status("魔理沙：" + _err + "，先跳过这题", "warn")
                     return self._web_skip(drv, key)
-                self._web_last_fills = [(key, fid, spec["value"])]
-                self.q.put(("append", "ans", "已填入：" + str(drv.field_label(fid))[:60] + "\n", "dim"))
+                _clean_val = prompts.strip_answer_tail(str(spec["value"])).strip()
+                self._web_last_fills = [(key, fid, _clean_val)]
+                # 显示模型真正给的值，而不是 aria-label：后者在 set_math_text()
+                # 之后会变成 `(-&infin;,5),(7,&infin;)` 这种输入串，看着像 ∞ 没了。
+                self.q.put(("append", "ans", "已填入：" + _clean_val[:60] + "\n", "dim"))
 
         # ---- 图形题：用 Pearson 的 GraphControl API 画函数
         if has_graph:
@@ -7317,19 +8544,24 @@ class App:
                 # 它的事件就是这样）。实测：清空 + 重新「粘贴」一次就解禁了。
                 # （帕秋莉：字写在纸上了，可登记簿没记；得再登记一遍。）
                 _refilled = False
+                _refill_failed = ""
                 for _k, _fid, _val in (getattr(self, "_web_last_fills", []) or []):
                     if _k != key:
                         continue        # 别的题填的格，别往这题上粘
-                    try:
-                        drv.focus_field(_fid)
-                        time.sleep(0.2)
-                        drv.clear_field()
-                        time.sleep(0.2)
-                        drv.paste_math(latex.to_paste_input(_val))
-                        time.sleep(0.4)
+                    if self._refill_field(drv, _fid, _val):
                         _refilled = True
-                    except Exception:
-                        pass
+                    else:
+                        _refill_failed = str(_val)[:40]
+                        break
+                if _refill_failed:
+                    # 页面上实际渲染的值已经不是模型给的值了；宁可停在原题，
+                    # 也不能带着缺 ∞ / 缺根号的式子继续复核和交卷。
+                    self._web_status(
+                        f"魔理沙：重新粘「{_refill_failed}」没粘对，停在原题，不交卷。",
+                        "warn")
+                    self._web_round_failed = True
+                    self._web_seen.discard(key)
+                    return False
                 if _refilled:
                     self._web_status(
                         "灵梦：Check 还是灰的，把刚填的格重新粘一遍，让它真的记上…", "info")
@@ -7355,6 +8587,19 @@ class App:
                 self._web_round_failed = True
                 self._web_seen.discard(key)
                 return False
+            # 最后一道闸：格子里如果混进 select:/choose:/click:，绝不交卷。
+            for _f in st_now.get("fields") or []:
+                try:
+                    _doc = drv.field_document_text(_f.get("id")) or ""
+                except Exception:
+                    _doc = ""
+                if re.search(r"\b(?:select|choose|click)\b", _doc, re.I):
+                    self._web_status(
+                        "魔理沙：格子里混进了题干说明词（select:），先停，不交卷。",
+                        "warn")
+                    self._web_round_failed = True
+                    self._web_seen.discard(key)
+                    return False
             # 交卷前让式神复核一遍（学自《作业侠客》的 verify_filled）：
             # 填完就交最容易交错；先自己重算一遍、再和已填的比对，通过了才点。
             # （玉：交卷之前，先自己阅一遍卷。）
@@ -7733,6 +8978,8 @@ class App:
             self._do_notify(*ev[1:9])
         elif kind == "update_result":
             self._on_update_result(ev[1], ev[2], ev[3])
+        elif kind == "barrier_probe":
+            self._on_barrier_probe(ev[1], bool(ev[2]))
         elif kind == "barrier_closed":
             self._on_barrier_closed(ev[1], ev[2] if len(ev) > 2 else 0)
         elif kind == "clip_image":
@@ -7745,6 +8992,8 @@ class App:
                 self._on_float_dashboard()
             elif action == "exit":
                 self._on_close()
+        elif kind == "snow_sync":
+            self._on_snow_sync(ev[1] if len(ev) > 1 else None)
         elif kind == "hotkey":
             if ev[1] == "capture":
                 self.action_capture()
@@ -8442,6 +9691,38 @@ class App:
             self.hotkeys.stop()
         except Exception:
             pass
+        try:
+            if self._snow is not None:
+                self._snow.destroy()
+                self._snow = None
+        except Exception:
+            pass
+        try:
+            if self._progress_tick_job is not None:
+                self.root.after_cancel(self._progress_tick_job)
+        except Exception:
+            pass
+        self._progress_tick_job = None
+        self._newyear_stop()
+        self._stop_mini_watch()
+        try:
+            if self._taskbar is not None:
+                self._taskbar.close()
+        except Exception:
+            pass
+        self._taskbar = None
+        try:
+            if self._mini_progress is not None:
+                self._mini_progress.destroy()
+        except Exception:
+            pass
+        self._mini_progress = None
+        try:
+            if self._progress_strip is not None:
+                self._progress_strip.destroy()
+        except Exception:
+            pass
+        self._progress_strip = None
         self.root.destroy()
 
 
@@ -8459,8 +9740,10 @@ def _ensure_assets() -> None:
         pass
 
 
-def make_splash(root: tk.Tk) -> tuple[tk.Toplevel, object] | None:
+def make_splash(root: tk.Tk):
     """先开启动画面：新主题按时段选图，经典主题保持原图。"""
+    from modules.splash import SplashController
+
     cfg = settings.load()
     active = (cfg.get("theme") == theme.THEME_NEW and cfg.get("theme_unlocked"))
     if active:
@@ -8497,7 +9780,7 @@ def make_splash(root: tk.Tk) -> tuple[tk.Toplevel, object] | None:
                 top.focus_force()
             except tk.TclError:
                 pass
-            return top, photo
+            return SplashController(root, top, canvas, photo, mode="new")
 
     path = os.path.join(ASSETS, "splash.png")
     if not os.path.exists(path):
@@ -8513,12 +9796,15 @@ def make_splash(root: tk.Tk) -> tuple[tk.Toplevel, object] | None:
     w, h = img.width, img.height
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
     top.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2)}")
-    tk.Label(top, image=photo, bd=0, bg=C["bg"]).pack()
+    canvas = tk.Canvas(top, width=w, height=h, bd=0, highlightthickness=0,
+                       bg=C["bg"])
+    canvas.pack()
+    canvas.create_image(0, 0, anchor="nw", image=photo)
     try:
         top.focus_force()
     except tk.TclError:
         pass
-    return top, photo
+    return SplashController(root, top, canvas, photo, mode="classic")
 
 
 def _license_badge(name: str, size: int):
@@ -8546,8 +9832,9 @@ def show_activation(root: tk.Tk, reason: str = "", allow_trial: bool = False) ->
     result = {"ok": False}
     machine = lic.machine_code()
 
+    _lic_ok, _lic_why = False, ""
     try:
-        _lic_ok = bool(lic.status()[0])
+        _lic_ok, _lic_why = lic.status()
         logo = _license_badge("license_ok" if _lic_ok else "license_no", 150)
         win._license_logo_ref = logo
     except Exception:
@@ -8564,6 +9851,19 @@ def show_activation(root: tk.Tk, reason: str = "", allow_trial: bool = False) ->
              font=(F, 11), anchor="w").pack(fill="x", pady=(2, 0))
     tk.Label(win, text="灵梦：想借结界把作业退治掉？先拿一张许可来。",
              bg=C["bg"], fg=C["text"], font=(F, 10)).pack(pady=(0, 10))
+    try:
+        _stored_code = str(lic.load_license() or "")
+    except Exception:
+        _stored_code = ""
+    if _stored_code and "不是本机" in str(_lic_why):
+        # 登记簿上还有旧咒文、但这台机器现在验不过：最常见的原因是重装系统、
+        # 换系统盘或换网卡（机器码变了）。直接告诉用户该怎么办，别让他以为是码抄错了。
+        # 只在"确实对不上"时提示：时间被回调、码过期这类原因不该引导去换码。
+        tk.Label(win,
+                 text="灵梦：登记簿上还留着旧咒文，但这台机器现在对不上"
+                      "（重装系统、换系统盘或换网卡都会这样）。\n"
+                      "把上面的灵符发给作者，请他重发一张即可。",
+                 bg=C["bg"], fg=C["warn"], font=(F, 9), justify="left").pack(pady=(0, 8))
 
     box = tk.Frame(win, bg=C["panel"], highlightbackground=C["border"],
                    highlightthickness=1, padx=18, pady=12)
@@ -8633,10 +9933,17 @@ def show_activation(root: tk.Tk, reason: str = "", allow_trial: bool = False) ->
             tip.configure(text="结界开了，进去吧。" + msg, fg=C["ok"])
             win.after(600, win.destroy)
         else:
-            tip.configure(text=f"灵梦：{msg}", fg=C["err"])
+            extra = ""
+            if "不是本机" in msg:
+                extra = ("\n（重装系统 / 换系统盘 / 换网卡之后机器码会变；"
+                         "把上面的灵符发给作者重发一张即可。）")
+            tip.configure(text=f"灵梦：{msg}{extra}", fg=C["err"])
 
     btns = tk.Frame(win, bg=C["bg"])
     btns.pack(side="bottom", fill="x", padx=34, pady=14)
+    if allow_trial:
+        tk.Label(win, text="紫：点「先试用 3 天进入」才会开始计时；直接关掉窗口只是离开。",
+                 bg=C["bg"], fg=C["muted"], font=(F, 9)).pack(side="bottom", pady=(0, 2))
 
     def start_trial() -> None:
         from modules import license as lic
@@ -8689,15 +9996,17 @@ def show_activation(root: tk.Tk, reason: str = "", allow_trial: bool = False) ->
     tk.Label(btns, text=f"符卡作业簿 v{settings.APP_VERSION} · MIT License",
              bg=C["bg"], fg=C["muted"], font=(F, 9)).pack(side="left")
 
-    def leave_or_trial() -> None:
-        if allow_trial:
-            start_trial()
-        else:
+    def close_window() -> None:
+        # 关窗口 ≠ 开始试用：试用机会只有一次，不能被"以为在退出"的操作消耗掉。
+        # 想试用请点「先试用 3 天进入」；想激活就把咒文贴进来。
+        try:
             win.destroy()
+        except Exception:
+            pass
 
     entry.bind("<Return>", lambda _e: activate())
     entry.focus_set()
-    win.protocol("WM_DELETE_WINDOW", leave_or_trial)
+    win.protocol("WM_DELETE_WINDOW", close_window)
     root.wait_window(win)
     return result["ok"]
 
@@ -8784,7 +10093,11 @@ def main() -> None:
         trial_notice = ""
         # 关键：必须在任何 settings.save / 激活前记下“首次安装”的两个事实，
         # 不能只看版本号（老用户根本没有 onboarding 字段）。
+        if splash is not None:
+            splash.stage("config")
         config_existed = first_run.config_exists(settings.CONFIG_PATH)
+        if splash is not None:
+            splash.stage("auth")
         try:
             from modules import license as _lic
 
@@ -8800,11 +10113,7 @@ def main() -> None:
             trial_notice = f"紫：{lic_msg}，结界随时会关哦。"
         elif access == "fresh":
             if splash is not None:
-                try:
-                    if splash[0].winfo_exists():
-                        splash[0].destroy()
-                except Exception:
-                    pass
+                splash.handoff("结界需要确认")
             _boot_log("show activation (fresh)")
             if not show_activation(
                 root, "灵梦：第一次来？可以先用三天，或者拿一张许可咒文来。",
@@ -8828,11 +10137,7 @@ def main() -> None:
                 return
         else:
             if splash is not None:
-                try:
-                    if splash[0].winfo_exists():
-                        splash[0].destroy()
-                except Exception:
-                    pass
+                splash.handoff("结界需要确认")
             _boot_log(f"show activation ({access})")
             if not show_activation(root, f"灵梦：{lic_msg}。先拿一张许可来吧。"):
                 try:
@@ -8847,13 +10152,26 @@ def main() -> None:
                 except Exception:
                     pass
                 return
+        if splash is not None:
+            # 主题/素材/UI 都在 App 构造里；先把阶段文字落屏，构建期间进度停住。
+            splash.stage("theme")
+            splash.hold(0.08)
+            splash.stage("ui")
+            splash.hold(0.12)
         try:
             app = App(root)
         except Exception:
             import traceback
 
-            messagebox.showerror(APP_TITLE, f"启动失败：\n{traceback.format_exc()[-1500:]}")
-            root.destroy()
+            err = traceback.format_exc()[-1500:]
+            if splash is not None:
+                splash.fail("启动遇到问题")
+                root.after(260, lambda: (
+                    messagebox.showerror(APP_TITLE, f"启动失败：\n{err}"),
+                    root.destroy()))
+            else:
+                messagebox.showerror(APP_TITLE, f"启动失败：\n{err}")
+                root.destroy()
             return
         state["app"] = app
         try:
@@ -8869,16 +10187,22 @@ def main() -> None:
         _boot_log(f"final={_final}")
         if _final not in ("licensed", "trial"):
             _boot_log("blocked: no license/trial")
-            try:
-                root.destroy()
-            except Exception:
-                pass
+            if splash is not None:
+                splash.fail("结界校验未通过")
+                root.after(260, root.destroy)
+            else:
+                try:
+                    root.destroy()
+                except Exception:
+                    pass
             return
 
         # 新装/重装由安装器写一次性请求，升级不重置首启状态。
         app._apply_onboarding_request()
 
         root.protocol("WM_DELETE_WINDOW", app._on_close_request)
+        if splash is not None:
+            splash.stage("tray")
         try:
             app._start_tray()
         except Exception as _tray_e:
@@ -8896,11 +10220,7 @@ def main() -> None:
             except Exception:
                 pass
         if splash is not None:
-            try:
-                if splash[0].winfo_exists():
-                    splash[0].destroy()
-            except Exception:
-                pass
+            splash.finish()
         _show_first = False
         try:
             _show_first = first_run.should_show(app.cfg, pre_access, config_existed)
@@ -8948,10 +10268,14 @@ def main() -> None:
                 app._start_hidden_to_float()
         except Exception as _sh_e:
             _boot_log(f"start hidden failed: {_sh_e!r}")
+        try:
+            app.root.after(2200, app._newyear_after_boot)
+        except Exception as _ny_e:
+            _boot_log(f"newyear schedule failed: {_ny_e!r}")
 
     if splash is not None:
-        splash[0].bind("<Button-1>", lambda _e: boot())
-        splash[0].bind("<Key>", lambda _e: boot())
+        splash.top.bind("<Button-1>", lambda _e: boot())
+        splash.top.bind("<Key>", lambda _e: boot())
     root.after(1000, boot)
     root.mainloop()
 
@@ -8966,11 +10290,6 @@ if __name__ == "__main__":
             messagebox.showerror(APP_TITLE, f"启动失败：\n{exc}\n\n{traceback.format_exc()[-1500:]}")
         except Exception:
             raise
-
-
-
-
-
 
 
 

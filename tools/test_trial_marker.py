@@ -1,8 +1,10 @@
-"""试用标记：删掉 trial 记录后，重装/清理不能重新领试用。"""
+"""试用标记：删掉 trial 记录后，重装/清理不能重新领试用；明文 seed 也不能。"""
 from __future__ import annotations
 
+import json
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -38,6 +40,21 @@ def main() -> None:
             pass
     assert lic._trial_used_present() is False
     assert lic.trial_status()[0] == "fresh"
+
+    # 明文 seed 不能拿来重开试用：DPAPI 可用时，raw: 一律不认。
+    if lic._dpapi_available():
+        seed_hex = "11" * 32
+        now = int(time.time())
+        with open(os.path.join(CFG, "trial_seed"), "w", encoding="ascii") as f:
+            f.write("raw:" + seed_hex)
+        forged = {"first": now, "last": now, "runs": 1,
+                  "sig": lic._trial_sig_with(bytes.fromhex(seed_hex), now, now, 1)}
+        with open(os.path.join(CFG, "trial.json"), "w", encoding="utf-8") as f:
+            json.dump(forged, f)
+        state3, _d3, msg3 = lic.trial_status()
+        assert state3 != "trial", (state3, msg3)
+        print("raw seed rejected ->", state3)
+
     print("RESULT: PASS")
 
 

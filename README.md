@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
   <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.2-c8323c.svg" alt="v1.2.2" />
+  <img src="https://img.shields.io/badge/version-1.2.3-c8323c.svg" alt="v1.2.3" />
   <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
   <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
   <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
@@ -19,9 +19,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 [English](./README.en.md) · [打包说明](./installer/README.md) · [发码流程](./docs/author_licensing.md)
 
-![主界面](docs/main.png?v=1.2.2-4)
+![主界面](docs/main.png?v=1.2.3-4)
 
-![晨午宵主界面](docs/theme_main.png?v=1.2.2-4)
+![晨午宵主界面](docs/theme_main.png?v=1.2.3-4)
 
 ## 功能
 
@@ -40,6 +40,7 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 - 🔐 **一机一码**：Ed25519 签名，首次启动可试用 3 天
 - 🌸 **东方 Project 风格界面**（AI 生成的二次创作立绘）
 - 🧿 **系统托盘 + 悬浮窗**：主界面收起后缩成 88×88 小窗，悬停看实时状态与答案，六个快捷动作；托盘可随时恢复/看板/退出
+- 🎬 **动态启动画面**：经典/晨午宵启动图底部金线进度 + 真实阶段文字；授权/首启交接，最短 1.5 秒后淡出。
 - ⏰ **开机自启**：HKCU 登录项，登录后直达悬浮窗，不需要管理员权限
 - 🔔 **自定义通知铃声**：12 条原创和风电子/神社铃，Toast 静音系统音，可按通知场景映射
 - 📰 **号外提示**：启动时检查一次新版本，只提示、不自动下载；号外正文支持 Markdown 渲染
@@ -52,23 +53,23 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.2-4) | ![号外下载](docs/download_window.png?v=1.2.2-4) |
+| ![启动](docs/splash.png?v=1.2.3-5) | ![号外下载](docs/download_window.png?v=1.2.3-4) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.2-4) | ![设置](docs/settings.png?v=1.2.2-4) |
+| ![号外窗口](docs/update_dialog.png?v=1.2.3-4) | ![设置](docs/settings.png?v=1.2.3-4) |
 
 | 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
-| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.2-4) | ![通知铃声](docs/settings_sounds.png?v=1.2.2-4) |
+| ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.3-4) | ![通知铃声](docs/settings_sounds.png?v=1.2.3-4) |
 
 | 感谢同行 | 境界看板 |
 | --- | --- |
-| ![感谢同行](docs/contributors.png?v=1.2.2-4) | ![境界看板](docs/dashboard.png?v=1.2.2-4) |
+| ![感谢同行](docs/contributors.png?v=1.2.3-4) | ![境界看板](docs/dashboard.png?v=1.2.3-4) |
 
-| 1.2.2 更新说明（3 页） | 香火钱账本 |
+| 1.2.3 更新说明（4 页） | 香火钱账本 |
 | --- | --- |
-| ![更新说明](docs/update_notes.png?v=1.2.2-4) | ![香火钱账本](docs/usage.png?v=1.2.2-4) |
+| ![更新说明](docs/update_notes_123.png?v=1.2.3-5) | ![香火钱账本](docs/usage.png?v=1.2.3-4) |
 
 > 更多截图见官网 [功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
 
@@ -87,9 +88,9 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SpellCardHomework-Setup-1.2.2.exe` | 常规安装包（Inno Setup） |
+| `SpellCardHomework-Setup-1.2.3.exe` | 常规安装包（Inno Setup） |
 
-> SHA256（1.2.2 安装包）：`A97E83AB74576DDD11E60C5A4B1A7D8210826AA23BE1DC52769DB043B799D477`
+> SHA256（1.2.3 安装包）：`605A804D80E169F4A8D64C1C795089912CCF3BB06DB5A4D92DE8559AB6BC08E0`
 
 ### 方式二：源码运行
 
@@ -177,7 +178,17 @@ docs/                  截图与文档
 
 ## 更新日志
 
-> 这里只列出实际发布到 GitHub / Gitee Releases 的版本；未发布构建不再混入正式记录。
+> 这里列出实际发布到 GitHub / Gitee Releases 的版本；1.2.3 安装包已构建，Release 稍后发布。
+
+### v1.2.3（2026-12-13，金线启程）
+
+- **动态启动画面**：经典与晨午宵启动图底部加入金线进度条；唤醒符卡簿、读取配置、校验授权、铺开绘卷、搭建神社主界面等真实阶段会写在画面上。
+- **真实阶段**：主界面构建时进度停在本阶段、文字先落屏，不伪造 100%；最短 1.5 秒，完成后 220ms 淡出。
+- **授权/首启交接**：授权或首次契约时淡出交给授权窗，不把流程算成完成；点击/按键只提前开始真实阶段。
+- **更新说明 4 页**：原有 3 页顺序不变，末尾新增「1.2.3 · 金线启程」；新手引导仍是 6 站，只在现有站点补内容。
+- **版本与版权**：程序、安装包、经典启动图、文件版本统一为 1.2.3；版权年份更新为 2025-2026。
+- **安装包**：`SpellCardHomework-Setup-1.2.3.exe`，SHA256 见「安装」一节。
+- **完整说明**：[docs/release_notes_v1.2.3.md](docs/release_notes_v1.2.3.md)。
 
 ### v1.2.2（2026-12-07，桌面热修 / 真薄幕）
 
@@ -187,7 +198,7 @@ docs/                  截图与文档
 - **清点入口**：`清点赛钱箱` 按钮移到筛选行右侧；清点结果直接更新在余额卡里。
 - **文文头像圆形**：更新说明里的射命丸文头像改为圆形，只修她这一张，和其他角色的圆头像保持一致。
 - **GitHub 优先**：自动更新先问 GitHub，10 秒无响应或失败才切 Gitee；GitHub 成功就直接采用，不再比较两边版本号。
-- **当前版 3 页**：更新说明只展示当前 1.2.2，但按“真薄幕/账本/规则”拆成 3 页，不再翻旧版本；旧内容只留在 docs/release_notes_*.md。
+- **1.2.2 版 3 页**：当时的更新说明只展示 1.2.2，按“真薄幕/账本/规则”拆成 3 页；旧内容只留在 docs/release_notes_*.md。
 - **感谢同行**：新增「感谢同行」小窗：三位开发者一排、代码贡献者靠左单列、神社访客随机头像墙。
 - **看板两行**：默认 8 列 × 2 行，绘卷 2×2，赛钱箱存银头像改为咲夜，整体无空位。
 - **剪贴板默认收起**：新安装与老用户升级后默认不勾选剪贴板监听；迁移只做一次，之后用户手动勾选会正常保存。
@@ -291,10 +302,10 @@ Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -Err
 ```
 
 **Q：首次启动直接进了主界面？**
-先确认「关于程序」里版本是 **v1.2.2**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
+先确认「关于程序」里版本是 **v1.2.3**，再看 `%APPDATA%\SpellCardHomework\boot.log` 里的 `access=` 记录。
 
 **Q：激活码太长？**
-v1.2.2 的激活码约 130 字符，整段复制粘贴即可。
+v1.2.3 的激活码约 130 字符，整段复制粘贴即可。
 
 ## 开源协议与素材说明
 

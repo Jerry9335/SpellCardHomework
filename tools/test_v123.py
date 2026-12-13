@@ -1,4 +1,4 @@
-"""1.2.2 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
+"""1.2.3 回归：默认值、赛钱箱解析、既行不返、Markdown、√ 勾选。"""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.environ["SHINICHI_CONFIG_DIR"] = tempfile.mkdtemp(prefix="sch_v122_")
+os.environ["SHINICHI_CONFIG_DIR"] = tempfile.mkdtemp(prefix="sch_v123_")
 sys.path.insert(0, ROOT)
 
 from modules import balance, settings, toggle  # noqa: E402
@@ -27,7 +27,7 @@ def check(ok: bool, label: str, detail: str = "") -> None:
 
 def main() -> int:
     print("=== 默认值 ===")
-    check(settings.APP_VERSION == "1.2.2", "版本 1.2.2", settings.APP_VERSION)
+    check(settings.APP_VERSION == "1.2.3", "版本 1.2.3", settings.APP_VERSION)
     check(settings.DEFAULTS["clipboard_on"] is False, "剪贴板默认关闭")
     check(settings.DEFAULTS["clipboard_default_v122_applied"] is False, "迁移标记存在")
     check(settings.DEFAULTS["update_interval_hours"] == 1, "更新默认 1 小时")
@@ -53,13 +53,15 @@ def main() -> int:
     check(appmod.App._web_jump_first_unfinished(fake, sentinel, {}) is False,
           "默认不追回")
 
-    print("=== 1.2.2 更新说明 ===")
+    print("=== 1.2.3 更新说明 ===")
     from modules import update as update_mod, whats_new  # noqa: E402
-    check(len(whats_new.STEPS) == 3, "当前版本拆成 3 页", str(len(whats_new.STEPS)))
-    check(all("1.2.2" in str(s.get("title", "")) for s in whats_new.STEPS),
-          "三页都属于当前版本")
+    check(len(whats_new.STEPS) == 4, "当前版本拆成 4 页", str(len(whats_new.STEPS)))
+    check(all("1.2.3" in str(s.get("title", "")) for s in whats_new.STEPS),
+          "四页都属于当前版本")
     check(any("感谢同行" in str(s.get("title", "")) for s in whats_new.STEPS),
           "更新说明包含感谢同行")
+    check(any("金线" in str(s.get("title", "")) for s in whats_new.STEPS),
+          "更新说明包含动态启动画面")
     check(update_mod.check.__defaults__[1] == 10.0, "更新默认超时 10 秒",
           str(update_mod.check.__defaults__))
     av = os.path.join(ROOT, "assets", "char", "fan", "avatar_aya.png")

@@ -2900,7 +2900,9 @@ class WebPlayer:
             self.key('a', 'KeyA', 65, 2)
             time.sleep(0.08)
             self.key('v', 'KeyV', 86, 2)
-            time.sleep(0.45)
+            # 不能在粘贴事件还没读完剪贴板时就 restore 旧内容：
+            # 慢页面上会把上一份剪贴板（可能带 select: 尾巴）二次粘进公式。
+            time.sleep(0.9)
         finally:
             if old:
                 try:
@@ -3412,6 +3414,27 @@ class WebPlayer:
               " if (!isPh(d)) return d;"
               " return (a || d || (e.innerText || '').replace(/\\s+/g, ' ').trim()); })()"
               ) % json.dumps(field_id)
+        try:
+            return str(self.js(js) or "")
+        except Exception:
+            return ""
+
+    def field_document_text(self, field_id: str) -> str:
+        """返回公式编辑器里**实际渲染出来**的文本，而不是 aria-label 的朗读文本。
+
+        2026-12-12 Q4 实测：`set_math_text()` 用 `&infin;` 走 `parse()` 时，
+        某些状态下页面上只画出 `(-,5),(7,)`，但 aria-label 仍写着 `&infin;`。
+        只看 aria 会把“∞ 被吞掉”误判成“填对了”，所以关键符号必须读这一份。
+        """
+        js = """(() => {
+          const e = document.getElementById(%s);
+          if (!e) return '';
+          const tag = String(e.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea') return String(e.value || '');
+          const doc = e.querySelector('.eqDocument');
+          if (doc) return (doc.textContent || '').replace(/\\s+/g, ' ').trim();
+          return (e.innerText || '').replace(/\\s+/g, ' ').trim();
+        })()""" % json.dumps(field_id)
         try:
             return str(self.js(js) or "")
         except Exception:
