@@ -43,8 +43,8 @@ body {
   overflow-x: hidden;
 }
 
-/* 樱花 canvas 固定在最底层 */
-#petals {
+/* 雪花 canvas 固定在最底层 */
+#snow {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -629,7 +629,7 @@ details.faq p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
-  #petals { display: none; }
+  #snow { display: none; }
 }
 
 

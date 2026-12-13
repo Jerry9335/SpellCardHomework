@@ -1,22 +1,22 @@
 /* =========================================================
    符卡作业簿 · 官网脚本
-   樱花飘落 / 导航 / 入场动画 / 复制校验和
+   雪花飘落 / 导航 / 入场动画 / 复制校验和
    ========================================================= */
 (function () {
   "use strict";
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ------------------------------ 樱花 ------------------------------ */
-  function initPetals() {
-    var canvas = document.getElementById("petals");
+  /* ------------------------------ 雪 ------------------------------ */
+  function initSnow() {
+    var canvas = document.getElementById("snow");
     if (!canvas || reduceMotion) return;
 
     var ctx = canvas.getContext("2d");
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = 0, h = 0;
-    var petals = [];
-    var COLORS = ["#f3b6c8", "#f7c9d6", "#e8a0b8", "#fbe3ea"];
+    var flakes = [];
+    var COLORS = ["#eef8ff", "#d8edff", "#ffffff", "#c7e2f7"];
 
     function resize() {
       w = window.innerWidth;
@@ -26,56 +26,77 @@
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.round(Math.min(70, Math.max(26, w / 28)));
-      petals = [];
-      for (var i = 0; i < count; i++) petals.push(newPetal(true));
+      var count = Math.round(Math.min(72, Math.max(28, w / 26)));
+      flakes = [];
+      for (var i = 0; i < count; i++) flakes.push(newFlake(true));
     }
 
-    function newPetal(spread) {
+    function newFlake(spread) {
       return {
         x: Math.random() * w,
-        y: spread ? Math.random() * h : -20,
-        r: 3 + Math.random() * 5,
-        vx: -0.35 + Math.random() * 0.7,
-        vy: 0.5 + Math.random() * 1.2,
+        y: spread ? Math.random() * h : -12,
+        r: 1.6 + Math.random() * 3.8,
+        vx: -0.28 + Math.random() * 0.56,
+        vy: 0.35 + Math.random() * 0.9,
         rot: Math.random() * Math.PI * 2,
-        vr: (-1 + Math.random() * 2) * 0.02,
+        vr: (-1 + Math.random() * 2) * 0.012,
         sway: Math.random() * Math.PI * 2,
-        swaySpeed: 0.01 + Math.random() * 0.02,
-        alpha: 0.35 + Math.random() * 0.5,
+        swaySpeed: 0.008 + Math.random() * 0.018,
+        alpha: 0.32 + Math.random() * 0.5,
         color: COLORS[(Math.random() * COLORS.length) | 0]
       };
     }
 
-    function drawPetal(p) {
+    function drawFlake(p) {
+      var r = p.r;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
       ctx.globalAlpha = p.alpha;
+      ctx.strokeStyle = p.color;
       ctx.fillStyle = p.color;
+      ctx.lineWidth = Math.max(0.55, r * 0.15);
+      ctx.lineCap = "round";
+
+      // 六角雪花：一次路径画完，避免每根枝干单独 stroke。
       ctx.beginPath();
-      ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // 花瓣缺口
-      ctx.globalCompositeOperation = "destination-out";
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        var ex = Math.cos(a) * r;
+        var ey = Math.sin(a) * r;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(ex, ey);
+        if (r > 3.2) {
+          var bx = ex * 0.62;
+          var by = ey * 0.62;
+          for (var s = -1; s <= 1; s += 2) {
+            var ba = a + s * 0.62;
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(ba) * r * 0.34,
+                       by + Math.sin(ba) * r * 0.34);
+          }
+        }
+      }
+      ctx.stroke();
+
       ctx.beginPath();
-      ctx.ellipse(p.r * 0.9, 0, p.r * 0.42, p.r * 0.3, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(0.5, r * 0.12), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
     function tick() {
       ctx.clearRect(0, 0, w, h);
-      for (var i = 0; i < petals.length; i++) {
-        var p = petals[i];
+      for (var i = 0; i < flakes.length; i++) {
+        var p = flakes[i];
         p.sway += p.swaySpeed;
-        p.x += p.vx + Math.sin(p.sway) * 0.6;
+        p.x += p.vx + Math.sin(p.sway) * 0.38;
         p.y += p.vy;
         p.rot += p.vr;
-        if (p.y > h + 24 || p.x < -40 || p.x > w + 40) {
-          petals[i] = newPetal(false);
+        if (p.y > h + 18 || p.x < -30 || p.x > w + 30) {
+          flakes[i] = newFlake(false);
         } else {
-          drawPetal(p);
+          drawFlake(p);
         }
       }
       requestAnimationFrame(tick);
@@ -445,7 +466,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    initPetals();
+    initSnow();
     initNav();
     initReveal();
     initCopy();
