@@ -54,19 +54,19 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 
 | 启动画面 | 下载窗口 |
 | --- | --- |
-| ![启动](docs/splash.png?v=1.2.3-5) | ![号外下载](docs/download_window.png?v=1.2.3-4) |
+| ![启动](docs/splash_123.png?v=1.2.3-6) | ![号外下载](docs/download_window_123.png?v=1.2.3-6) |
 
 | 发现新版本 | 设置 |
 | --- | --- |
-| ![号外窗口](docs/update_dialog.png?v=1.2.3-4) | ![设置](docs/settings.png?v=1.2.3-4) |
+| ![号外窗口](docs/update_dialog_123.png?v=1.2.3-6) | ![设置](docs/settings_123.png?v=1.2.3-6) |
 
 | 悬浮窗胶囊 | 通知铃声设置 |
 | --- | --- |
 | ![悬浮窗胶囊](docs/float_capsule.png?v=1.2.3-4) | ![通知铃声](docs/settings_sounds.png?v=1.2.3-4) |
 
-| 感谢同行 | 境界看板 |
+| 雪见 | 境界看板 |
 | --- | --- |
-| ![感谢同行](docs/contributors.png?v=1.2.3-4) | ![境界看板](docs/dashboard.png?v=1.2.3-4) |
+| ![雪见](docs/snow_123.png?v=1.2.3-6) | ![境界看板](docs/dashboard.png?v=1.2.3-4) |
 
 | 1.2.3 更新说明（2 页） | 香火钱账本 |
 | --- | --- |

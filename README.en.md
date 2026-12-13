@@ -53,19 +53,19 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 
 | Splash | Download window |
 | --- | --- |
-| ![Splash](docs/splash.png?v=1.2.3-5) | ![Download](docs/download_window.png?v=1.2.3-4) |
+| ![Splash](docs/splash_123.png?v=1.2.3-6) | ![Download](docs/download_window_123.png?v=1.2.3-6) |
 
 | Update found | Settings |
 | --- | --- |
-| ![Update](docs/update_dialog.png?v=1.2.3-4) | ![Settings](docs/settings.png?v=1.2.3-4) |
+| ![Update](docs/update_dialog_123.png?v=1.2.3-6) | ![Settings](docs/settings_123.png?v=1.2.3-6) |
 
 | Floating capsule | Notification sounds |
 | --- | --- |
 | ![Floating capsule](docs/float_capsule.png?v=1.2.3-4) | ![Notification sounds](docs/settings_sounds.png?v=1.2.3-4) |
 
-| Thanks to companions | Dashboard |
+| Snow View | Dashboard |
 | --- | --- |
-| ![Thanks](docs/contributors.png?v=1.2.3-4) | ![Dashboard](docs/dashboard.png?v=1.2.3-4) |
+| ![Snow View](docs/snow_123.png?v=1.2.3-6) | ![Dashboard](docs/dashboard.png?v=1.2.3-4) |
 
 | 1.2.3 release notes (2 pages) | Usage ledger |
 | --- | --- |
