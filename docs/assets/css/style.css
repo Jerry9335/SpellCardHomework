@@ -50,7 +50,7 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2; /* 在 main(1) 之上、导航(20)/弹窗之下，雪花才看得到又不挡操作 */
 }
 
 /* 神社纹样：淡淡的鸟居/格子 */
@@ -1057,5 +1057,3 @@ html.is-wechat .wechat-guard {
   .wechat-steps li { grid-template-columns: 70px minmax(0, 1fr); }
   .dl-card .actions .btn { flex-basis: 100%; }
 }
-
-

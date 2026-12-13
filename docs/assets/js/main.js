@@ -15,8 +15,112 @@
     var ctx = canvas.getContext("2d");
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = 0, h = 0;
-    var flakes = [];
-    var COLORS = ["#eef8ff", "#d8edff", "#ffffff", "#c7e2f7"];
+    var layers = [[], [], []];
+
+    // 远处的雪点：柔和、模糊，负责“密度”和空气感。
+    function makeDot(size) {
+      var scale = 2;
+      var c = document.createElement("canvas");
+      c.width = c.height = Math.ceil(size * scale);
+      var g = c.getContext("2d");
+      g.scale(scale, scale);
+      var cx = size / 2;
+      var grad = g.createRadialGradient(cx, cx, 0, cx, cx, size / 2);
+      grad.addColorStop(0, "rgba(245,252,255,0.95)");
+      grad.addColorStop(0.35, "rgba(235,248,255,0.55)");
+      grad.addColorStop(1, "rgba(235,248,255,0)");
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(cx, cx, size / 2, 0, Math.PI * 2);
+      g.fill();
+      return { canvas: c, size: size };
+    }
+
+    // 近处的六角雪花：预渲染，带柔光与分枝，避免每帧重复画路径。
+    function makeCrystal(size) {
+      var scale = 2;
+      var c = document.createElement("canvas");
+      c.width = c.height = Math.ceil(size * scale);
+      var g = c.getContext("2d");
+      g.scale(scale, scale);
+      var cx = size / 2;
+      var halo = g.createRadialGradient(cx, cx, size * 0.08, cx, cx, size * 0.5);
+      halo.addColorStop(0, "rgba(238,249,255,0.30)");
+      halo.addColorStop(0.6, "rgba(226,243,255,0.10)");
+      halo.addColorStop(1, "rgba(226,243,255,0)");
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(cx, cx, size * 0.5, 0, Math.PI * 2);
+      g.fill();
+
+      g.translate(cx, cx);
+      g.strokeStyle = "rgba(255,255,255,0.96)";
+      g.fillStyle = "rgba(255,255,255,0.98)";
+      g.lineWidth = Math.max(0.6, size * 0.022);
+      g.lineCap = "round";
+      g.shadowColor = "rgba(210,238,255,0.9)";
+      g.shadowBlur = size * 0.13;
+
+      var r = size * 0.40;
+      g.beginPath();
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        var ex = Math.cos(a) * r;
+        var ey = Math.sin(a) * r;
+        g.moveTo(0, 0);
+        g.lineTo(ex, ey);
+        // 两段分枝，给雪花一点“结晶”感。
+        for (var k = 0; k < 2; k++) {
+          var f = k === 0 ? 0.55 : 0.8;
+          var bx = ex * f;
+          var by = ey * f;
+          var len = r * (0.26 - k * 0.05);
+          for (var side = -1; side <= 1; side += 2) {
+            var ba = a + side * 0.58;
+            g.moveTo(bx, by);
+            g.lineTo(bx + Math.cos(ba) * len, by + Math.sin(ba) * len);
+          }
+        }
+      }
+      g.stroke();
+      g.beginPath();
+      g.arc(0, 0, Math.max(0.7, size * 0.035), 0, Math.PI * 2);
+      g.fill();
+      return { canvas: c, size: size };
+    }
+
+    var DOTS = [makeDot(8), makeDot(12), makeDot(18)];
+    var CRYSTALS = [makeCrystal(18), makeCrystal(26), makeCrystal(38), makeCrystal(52)];
+
+    // 0 远 / 1 中 / 2 近：尺寸、亮度、速度、风感逐层增强。
+    var PROFILE = [
+      { dot: true, size0: 4, size1: 11, alpha0: 0.22, alpha1: 0.42, vy0: 0.18, vy1: 0.36, wind: 0.35, sway: 0.18 },
+      { dot: false, size0: 16, size1: 28, alpha0: 0.34, alpha1: 0.58, vy0: 0.36, vy1: 0.72, wind: 0.75, sway: 0.38 },
+      { dot: false, size0: 28, size1: 50, alpha0: 0.52, alpha1: 0.84, vy0: 0.55, vy1: 1.15, wind: 1.1, sway: 0.62 }
+    ];
+
+    function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
+
+    function newFlake(layer, spread) {
+      var f = PROFILE[layer];
+      var size = f.size0 + Math.random() * (f.size1 - f.size0);
+      return {
+        x: Math.random() * w,
+        y: spread ? Math.random() * h : -size,
+        size: size,
+        sprite: f.dot ? pick(DOTS) : (layer === 1 ? pick([CRYSTALS[0], CRYSTALS[1]]) : pick([CRYSTALS[2], CRYSTALS[3]])),
+        vx: -0.16 + Math.random() * 0.32,
+        vy: f.vy0 + Math.random() * (f.vy1 - f.vy0),
+        rot: Math.random() * Math.PI * 2,
+        vr: (-1 + Math.random() * 2) * 0.012,
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: 0.006 + Math.random() * 0.016,
+        swayAmp: f.sway * (0.6 + Math.random() * 0.8),
+        twinkle: 0.05 + Math.random() * 0.06,
+        phase: Math.random() * Math.PI * 2,
+        alpha: f.alpha0 + Math.random() * (f.alpha1 - f.alpha0)
+      };
+    }
 
     function resize() {
       w = window.innerWidth;
@@ -26,79 +130,47 @@
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = Math.round(Math.min(72, Math.max(28, w / 26)));
-      flakes = [];
-      for (var i = 0; i < count; i++) flakes.push(newFlake(true));
-    }
 
-    function newFlake(spread) {
-      return {
-        x: Math.random() * w,
-        y: spread ? Math.random() * h : -12,
-        r: 1.6 + Math.random() * 3.8,
-        vx: -0.28 + Math.random() * 0.56,
-        vy: 0.35 + Math.random() * 0.9,
-        rot: Math.random() * Math.PI * 2,
-        vr: (-1 + Math.random() * 2) * 0.012,
-        sway: Math.random() * Math.PI * 2,
-        swaySpeed: 0.008 + Math.random() * 0.018,
-        alpha: 0.32 + Math.random() * 0.5,
-        color: COLORS[(Math.random() * COLORS.length) | 0]
-      };
-    }
-
-    function drawFlake(p) {
-      var r = p.r;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.globalAlpha = p.alpha;
-      ctx.strokeStyle = p.color;
-      ctx.fillStyle = p.color;
-      ctx.lineWidth = Math.max(0.55, r * 0.15);
-      ctx.lineCap = "round";
-
-      // 六角雪花：一次路径画完，避免每根枝干单独 stroke。
-      ctx.beginPath();
-      for (var i = 0; i < 6; i++) {
-        var a = i * Math.PI / 3;
-        var ex = Math.cos(a) * r;
-        var ey = Math.sin(a) * r;
-        ctx.moveTo(0, 0);
-        ctx.lineTo(ex, ey);
-        if (r > 3.2) {
-          var bx = ex * 0.62;
-          var by = ey * 0.62;
-          for (var s = -1; s <= 1; s += 2) {
-            var ba = a + s * 0.62;
-            ctx.moveTo(bx, by);
-            ctx.lineTo(bx + Math.cos(ba) * r * 0.34,
-                       by + Math.sin(ba) * r * 0.34);
-          }
-        }
+      var count = Math.round(Math.min(260, Math.max(110, (w * h) / 9000)));
+      layers = [[], [], []];
+      for (var i = 0; i < count; i++) {
+        var r = Math.random();
+        var layer = r < 0.45 ? 0 : (r < 0.80 ? 1 : 2);
+        layers[layer].push(newFlake(layer, true));
       }
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.max(0.5, r * 0.12), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
     }
 
-    function tick() {
+    function tick(now) {
+      var t = (now || 0) * 0.001;
+      var wind = Math.sin(t * 0.16) * 0.34 + Math.sin(t * 0.07) * 0.14;
       ctx.clearRect(0, 0, w, h);
-      for (var i = 0; i < flakes.length; i++) {
-        var p = flakes[i];
-        p.sway += p.swaySpeed;
-        p.x += p.vx + Math.sin(p.sway) * 0.38;
-        p.y += p.vy;
-        p.rot += p.vr;
-        if (p.y > h + 18 || p.x < -30 || p.x > w + 30) {
-          flakes[i] = newFlake(false);
-        } else {
-          drawFlake(p);
+
+      // 先远后近，近处雪花压在远处雪点上面。
+      for (var l = 0; l < 3; l++) {
+        var arr = layers[l];
+        var f = PROFILE[l];
+        for (var i = 0; i < arr.length; i++) {
+          var p = arr[i];
+          p.sway += p.swaySpeed;
+          p.x += p.vx + wind * f.wind + Math.sin(p.sway) * p.swayAmp;
+          p.y += p.vy;
+          p.rot += p.vr;
+
+          if (p.y > h + p.size || p.x < -p.size * 2 || p.x > w + p.size * 2) {
+            arr[i] = newFlake(l, false);
+            continue;
+          }
+
+          var alpha = p.alpha + Math.sin(t * 1.3 + p.phase) * p.twinkle;
+          ctx.globalAlpha = Math.max(0.08, Math.min(0.95, alpha));
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.drawImage(p.sprite.canvas, -p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
         }
       }
+      ctx.globalAlpha = 1;
       requestAnimationFrame(tick);
     }
 
