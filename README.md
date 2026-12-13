@@ -91,7 +91,7 @@ Windows 桌面小工具：**截屏识题 → 英文翻译 → AI 作答 → 全�
 | --- | --- |
 | `SpellCardHomework-Setup-1.2.3.exe` | 常规安装包（Inno Setup） |
 
-> SHA256（1.2.3 安装包）：`F7F84663EC7449722CECF539A2ABEAA33A6A5EF7B57F0AD2BD70521209CD1D91`
+> SHA256（1.2.3 安装包）：`852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164`
 
 ### 方式二：源码运行
 
@@ -188,6 +188,7 @@ docs/                  截图与文档
 - **授权/首启交接**：授权或首次契约时淡出交给授权窗，不把流程算成完成；点击/按键只提前开始真实阶段。
 - **更新说明 2 页**：只保留当前 1.2.3——金线启程、雪见；1.2.2 的 3 页不再进入更新绘卷，只留 README 与 `docs/release_notes_*.md`。新手引导仍是 6 站，只在现有站点补内容。
 - **雪见**：12 月 1 日到次年 2 月末自动落雪；非冬季封印，雪量 1–100；前台 60fps、后台 25fps、12 个旋转相位；支持雪见省电与 Windows 省电联动。
+- **升级设置保留修复**：1.2.3 安装器会在旧卸载器执行前备份 `%APPDATA%\SpellCardHomework` 与 `%LOCALAPPDATA%\SpellCardHomework`，安装后还原；升级不再重置设置/授权，新卸载器默认保留数据。
 - **版本与版权**：程序、安装包、经典启动图、文件版本统一为 1.2.3；版权年份更新为 2025-2026。
 - **安装包**：`SpellCardHomework-Setup-1.2.3.exe`，SHA256 见「安装」一节。
 - **完整说明**：[docs/release_notes_v1.2.3.md](docs/release_notes_v1.2.3.md)。
@@ -294,8 +295,8 @@ docs/                  截图与文档
 
 ## 常见问题
 
-**Q：重装后为什么还是已激活？**
-v1.0.1 起卸载会自动清除授权记录。如果旧版本卸载过，旧卸载程序不会清授权，需要手动删除：
+**Q：升级/重装后设置和授权还在吗？**
+1.2.3 起安装器会先备份 `%APPDATA%\SpellCardHomework` 和 `%LOCALAPPDATA%\SpellCardHomework`，安装后自动还原；覆盖升级保留设置与授权。1.2.3 新卸载器默认保留数据；需要彻底清除时，使用安装器的「清除本机授权与试用记录」任务，或手动删除：
 
 ```powershell
 Remove-Item "$env:APPDATA\SpellCardHomework\license.json","$env:APPDATA\SpellCardHomework\trial.json" -Force -ErrorAction SilentlyContinue

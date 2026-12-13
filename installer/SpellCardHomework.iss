@@ -1,4 +1,4 @@
-﻿; 符卡作业簿 · Inno Setup 7 安装包脚本（英文产物名）
+; 符卡作业簿 · Inno Setup 7 安装包脚本（英文产物名）
 ; 先构建 PyInstaller 产物：dist\SpellCardHomework\
 ; 运行：ISCC.exe installer\SpellCardHomework.iss
 
@@ -66,15 +66,85 @@ Name: "{autodesktop}\{#MyAppDisplayName}"; Filename: "{app}\{#MyAppExeName}"; Ta
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppDisplayName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
-[UninstallDelete]
-; 卸载即清除本机配置、API Key、账本、日志和试用痕迹。
-; 这些数据都在应用专属目录内，不影响用户其他文件。
-Type: filesandordirs; Name: "{userappdata}\SpellCardHomework"
-Type: filesandordirs; Name: "{localappdata}\SpellCardHomework"
-
 [Code]
 var
   PreviousExeExists: Boolean;
+  HadPreviousData: Boolean;
+  BackupDir: String;
+  RegBackupFile: String;
+  DataRestored: Boolean;
+
+function RunRobocopy(Source, Dest: String): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := True;
+  if not DirExists(Source) then
+    Exit;
+  ForceDirectories(Dest);
+  if not Exec(ExpandConstant('{cmd}'),
+    '/C robocopy "' + Source + '" "' + Dest + '" /E /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >NUL',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := False
+  else
+    Result := ResultCode < 8;
+end;
+
+procedure BackupData;
+var
+  ResultCode: Integer;
+begin
+  BackupDir := ExpandConstant('{tmp}\SpellCardHomeworkUpgradeBackup');
+  RegBackupFile := BackupDir + '\hkcu.reg';
+  ForceDirectories(BackupDir);
+
+  // 旧版卸载器会删这两个目录；备份放在临时目录，不会被它清掉。
+  RunRobocopy(ExpandConstant('{userappdata}\SpellCardHomework'),
+    BackupDir + '\appdata');
+  RunRobocopy(ExpandConstant('{localappdata}\SpellCardHomework'),
+    BackupDir + '\localappdata');
+
+  { 旧版卸载器还会删 HKCU 的 trial 记录；一并备份。 }
+  if RegKeyExists(HKEY_CURRENT_USER, 'Software\Shinichi\SpellCardHomework') then
+    Exec(ExpandConstant('{cmd}'),
+      '/C reg.exe export "HKCU\Software\Shinichi\SpellCardHomework" "' +
+      RegBackupFile + '" /y >NUL',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure RestoreData;
+var
+  ResultCode: Integer;
+  AllOk: Boolean;
+begin
+  if DataRestored then
+    Exit;
+  AllOk := True;
+
+  if DirExists(BackupDir + '\appdata') then
+    AllOk := RunRobocopy(BackupDir + '\appdata',
+      ExpandConstant('{userappdata}\SpellCardHomework')) and AllOk;
+  if DirExists(BackupDir + '\localappdata') then
+    AllOk := RunRobocopy(BackupDir + '\localappdata',
+      ExpandConstant('{localappdata}\SpellCardHomework')) and AllOk;
+
+  if FileExists(RegBackupFile) then
+    AllOk := Exec(ExpandConstant('{cmd}'),
+      '/C reg.exe import "' + RegBackupFile + '" >NUL',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and AllOk;
+  DataRestored := AllOk;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  BackupDir := ExpandConstant('{tmp}\SpellCardHomeworkUpgradeBackup');
+  RegBackupFile := BackupDir + '\hkcu.reg';
+  HadPreviousData := DirExists(ExpandConstant('{userappdata}\SpellCardHomework'))
+    or DirExists(ExpandConstant('{localappdata}\SpellCardHomework'));
+  DataRestored := False;
+  BackupData;
+  Result := True;
+end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
@@ -97,8 +167,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    { 旧版卸载器可能已经清掉数据；安装完成后优先还原。 }
+    RestoreData;
+
     { 旧 exe 不存在才是新装/卸载重装；覆盖升级绝不写这个标记。 }
-    if not PreviousExeExists then
+    if (not PreviousExeExists) and (not HadPreviousData) then
       WriteOnboardingRequest();
 
     if WizardIsTaskSelected('resetlicense') then
@@ -111,10 +184,17 @@ begin
   end;
 end;
 
+procedure DeinitializeSetup();
+begin
+  { 安装取消/失败时也还原，避免旧卸载器删完数据后留下空配置。 }
+  RestoreData;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Shinichi\SpellCardHomework');
+    // 1.2.3 起默认保留配置、授权、账本与日志。
+    // 需要清除时，用安装器的“清除本机授权与试用记录”任务或手动删除。
   end;
 end;

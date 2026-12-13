@@ -90,7 +90,7 @@ Download from [Releases](../../releases):
 | --- | --- |
 | `SpellCardHomework-Setup-1.2.3.exe` | Standard installer (Inno Setup) |
 
-> SHA256 (1.2.3 installer): `F7F84663EC7449722CECF539A2ABEAA33A6A5EF7B57F0AD2BD70521209CD1D91`
+> SHA256 (1.2.3 installer): `852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164`
 
 ### Option 2: Run from source
 
@@ -181,6 +181,7 @@ docs/                  screenshots and docs
 - **License / first-run handoff**: activation or first-run setup fades the splash into the license window; it is not counted as completed. Clicking or pressing a key only starts the real stages earlier.
 - **Two update-note pages**: only the current 1.2.3 — “Golden-line Departure” and “Snow View”; the three 1.2.2 pages no longer enter the in-app wizard and remain only in README / `docs/release_notes_*.md`. The onboarding stays at six stops and only gained copy in existing stops.
 - **Snow View**: snow from Dec 1 to late Feb; off-season is sealed; 1–100 amount; 60 fps foreground / 25 fps background; 12 rotation phases; Snow View saver and Windows power-saver integration.
+- **Upgrade settings preserved**: the 1.2.3 installer backs up `%APPDATA%\SpellCardHomework` and `%LOCALAPPDATA%\SpellCardHomework` before the old uninstaller runs, then restores them after installation. The new uninstaller keeps user data by default.
 - **Version and copyright**: app, installer, classic splash and file versions are 1.2.3; copyright years are 2025-2026.
 - **Installer**: `SpellCardHomework-Setup-1.2.3.exe`; SHA256 in the Install section.
 - **Full notes**: [docs/release_notes_v1.2.3.en.md](docs/release_notes_v1.2.3.en.md).
@@ -286,8 +287,8 @@ docs/                  screenshots and docs
 
 ## FAQ
 
-**Q: Why does a reinstall still show as activated?**
-Since v1.0.1 the uninstaller removes license records. Older uninstallers did not, so delete them manually:
+**Q: Do settings and the license survive upgrades/reinstalls?**
+Since 1.2.3 the installer backs up `%APPDATA%\SpellCardHomework` and `%LOCALAPPDATA%\SpellCardHomework` before upgrading and restores them afterwards; overwrite upgrades keep settings and the license. The 1.2.3 uninstaller keeps user data by default. To clear everything, use the installer’s “clear local license and trial” task or delete the data manually:
 
 ```powershell
 Remove-Item "$env:APPDATA\SpellCardHomework\license.json","$env:APPDATA\SpellCardHomework\trial.json" -Force -ErrorAction SilentlyContinue

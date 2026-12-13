@@ -27,7 +27,7 @@
 
 - App, installer, classic splash, file / MSIX versions are **1.2.3**; copyright years are **2025-2026**.
 - Installer: `SpellCardHomework-Setup-1.2.3.exe`.
-- SHA256: `F7F84663EC7449722CECF539A2ABEAA33A6A5EF7B57F0AD2BD70521209CD1D91`.
+- SHA256: `852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164`.
 - Auto-answer logic is unchanged.
 
 ## Notes
