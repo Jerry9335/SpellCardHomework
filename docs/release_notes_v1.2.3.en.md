@@ -13,14 +13,21 @@
 
 ## Update notes and onboarding
 
-- The update notes grow from 3 to **4 pages**: the existing “True Glass & Thanks / Offering Ledger & Auto Update / Retreat Rules & Extra” pages keep their order, and “1.2.3 · Golden-line Departure” is appended.
+- The update notes are now **2 pages**: only the current 1.2.3 — “Golden-line Departure” and “Snow View”. The three 1.2.2 pages no longer enter the in-app wizard and remain only in README / `docs/release_notes_*.md`.
 - The onboarding stays at **6 stops**; stop order, spotlight and completion logic are unchanged. Stop 1 gains the golden-line startup, stop 4 the background progress and preserved scored answers, stop 5 the dashboard, and stop 6 the thanks window and update-note replay.
+
+## Snow View
+
+- Snow falls automatically from Dec 1 to late Feb; off-season is sealed; amount 1–100.
+- Separate classic and Chenwuxiao snow canvases; snow does not cover panels or buttons.
+- 60 fps foreground / 25 fps background, 12 rotation phases; Snow View saver and Windows power-saver integration.
+- Snow pauses when time sync cannot be trusted instead of using a wrong date.
 
 ## Version and installer
 
 - App, installer, classic splash, file / MSIX versions are **1.2.3**; copyright years are **2025-2026**.
 - Installer: `SpellCardHomework-Setup-1.2.3.exe`.
-- SHA256: `605A804D80E169F4A8D64C1C795089912CCF3BB06DB5A4D92DE8559AB6BC08E0`.
+- SHA256: `F7F84663EC7449722CECF539A2ABEAA33A6A5EF7B57F0AD2BD70521209CD1D91`.
 - Auto-answer logic is unchanged.
 
 ## Notes

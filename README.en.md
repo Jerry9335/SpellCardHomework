@@ -44,6 +44,7 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 - 🌸 **Touhou Project fan-art UI** (AI-generated)
 - 🧿 **Tray + floating window**: when hidden, the main window becomes an 88×88 tile; hover for live status, answer summary and six quick actions; the tray restores it any time
 - 🎬 **Dynamic splash**: a gold-line progress bar and real stage text under both the classic and Chenwuxiao splash; license/first-run handoff and a 1.5 s minimum before fading out
+- ❄️ **Snow View**: automatic snow from Dec 1 to late Feb, 1–100 amount, saver/time-sync protection, separate classic and Chenwuxiao canvases
 - ⏰ **Run at login**: HKCU Run entry, goes straight to the floating window, no admin rights needed
 - 🔔 **Custom notification sounds**: 12 original wa-ei / shrine-bell cues; Toasts are silent and play our WAV instead
 - 📰 **Update notice**: checks once per launch and only shows a prompt; open the download page or copy the link, never auto-installs
@@ -66,9 +67,9 @@ A small Windows desktop tool: **screenshot → OCR → translate → AI answer �
 | --- | --- |
 | ![Thanks](docs/contributors.png?v=1.2.3-4) | ![Dashboard](docs/dashboard.png?v=1.2.3-4) |
 
-| 1.2.3 release notes (4 pages) | Usage ledger |
+| 1.2.3 release notes (2 pages) | Usage ledger |
 | --- | --- |
-| ![Release notes](docs/update_notes_123.png?v=1.2.3-5) | ![Usage](docs/usage.png?v=1.2.3-4) |
+| ![Release notes](docs/update_notes_123.png?v=1.2.3-6) | ![Usage](docs/usage.png?v=1.2.3-4) |
 
 > More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
 
@@ -89,7 +90,7 @@ Download from [Releases](../../releases):
 | --- | --- |
 | `SpellCardHomework-Setup-1.2.3.exe` | Standard installer (Inno Setup) |
 
-> SHA256 (1.2.3 installer): `605A804D80E169F4A8D64C1C795089912CCF3BB06DB5A4D92DE8559AB6BC08E0`
+> SHA256 (1.2.3 installer): `F7F84663EC7449722CECF539A2ABEAA33A6A5EF7B57F0AD2BD70521209CD1D91`
 
 ### Option 2: Run from source
 
@@ -178,7 +179,8 @@ docs/                  screenshots and docs
 - **Dynamic splash**: the classic and Chenwuxiao splash screens now carry a gold-line progress bar and real stage text: waking the spellbook, loading config, checking the license, unrolling the scroll, and building the shrine UI.
 - **Real stages**: while the main UI is built the bar holds at the current stage and the text stays visible; it never fakes 100%. Minimum 1.5 s, then a 220 ms fade.
 - **License / first-run handoff**: activation or first-run setup fades the splash into the license window; it is not counted as completed. Clicking or pressing a key only starts the real stages earlier.
-- **Four update-note pages**: the existing three keep their order; a fourth page, “1.2.3 · Golden-line Departure”, is appended. The onboarding stays at six stops and only gained copy in existing stops.
+- **Two update-note pages**: only the current 1.2.3 — “Golden-line Departure” and “Snow View”; the three 1.2.2 pages no longer enter the in-app wizard and remain only in README / `docs/release_notes_*.md`. The onboarding stays at six stops and only gained copy in existing stops.
+- **Snow View**: snow from Dec 1 to late Feb; off-season is sealed; 1–100 amount; 60 fps foreground / 25 fps background; 12 rotation phases; Snow View saver and Windows power-saver integration.
 - **Version and copyright**: app, installer, classic splash and file versions are 1.2.3; copyright years are 2025-2026.
 - **Installer**: `SpellCardHomework-Setup-1.2.3.exe`; SHA256 in the Install section.
 - **Full notes**: [docs/release_notes_v1.2.3.en.md](docs/release_notes_v1.2.3.en.md).
