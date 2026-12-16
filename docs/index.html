@@ -13,7 +13,7 @@ document.documentElement.classList.add("js");
   <title>符卡作业簿 · SpellCardHomework</title>
   <meta name="description" content="东方 Project 风格的 Windows 截屏识题 + AI 作答 + 全自动网页答题工具。" />
   <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213snow2" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
 </head>
 <body>
   <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
@@ -56,49 +56,118 @@ document.documentElement.classList.add("js");
         <a href="features.html">功能</a>
         <a href="download.html">下载</a>
         <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="download.html">前往下载</a>
+        <a class="nav-cta" href="#whats-next">新版预告</a>
       </nav>
     </div>
   </header>
 
+  <div class="legacy-banner" role="note">
+    <div class="container">
+      <span class="legacy-tag">旧版提示</span>
+      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
+      <a class="legacy-link" href="#whats-next">查看新版预告</a>
+    </div>
+  </div>
+
   <main>
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="container">
-        <div class="hero-inner">
-          <span class="hero-kicker">TOUHOU PROJECT FAN WORK · v1.2.3</span>
-          <h1>符卡作业簿</h1>
-          <div class="jp">～ 抽符 · 退治 · 收卡 ～</div>
-          <p class="lead">
-            截下屏幕上的题目，交给博麗神社的式神们：魔理沙替你读题，慧音替你翻译，
-            灵梦替你作答。英文题、公式、网页作业，一并退治。
-          </p>
-          <p class="lead" style="margin-top:10px">
-            1.2.3 起：启动图金线进度与真实阶段、雪见冬之结界；更新说明只保留当前版本。
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="download.html">⛩ 前往下载</a>
-            <a class="btn btn-ghost" href="features.html">查看功能</a>
+    <!-- Hero 轮播：第一页固定为 WHAT IS NEXT 预告，第二页是当前版本 -->
+    <section class="hero hero-carousel" id="whats-next" role="region"
+             aria-roledescription="carousel" aria-label="符卡作业簿首页轮播">
+      <div class="hero-track" id="hero-track">
+        <article class="hero-slide hero-next is-active" data-slide="0"
+                 role="group" aria-roledescription="slide"
+                 aria-label="第 1 页，WHAT IS NEXT，新版发布预告" aria-hidden="false">
+          <div class="hero-bg" aria-hidden="true"></div>
+          <div class="container">
+            <div class="hero-inner next-inner">
+              <span class="hero-kicker">TOUHOU PROJECT FAN WORK · PREVIEW</span>
+              <h1 class="next-title">WHAT IS <span>NEXT</span></h1>
+              <div class="jp">下一卷，尚未揭封</div>
+              <p class="lead">
+                有些书页，还在墨迹未干的时候。等时间走到那一刻，再一起翻开它的扉页。
+              </p>
+              <div class="countdown" data-countdown role="timer" aria-live="off"
+                   aria-label="新版发布倒计时">
+                <div class="countdown-cell"><b data-cd="days">00</b><span>天</span></div>
+                <div class="countdown-cell"><b data-cd="hours">00</b><span>小时</span></div>
+                <div class="countdown-cell"><b data-cd="minutes">00</b><span>分</span></div>
+                <div class="countdown-cell"><b data-cd="seconds">00</b><span>秒</span></div>
+              </div>
+              <p class="countdown-caption" data-countdown-caption>距新版发布</p>
+              <p class="countdown-eta" data-release-eta>预计 12 月 17 日 23:00（北京时间）</p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" type="button" data-hero-goto="1">先看旧版</button>
+                <a class="btn btn-ghost" href="download.html">旧版下载说明</a>
+              </div>
+              <p class="next-note">新版细节暂未公开</p>
+            </div>
           </div>
-          <div class="hero-meta">
-            <span>版本 <b>v1.2.3</b></span>
-            <span>平台 <b>Windows 10 / 11</b></span>
-            <span>授权 <b>一机一码</b></span>
-            <span>协议 <b>MIT</b></span>
+          <svg class="torii-silhouette" viewBox="0 0 600 200" aria-hidden="true">
+            <g fill="#e5484d">
+              <rect x="52" y="26" width="496" height="18" rx="6" />
+              <rect x="30" y="58" width="540" height="12" rx="5" />
+              <rect x="118" y="46" width="22" height="150" />
+              <rect x="460" y="46" width="22" height="150" />
+              <rect x="270" y="70" width="60" height="110" />
+              <rect x="150" y="120" width="300" height="10" rx="4" />
+            </g>
+          </svg>
+        </article>
+
+        <article class="hero-slide hero-current" data-slide="1"
+                 role="group" aria-roledescription="slide"
+                 aria-label="第 2 页，当前版本" aria-hidden="true" inert>
+          <div class="hero-bg" aria-hidden="true"></div>
+          <div class="container">
+            <div class="hero-inner">
+              <span class="hero-kicker">TOUHOU PROJECT FAN WORK · v1.2.3</span>
+              <h1>符卡作业簿</h1>
+              <div class="jp">～ 抽符 · 退治 · 收卡 ～</div>
+              <p class="lead">
+                截下屏幕上的题目，交给博麗神社的式神们：魔理沙替你读题，慧音替你翻译，
+                灵梦替你作答。英文题、公式、网页作业，一并退治。
+              </p>
+              <p class="lead" style="margin-top:10px">
+                1.2.3 起：启动图金线进度与真实阶段、雪见冬之结界；更新说明只保留当前版本。
+              </p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="download.html">旧版下载说明</a>
+                <a class="btn btn-ghost" href="features.html">查看功能</a>
+              </div>
+              <div class="hero-meta">
+                <span>版本 <b>v1.2.3</b></span>
+                <span>平台 <b>Windows 10 / 11</b></span>
+                <span>授权 <b>一机一码</b></span>
+                <span>协议 <b>MIT</b></span>
+              </div>
+            </div>
           </div>
-        </div>
+          <svg class="torii-silhouette" viewBox="0 0 600 200" aria-hidden="true">
+            <g fill="#e5484d">
+              <rect x="52" y="26" width="496" height="18" rx="6" />
+              <rect x="30" y="58" width="540" height="12" rx="5" />
+              <rect x="118" y="46" width="22" height="150" />
+              <rect x="460" y="46" width="22" height="150" />
+              <rect x="270" y="70" width="60" height="110" />
+              <rect x="150" y="120" width="300" height="10" rx="4" />
+            </g>
+          </svg>
+        </article>
       </div>
-      <svg class="torii-silhouette" viewBox="0 0 600 200" aria-hidden="true">
-        <g fill="#e5484d">
-          <rect x="52" y="26" width="496" height="18" rx="6" />
-          <rect x="30" y="58" width="540" height="12" rx="5" />
-          <rect x="118" y="46" width="22" height="150" />
-          <rect x="460" y="46" width="22" height="150" />
-          <rect x="270" y="70" width="60" height="110" />
-          <rect x="150" y="120" width="300" height="10" rx="4" />
-        </g>
-      </svg>
+
+      <div class="hero-controls" role="group" aria-label="首页轮播控制">
+        <button class="hero-arrow" type="button" data-hero-prev aria-label="上一页">‹</button>
+        <div class="hero-dots" role="group" aria-label="选择页面">
+          <button class="hero-dot is-active" type="button" data-hero-dot="0"
+                  aria-label="第 1 页：WHAT IS NEXT" aria-current="true"></button>
+          <button class="hero-dot" type="button" data-hero-dot="1"
+                  aria-label="第 2 页：当前版本"></button>
+        </div>
+        <span class="hero-count" data-hero-count aria-hidden="true">01 / 02</span>
+        <button class="hero-arrow" type="button" data-hero-next aria-label="下一页">›</button>
+        <button class="hero-pause" type="button" data-hero-pause
+                aria-label="暂停自动切换" aria-pressed="false">⏸</button>
+      </div>
     </section>
 
     <!-- 三道境界 -->
@@ -261,15 +330,17 @@ document.documentElement.classList.add("js");
       </div>
     </section>
 
-    <!-- 下载 CTA -->
+    <!-- 发布前 CTA -->
     <section class="section">
       <div class="container">
         <div class="spell-card reveal" style="padding:46px;text-align:center" data-seal="召">
-          <h3 style="font-size:30px;margin-bottom:8px">要来试试吗？</h3>
+          <h3 style="font-size:30px;margin-bottom:8px">下一卷，正在装订。</h3>
           <p style="max-width:560px;margin:0 auto 26px">
-            下载安装包，首次启动可试用三天。结界已开，只等你的灵符。
+            新版发布后，不推荐用户再下载旧版本，建议尝试新版本。
+            新版细节会在发布时刻揭晓。
           </p>
-          <a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">前往下载 v1.2.3</a>
+          <a class="btn btn-primary" href="#whats-next">查看新版预告</a>
+          <a class="btn btn-ghost" href="download.html">旧版下载说明</a>
           <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
           <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
         </div>
@@ -289,7 +360,7 @@ document.documentElement.classList.add("js");
           <h4>导航</h4>
           <a href="index.html">首页</a>
           <a href="features.html">功能介绍</a>
-          <a href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">下载</a>
+          <a href="download.html">下载说明</a>
           <a href="download.html#activate">授权与试用</a>
         </div>
         <div>
@@ -306,7 +377,8 @@ document.documentElement.classList.add("js");
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261213snow2"></script>
+  <script src="assets/js/site-config.js?v=20261216event1"></script>
+  <script src="assets/js/main.js?v=20261216event1"></script>
   <script src="assets/js/wechat-guard.js?v=20261124a"></script>
 </body>
 </html>

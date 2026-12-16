@@ -11,9 +11,9 @@ document.documentElement.classList.add("js");
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>下载 · 符卡作业簿</title>
-  <meta name="description" content="下载符卡作业簿 v1.2.3：Windows 安装包，含校验和、系统要求与授权说明。" />
+  <meta name="description" content="符卡作业簿下载：新版发布后不推荐再下载旧版本，建议尝试新版本。含校验和、系统要求与授权说明。" />
   <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213snow2" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
 </head>
 <body>
   <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
@@ -56,40 +56,76 @@ document.documentElement.classList.add("js");
         <a href="features.html">功能</a>
         <a href="download.html">下载</a>
         <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="download.html">前往下载</a>
+        <a class="nav-cta" href="index.html#whats-next">新版预告</a>
       </nav>
     </div>
   </header>
+
+  <div class="legacy-banner" role="note">
+    <div class="container">
+      <span class="legacy-tag">旧版提示</span>
+      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
+      <a class="legacy-link" href="index.html#whats-next">查看新版预告</a>
+    </div>
+  </div>
 
   <main>
     <section class="download-hero">
       <div class="container">
         <h1>下载</h1>
-        <p>版本 v1.2.3 · 2026-12-13 · Windows 10 / 11 (x64)</p>
+        <p class="download-state">新版即将发布 · 当前页面展示的是旧版 v1.2.3；新版发布后，不推荐用户再下载旧版本，建议尝试新版本。</p>
+        <div class="countdown download-countdown" data-countdown role="timer"
+             aria-live="off" aria-label="新版发布倒计时">
+          <div class="countdown-cell"><b data-cd="days">00</b><span>天</span></div>
+          <div class="countdown-cell"><b data-cd="hours">00</b><span>小时</span></div>
+          <div class="countdown-cell"><b data-cd="minutes">00</b><span>分</span></div>
+          <div class="countdown-cell"><b data-cd="seconds">00</b><span>秒</span></div>
+        </div>
+        <p class="countdown-caption" data-countdown-caption>距新版发布</p>
+        <p class="countdown-eta" data-release-eta>预计 12 月 17 日 23:00（北京时间）</p>
       </div>
     </section>
 
     <section class="section" style="padding-top:10px">
       <div class="container">
         <div class="dl-grid">
-          <article class="dl-card reveal">
-            <h3>安装包 · Setup</h3>
-            <div class="meta">SpellCardHomework-Setup-1.2.3.exe · 约 61.0 MiB</div>
-            <div class="hash">SHA256 852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164
-              <div style="margin-top:8px">
-                <button class="copy-btn" data-copy="852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164">复制校验和</button>
+          <!-- 新版发布后：把这张卡片的占位信息换成正式版本 / 文件名 / SHA256 / 两个下载地址。 -->
+          <article class="dl-card dl-card-new reveal">
+            <span class="badge badge-coming">NEW · 即将开放</span>
+            <h3>新版安装包</h3>
+            <div class="meta">版本号、文件大小、SHA256 与下载通道将在发布时公布</div>
+            <div class="hash hash-pending">SHA256 · 待公布</div>
+            <div class="actions">
+              <button class="btn btn-primary" type="button" disabled>GitHub 下载 · 即将开放</button>
+              <button class="btn btn-gitee" type="button" disabled>Gitee 下载 · 即将开放</button>
+            </div>
+            <p class="dl-note">新版细节暂未公开。发布后，本卡片会更新为正式下载入口。</p>
+          </article>
+
+          <article class="dl-card dl-card-legacy reveal">
+            <span class="badge badge-legacy">旧版 · 不推荐下载</span>
+            <h3>旧版安装包 · v1.2.3</h3>
+            <div class="meta">SpellCardHomework-Setup-1.2.3.exe · 约 61.0 MiB · 2026-12-13</div>
+            <p class="legacy-warning">
+              新版发布后，不推荐用户再下载旧版本，建议尝试新版本。已安装旧版的用户可继续使用。
+            </p>
+            <details class="legacy-details">
+              <summary>仍要下载旧版</summary>
+              <div class="hash">SHA256 852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164
+                <div style="margin-top:8px">
+                  <button class="copy-btn" data-copy="852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164">复制校验和</button>
+                </div>
               </div>
-            </div>
-            <div class="actions">
-              <a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">GitHub 下载</a>
-              <a class="btn btn-gitee" href="https://gitee.com/jerry6663/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">Gitee 下载<span class="mini">国内推荐</span></a>
-            </div>
-            <div class="actions">
-              <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest" target="_blank" rel="noopener">GitHub 发布页</a>
-              <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/tag/v1.2.3" target="_blank" rel="noopener">Gitee 发布页</a>
-            </div>
-            <p class="dl-note">两个渠道提供同一个安装包，SHA256 一致；若某个渠道暂时打不开，请换另一个。</p>
-        <p class="dl-note">1.2.3 安装包已构建；GitHub / Gitee Release 稍后发布，校验和以本页为准。</p>
+              <div class="actions">
+                <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">GitHub 下载旧版</a>
+                <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">Gitee 下载旧版<span class="mini">国内推荐</span></a>
+              </div>
+              <div class="actions">
+                <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest" target="_blank" rel="noopener">GitHub 发布页</a>
+                <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/tag/v1.2.3" target="_blank" rel="noopener">Gitee 发布页</a>
+              </div>
+              <p class="dl-note">两个渠道提供同一个安装包，SHA256 一致；若某个渠道暂时打不开，请换另一个。</p>
+            </details>
           </article>
         </div>
 
@@ -99,9 +135,8 @@ document.documentElement.classList.add("js");
           新机/干净 Windows 用户仍可试用 3 天；试用防重置标记会跨卸载保留。
         </div>
         <div class="notice reveal" style="margin-top:12px;border-color:rgba(232,196,106,.55)">
-          <b>1.2.3 金线启程：</b>经典与晨午宵启动图底部加入金线进度和真实阶段文字；
-          授权/首启交接，最短 1.5 秒后淡出；更新说明只保留当前 2 页：金线启程、雪见。覆盖升级不再重置设置/授权。
-          自动更新先问 GitHub，10 秒无响应才切 Gitee。
+          <b>旧版说明：</b>下方安装步骤、授权、系统要求与更新说明仍对应当前 v1.2.3 旧版；
+          新版发布后，本页会更新为新的版本信息、校验和与安装说明。
         </div>
       </div>
     </section>
@@ -290,8 +325,8 @@ document.documentElement.classList.add("js");
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261213snow2"></script>
+  <script src="assets/js/site-config.js?v=20261216event1"></script>
+  <script src="assets/js/main.js?v=20261216event1"></script>
   <script src="assets/js/wechat-guard.js?v=20261124a"></script>
 </body>
 </html>
-

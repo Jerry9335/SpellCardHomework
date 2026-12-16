@@ -94,9 +94,9 @@
 
     // 0 远 / 1 中 / 2 近：尺寸、亮度、速度、风感逐层增强。
     var PROFILE = [
-      { dot: true, size0: 4, size1: 11, alpha0: 0.22, alpha1: 0.42, vy0: 0.18, vy1: 0.36, wind: 0.35, sway: 0.18 },
-      { dot: false, size0: 16, size1: 28, alpha0: 0.34, alpha1: 0.58, vy0: 0.36, vy1: 0.72, wind: 0.75, sway: 0.38 },
-      { dot: false, size0: 28, size1: 50, alpha0: 0.52, alpha1: 0.84, vy0: 0.55, vy1: 1.15, wind: 1.1, sway: 0.62 }
+      { dot: true, size0: 3, size1: 8, alpha0: 0.16, alpha1: 0.30, vy0: 0.18, vy1: 0.36, wind: 0.35, sway: 0.18 },
+      { dot: false, size0: 10, size1: 20, alpha0: 0.22, alpha1: 0.42, vy0: 0.36, vy1: 0.72, wind: 0.75, sway: 0.34 },
+      { dot: false, size0: 18, size1: 34, alpha0: 0.32, alpha1: 0.58, vy0: 0.55, vy1: 1.15, wind: 1.1, sway: 0.52 }
     ];
 
     function pick(arr) { return arr[(Math.random() * arr.length) | 0]; }
@@ -131,7 +131,7 @@
       canvas.style.height = h + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var count = Math.round(Math.min(260, Math.max(110, (w * h) / 9000)));
+      var count = Math.round(Math.min(200, Math.max(90, (w * h) / 11000)));
       layers = [[], [], []];
       for (var i = 0; i < count; i++) {
         var r = Math.random();
@@ -277,6 +277,244 @@
   function initYear() {
     document.querySelectorAll("[data-year]").forEach(function (el) {
       el.textContent = new Date().getFullYear();
+    });
+  }
+
+  /* ------------------------------ 新版发布预告 ------------------------------ */
+  var COUNTDOWN_TIMER = null;
+  var HERO_STATE = null;
+
+  function releaseConfig() {
+    return window.SPELLCARD_SITE || {};
+  }
+
+  function releaseTargetTime() {
+    var value = Date.parse(String(releaseConfig().nextReleaseAt || ""));
+    return isFinite(value) ? value : 0;
+  }
+
+  function pad2(value) {
+    return (value < 10 ? "0" : "") + value;
+  }
+
+  function updateReleaseWidgets() {
+    var cfg = releaseConfig();
+    var target = releaseTargetTime();
+    var now = Date.now();
+    var total = target ? Math.max(0, target - now) : 0;
+    var seconds = Math.floor(total / 1000);
+    var days = Math.floor(seconds / 86400);
+    seconds -= days * 86400;
+    var hours = Math.floor(seconds / 3600);
+    seconds -= hours * 3600;
+    var minutes = Math.floor(seconds / 60);
+    seconds -= minutes * 60;
+    var reached = target > 0 && now >= target;
+    var values = { days: days, hours: hours, minutes: minutes, seconds: seconds };
+
+    document.querySelectorAll("[data-countdown]").forEach(function (box) {
+      Object.keys(values).forEach(function (key) {
+        var cell = box.querySelector('[data-cd="' + key + '"]');
+        if (cell) cell.textContent = pad2(values[key]);
+      });
+      box.setAttribute("data-state", reached ? "reached" : "waiting");
+      if (target) {
+        box.setAttribute(
+          "aria-label",
+          "距新版发布还有 " + days + " 天 " + hours + " 小时 " + minutes + " 分钟"
+        );
+      }
+    });
+
+    document.querySelectorAll("[data-countdown-caption]").forEach(function (el) {
+      el.textContent = reached
+        ? String(cfg.nextReleaseReachedLabel || "发布时刻已到")
+        : String(cfg.nextReleaseLabel || "距新版发布");
+    });
+
+    var eta = String(cfg.nextReleaseEta || "");
+    if (eta) {
+      document.querySelectorAll("[data-release-eta]").forEach(function (el) {
+        el.textContent = eta;
+      });
+    }
+  }
+
+  function syncReleaseTicker() {
+    if (!document.querySelector("[data-countdown]")) {
+      if (COUNTDOWN_TIMER) {
+        clearInterval(COUNTDOWN_TIMER);
+        COUNTDOWN_TIMER = null;
+      }
+      return;
+    }
+    updateReleaseWidgets();
+    if (!COUNTDOWN_TIMER) COUNTDOWN_TIMER = setInterval(updateReleaseWidgets, 1000);
+  }
+
+  /* ------------------------------ 首页 Hero 轮播 ------------------------------ */
+  function initHeroCarousel() {
+    if (HERO_STATE && HERO_STATE.cleanup) HERO_STATE.cleanup();
+    HERO_STATE = null;
+
+    var root = document.querySelector(".hero-carousel");
+    if (!root) return;
+
+    var track = root.querySelector(".hero-track");
+    var slides = Array.prototype.slice.call(root.querySelectorAll(".hero-slide"));
+    if (!track || slides.length < 2) return;
+
+    var dots = Array.prototype.slice.call(root.querySelectorAll("[data-hero-dot]"));
+    var prev = root.querySelector("[data-hero-prev]");
+    var next = root.querySelector("[data-hero-next]");
+    var pause = root.querySelector("[data-hero-pause]");
+    var count = root.querySelector("[data-hero-count]");
+    var interval = Math.max(4000, parseInt(releaseConfig().heroIntervalMs, 10) || 8000);
+    var state = {
+      index: 0,
+      timer: null,
+      hovered: false,
+      focused: false,
+      paused: false
+    };
+
+    if (pause && reduceMotion) pause.hidden = true;
+
+    function schedule() {
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+      if (reduceMotion || state.paused || state.hovered || state.focused || document.hidden) return;
+      state.timer = setTimeout(function () {
+        go(state.index + 1);
+      }, interval);
+    }
+
+    function render() {
+      track.style.transform = "translate3d(-" + (state.index * 100) + "%, 0, 0)";
+      slides.forEach(function (slide, i) {
+        var active = i === state.index;
+        slide.classList.toggle("is-active", active);
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+        if (active) slide.removeAttribute("inert");
+        else slide.setAttribute("inert", "");
+      });
+      dots.forEach(function (dot, i) {
+        var active = i === state.index;
+        dot.classList.toggle("is-active", active);
+        dot.setAttribute("aria-current", active ? "true" : "false");
+      });
+      root.classList.toggle("is-event", state.index === 0);
+      if (count) count.textContent = pad2(state.index + 1) + " / " + pad2(slides.length);
+      if (pause) {
+        pause.setAttribute("aria-pressed", state.paused ? "true" : "false");
+        pause.setAttribute("aria-label", state.paused ? "继续自动切换" : "暂停自动切换");
+        pause.textContent = state.paused ? "▶" : "⏸";
+      }
+    }
+
+    function go(index) {
+      state.index = ((index % slides.length) + slides.length) % slides.length;
+      render();
+      schedule();
+    }
+
+    function onVisibility() {
+      if (document.hidden) {
+        if (state.timer) {
+          clearTimeout(state.timer);
+          state.timer = null;
+        }
+      } else {
+        schedule();
+      }
+    }
+
+    if (prev) prev.addEventListener("click", function () { go(state.index - 1); });
+    if (next) next.addEventListener("click", function () { go(state.index + 1); });
+    dots.forEach(function (dot, i) {
+      dot.addEventListener("click", function () { go(i); });
+    });
+    if (pause) {
+      pause.addEventListener("click", function () {
+        state.paused = !state.paused;
+        render();
+        schedule();
+      });
+    }
+    root.querySelectorAll("[data-hero-goto]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = parseInt(button.getAttribute("data-hero-goto"), 10);
+        if (!isNaN(target)) go(target);
+      });
+    });
+    root.addEventListener("mouseenter", function () {
+      state.hovered = true;
+      schedule();
+    });
+    root.addEventListener("mouseleave", function () {
+      state.hovered = false;
+      schedule();
+    });
+    root.addEventListener("focusin", function () {
+      state.focused = true;
+      schedule();
+    });
+    root.addEventListener("focusout", function () {
+      state.focused = false;
+      schedule();
+    });
+    root.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        go(state.index - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        go(state.index + 1);
+      }
+    });
+
+    var touchStartX = null;
+    var touchStartY = null;
+    root.addEventListener("touchstart", function (event) {
+      if (event.touches.length !== 1) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+    root.addEventListener("touchend", function (event) {
+      if (touchStartX === null) return;
+      var touch = event.changedTouches[0];
+      var dx = touch.clientX - touchStartX;
+      var dy = touch.clientY - touchStartY;
+      touchStartX = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(state.index + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", onVisibility);
+
+    HERO_STATE = {
+      go: function (index) { go(index); },
+      cleanup: function () {
+        if (state.timer) {
+          clearTimeout(state.timer);
+          state.timer = null;
+        }
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+    };
+
+    render();
+    schedule();
+  }
+
+  function initHeroHashBridge() {
+    document.addEventListener("click", function (event) {
+      var anchor = event.target && event.target.closest
+        ? event.target.closest('a[href$="#whats-next"]')
+        : null;
+      if (!anchor || !HERO_STATE) return;
+      HERO_STATE.go(0);
     });
   }
 
@@ -467,6 +705,8 @@
     initReveal();
     initCopy();
     initYear();
+    syncReleaseTicker();
+    initHeroCarousel();
   }
 
   function initRouter() {
@@ -543,7 +783,10 @@
     initReveal();
     initCopy();
     initYear();
+    syncReleaseTicker();
+    initHeroCarousel();
     initBgm();
     initRouter();
+    initHeroHashBridge();
   });
 })();

@@ -13,7 +13,7 @@ document.documentElement.classList.add("js");
   <title>功能介绍 · 符卡作业簿</title>
   <meta name="description" content="符卡作业簿的功能介绍：截屏识别、公式渲染、AI 作答、全自动网页答题、香火钱账本与一机一码授权。" />
   <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261213snow2" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
 </head>
 <body>
   <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
@@ -56,10 +56,18 @@ document.documentElement.classList.add("js");
         <a href="features.html">功能</a>
         <a href="download.html">下载</a>
         <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="download.html">前往下载</a>
+        <a class="nav-cta" href="index.html#whats-next">新版预告</a>
       </nav>
     </div>
   </header>
+
+  <div class="legacy-banner" role="note">
+    <div class="container">
+      <span class="legacy-tag">旧版提示</span>
+      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
+      <a class="legacy-link" href="index.html#whats-next">查看新版预告</a>
+    </div>
+  </div>
 
   <main>
     <section class="page-hero">
@@ -292,7 +300,8 @@ document.documentElement.classList.add("js");
 
     <section class="section">
       <div class="container" style="text-align:center">
-        <a class="btn btn-primary reveal" href="download.html">前往下载 v1.2.3</a>
+        <a class="btn btn-primary reveal" href="index.html#whats-next">查看新版预告</a>
+        <a class="btn btn-ghost reveal" href="download.html">旧版下载说明</a>
         <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
         <a class="btn btn-ghost reveal" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
       </div>
@@ -328,7 +337,8 @@ document.documentElement.classList.add("js");
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261213snow2"></script>
+  <script src="assets/js/site-config.js?v=20261216event1"></script>
+  <script src="assets/js/main.js?v=20261216event1"></script>
   <script src="assets/js/wechat-guard.js?v=20261124a"></script>
 </body>
 </html>
