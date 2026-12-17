@@ -61,7 +61,7 @@
 
 #### 4.2 更新检查、下载与安装
 
-Codex 默认每小时自动检查一次，也可手动检查。程序访问你配置的渠道：默认 GitHub Releases API（`Jerry9335/SpellCardHomework`），失败后访问 Gitee Releases API（`jerry6663/SpellCardHomework`）；使用自定义清单时访问该 HTTPS 地址。请求会向相应托管方发送常规网络信息（IP、User-Agent、时间、请求路径），**不会附带题目、答案、截图、API Key、授权文件、账本或学习进度**。
+Codex 默认每小时自动检查一次，也可手动检查。程序访问你配置的渠道：默认优先 GitHub Releases API（`Jerry9335/SpellCardHomework`）；若配置或保留了旧版 Gitee 回退，也可能查询 Gitee Releases API（`jerry6663/SpellCardHomework`）；使用自定义清单时访问该 HTTPS 地址。**自 Codex 2.0 起，Gitee 仓库停更于旧的符卡作业簿 1.2.3，不再提供 Codex 新版本或安装包；Codex 的持续发布与下载渠道只有 GitHub Releases。** 对此给 Gitee 用户带来的不便，我们深表歉意。请求会向相应托管方发送常规网络信息（IP、User-Agent、时间、请求路径），**不会附带题目、答案、截图、API Key、授权文件、账本或学习进度**。
 
 你确认后会下载安装包到本机并校验 SHA256；校验失败的包不会被执行。安装和卸载由 Inno Setup 安装器在本机进行。GitHub/Gitee 访问日志由各自运营方管理。
 
@@ -125,7 +125,7 @@ Codex 默认每小时自动检查一次，也可手动检查。程序访问你�
 
 通过仓库 Issues 联系作者（请勿公开敏感信息）：  
 GitHub：<https://github.com/Jerry9335/SpellCardHomework/issues>  
-Gitee：<https://gitee.com/jerry6663/SpellCardHomework/issues>  
+Gitee 旧版仓库（停更于符卡作业簿 1.2.3，作为历史归档；不保证继续处理 Issues）：<https://gitee.com/jerry6663/SpellCardHomework>
 或使用仓库历史/EULA 中公开的作者邮箱。仅在涉及隐私或安全、不宜公开时私信；一般问题优先 Issue。
 
 ---
@@ -180,7 +180,7 @@ Listing models or checking balance sends only the API key and necessary request,
 
 #### 4.2 Update checks, downloads and installation
 
-Codex checks hourly by default and on demand. It contacts your configured channel: GitHub Releases API (`Jerry9335/SpellCardHomework`) by default, then Gitee Releases API (`jerry6663/SpellCardHomework`) if GitHub fails; a custom manifest contacts that HTTPS URL. Requests disclose ordinary network metadata (IP, User-Agent, time, path) to the host. They do **not** include questions, answers, screenshots, API keys, licence files, ledgers or study progress.
+Codex checks hourly by default and on demand. It prefers the configured GitHub Releases API (`Jerry9335/SpellCardHomework`); a configuration or legacy fallback may also query the Gitee Releases API (`jerry6663/SpellCardHomework`); a custom manifest contacts that HTTPS URL. **From Codex 2.0 onward the Gitee repository is frozen at the old SpellCard Homework 1.2.3 and no longer carries new Codex versions or installers; GitHub Releases is the only continuously maintained release and download channel.** We sincerely apologise for the inconvenience to Gitee users. Requests disclose ordinary network metadata (IP, User-Agent, time, path) to the host. They do **not** include questions, answers, screenshots, API keys, licence files, ledgers or study progress.
 
 After you confirm, the installer is downloaded locally and checked against SHA256; a mismatching file is not executed. Installation/uninstallation runs locally through Inno Setup. Access logs at GitHub/Gitee are controlled by those providers.
 
@@ -244,5 +244,5 @@ This policy is updated as features change; the current version lives in `PRIVACY
 
 Reach authors through repository issues (never post sensitive data):  
 GitHub: <https://github.com/Jerry9335/SpellCardHomework/issues>  
-Gitee: <https://gitee.com/jerry6663/SpellCardHomework/issues>  
+Gitee legacy repository (frozen at SpellCard Homework 1.2.3 as a historical archive; Issues are not guaranteed to be monitored): <https://gitee.com/jerry6663/SpellCardHomework>
 Or use the public author email in repository history / EULA for private privacy or security matters. General questions belong in Issues.

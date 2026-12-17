@@ -89,6 +89,28 @@ class UpdateReleaseReadinessTests(unittest.TestCase):
             self.assertLess(text.index("count.getloli.com/@SpellCardHomework"), text.index("## 截图" if name == "README.md" else "## Screenshots"))
             self.assertGreater(text.index("api.star-history.com/chart"), text.index("## Star History"))
 
+    def test_gitee_archive_notice_is_in_both_readmes_and_every_website_page(self):
+        published = ROOT / "docs"
+        if not (published / "assets" / "img").is_dir():
+            published = ROOT / "website"
+        zh = (ROOT / "README.md").read_text(encoding="utf-8")
+        en = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        for needle in ("Gitee 停更说明", "1.2.3", "348.6 MB", "100 MB", "深表歉意", "唯一持续更新"):
+            self.assertIn(needle, zh)
+        for needle in ("Gitee archive notice", "1.2.3", "348.6 MB", "100 MB", "sincerely apologise", "only continuously updated"):
+            self.assertIn(needle, en)
+        for page in sorted(published.glob("*.html")):
+            html = page.read_text(encoding="utf-8")
+            self.assertIn('class="archive-notice"', html, f"{page.name}: top Gitee notice missing")
+            self.assertIn("Gitee 仓库停更于旧的符卡作业簿 1.2.3", html, page.name)
+            self.assertIn("深表歉意", html, page.name)
+            self.assertIn("348.6 MB", html, page.name)
+            self.assertIn("100 MB", html, page.name)
+            self.assertNotIn("失败回退 Gitee", html, page.name)
+        dl = (published / "download.html").read_text(encoding="utf-8")
+        self.assertNotIn("从 Gitee Releases 下载", dl)
+        self.assertIn("Gitee：仅旧版 1.2.3 归档", dl)
+
 
 if __name__ == "__main__":
     unittest.main()

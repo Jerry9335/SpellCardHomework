@@ -23,6 +23,12 @@
 
 [中文说明](./README.md) · [Website / Download](https://jerry9335.github.io/SpellCardHomework/) · [Releases](https://github.com/Jerry9335/SpellCardHomework/releases) · [Privacy Policy](./PRIVACY.md)
 
+> [!IMPORTANT]
+> **Gitee archive notice — effective with SpellCard Codex 2.0**  
+> The unified SpellCard Codex installer is about **348.6 MB**, which exceeds Gitee Releases' **100 MB per-attachment limit**. The new installer and checksum therefore cannot be distributed in full on Gitee Releases. **The Gitee repository will stop being updated at the old SpellCard Homework 1.2.3 version** and will no longer receive Codex 2.0 or later source, documentation, installers or updates.  
+> **From Codex 2.0 onward, GitHub is the only continuously updated release and official download channel.** Gitee retains SpellCard Homework 1.2.3 and earlier Releases as a historical archive. Please use [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) for new versions, the [GitHub repository](https://github.com/Jerry9335/SpellCardHomework) for source and issue reports.  
+> **We sincerely apologise for the inconvenience this causes to Gitee users.** Thank you for your understanding and for staying with us.
+
 ![SpellCard Codex splash](docs/assets/img/codex-splash.jpg)
 
 **SpellCard Codex is a non-commercial Touhou Project fan-made desktop suite for Windows 10 / 11.** It is not one oversized window. It is a library that keeps two books together: **SpellCard Homework** remains Volume I, and **SpellCard Lexicon** is Volume II. The Codex shell is the shared entrance, tray, mini capsule, settings center and updater.
@@ -90,19 +96,19 @@ See the [website features page](https://jerry9335.github.io/SpellCardHomework/fe
 - **Unified tray and mini capsule**: one tray icon for the suite. The 88×88 capsule is draggable and expands a six-action menu on hover. Left click returns to the last view; right click jumps to Hall, Homework, Lexicon, Settings, About or Exit. Multi-monitor changes are kept inside a visible work area.
 - **Unified settings center**: switch the target between **Codex / Homework / Lexicon** at the top; each book's native settings panel is embedded in the same container. Codex settings are a draft until **Save**: closing with unsaved edits asks first.
 - **Books return to the shelf**: going back to the hall lets the books quit normally and flush state; each book can instead be allowed to stay in the background. Exiting Codex asks managed books to save and quit before any forced cleanup.
-- **Unified updates**: Codex checks the release channel for the complete suite. It checks hourly by default, tries GitHub first and falls back to Gitee. A newer release opens the update window and raises a notification.
+- **Unified updates**: Codex checks the release channel for the complete suite. It checks hourly by default and gets new versions from GitHub Releases (since Codex 2.0 the Gitee repository is frozen and is no longer a source of new versions). A newer release opens the update window and raises a notification.
 - **A letter after upgrading**: on the first launch after an update, the bundled release notes for that version are shown in a window pinned above all other windows. They do not steal keyboard focus and can be dismissed normally.
 - **About and thanks**: the About Program / About Authors / Thanks pages were rewritten for Codex, including users, contributors and companions of both books.
 
 ### How updates work
 
-1. **Automatic check** — enabled by default on first launch and at the configured interval. It reads release metadata from GitHub Releases, Gitee Releases or a user-supplied HTTPS manifest. Metadata only: nothing is installed automatically.
+1. **Automatic check** — enabled by default on first launch and at the configured interval. It reads release metadata from GitHub Releases or a user-supplied HTTPS manifest. Metadata only: nothing is installed automatically. Gitee only holds the frozen Homework 1.2.3 archive and no longer produces Codex releases.
 2. **You choose to fetch** — the update window shows version, date, notes and estimated size. Click **Fetch the new issue and update** to download.
 3. **Parallel Range download** — 8 threads by default, configurable 1–32; servers without Range support fall back to a single stream. Incomplete part files may resume when the target and configuration are unchanged.
 4. **SHA256 required** — the manifest must provide a valid SHA256; the downloaded installer is verified before it can run. The release page also ships `SpellCardCodex-Setup-2.0.0.exe.sha256` for manual verification.
 5. **You confirm installation** — after verification the button becomes **Seal the luggage, exit and install**. Updates are deliberately semi-automatic: download and installation each require your click, never a silent forced install. The helper waits for Codex to exit, runs the unified Inno Setup installer, then relaunches Codex. The first launch of the new version displays its release notes on top.
 
-> Download official builds only from this repository's GitHub or Gitee Releases. Every installer must carry a matching SHA256.
+> Download official Codex builds only from this repository's [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases). Gitee holds only the historical archive of Homework 1.2.3. Every installer must carry a matching SHA256.
 
 ## SpellCard Homework · Volume I
 
@@ -127,7 +133,7 @@ See the [website features page](https://jerry9335.github.io/SpellCardHomework/fe
 
 ### Installer (recommended)
 
-Download from [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) or [Gitee Releases](https://gitee.com/jerry6663/SpellCardHomework/releases):
+Download from **[GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases)** (Codex is released on GitHub only; Gitee stopped at the old Homework 1.2.3):
 
 - `SpellCardCodex-Setup-2.0.0.exe` — unified installer (Inno Setup);
 - `SpellCardCodex-Setup-2.0.0.exe.sha256` — checksum in `SHA256  filename` format.
@@ -144,11 +150,12 @@ Windows 10/11 x64 and Python 3.10+ (built and tested here on Python 3.12).
 
 ```powershell
 git clone https://github.com/Jerry9335/SpellCardHomework.git
-# or: git clone https://gitee.com/jerry6663/SpellCardHomework.git
 cd SpellCardHomework
 python -m pip install pillow winotify
 python codex.pyw
 ```
+
+> The Gitee repository is frozen at SpellCard Homework 1.2.3 and no longer receives Codex source. Clone Codex 2.0 and later from GitHub; the old source can still be reviewed in the [legacy Gitee repository](https://gitee.com/jerry6663/SpellCardHomework) history at v1.2.3.
 
 You can also run one book directly: `python books\homework\app.pyw` (with its own runtime dependencies and licence) or `python books\lexicon\app.pyw`. Source mode does not modify your real login autostart. Registry and settings tests should use temporary directories as described in `tests/` and `PRIVACY.md`.
 
@@ -156,7 +163,7 @@ You can also run one book directly: `python books\homework\app.pyw` (with its ow
 
 - Codex has no account system, ads, analytics or crash-reporting SDK and does not upload your settings, ledger or progress to an author-operated server.
 - API keys are encrypted locally with Windows DPAPI bound to the current Windows user. Model requests send question text or screenshots only to the provider you configure.
-- Update checks contact only the configured release channel (GitHub / Gitee). The website is static with no third-party analytics; background-music state lives only in this tab's `sessionStorage`.
+- Update checks contact the configured release channel; from Codex 2.0 the only continuously updated channel is GitHub Releases, while Gitee keeps the frozen Homework 1.2.3 archive. The website is static with no third-party analytics; background-music state lives only in this tab's `sessionStorage`.
 - Read **[PRIVACY.md](./PRIVACY.md)** (Chinese and English) for the complete data inventory, network scenarios, retention/deletion instructions, minors notice and contact details.
 
 ## Build from source
@@ -193,7 +200,7 @@ SpellCardHomework/                 ← existing repository name, now SpellCard C
 ├─ tests/                         Codex shell, updater, lifecycle and Chaoxing regressions
 ├─ tools/                         build scripts, launcher source and update-manifest generator
 ├─ installer/                     unified Inno Setup script, EULA and version metadata
-├─ docs/                          static website (ready for GitHub Pages / Gitee Pages)
+├─ docs/                          static website (kept current on GitHub Pages; Gitee Pages is frozen with the old release)
 ├─ README.md / README.en.md       Chinese and English documentation
 ├─ PRIVACY.md                     bilingual privacy policy
 └─ LICENSE                        MIT for code; art assets are excluded
@@ -209,7 +216,7 @@ SpellCardHomework/                 ← existing repository name, now SpellCard C
 ## Contact
 
 - GitHub Issues: <https://github.com/Jerry9335/SpellCardHomework/issues>
-- Gitee Issues: <https://gitee.com/jerry6663/SpellCardHomework/issues>
+- Gitee repository (legacy 1.2.3 archive, no longer updated): <https://gitee.com/jerry6663/SpellCardHomework>. For Codex issues please use GitHub Issues above; Gitee Issues are not guaranteed to be monitored.
 - Author email: see [PRIVACY.md](./PRIVACY.md) and the installer EULA.
 
 **Two grimoires, one page at a time. Welcome back to SpellCard Codex.**

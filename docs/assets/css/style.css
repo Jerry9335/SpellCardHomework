@@ -76,6 +76,15 @@ button { font: inherit; }
 .nav .nav-cta:hover { background: linear-gradient(135deg, #f36a76, #c13b51); color: #fff; }
 .nav-toggle { display: none; margin-left: auto; background: transparent; border: 1px solid var(--line); color: var(--gold-2); border-radius: 10px; padding: 7px 12px; cursor: pointer; }
 
+/* Gitee 旧版停更公告：全站顶部显眼但克制 */
+.archive-notice { position: relative; z-index: 30; border-bottom: 1px solid rgba(229, 87, 98, .32); background: linear-gradient(90deg, rgba(119, 32, 49, .88), rgba(66, 38, 46, .92) 48%, rgba(34, 29, 42, .94)); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); }
+.archive-notice .wrap { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0 11px; color: #f3e4de; font-size: 13px; line-height: 1.75; }
+.archive-notice .seal { flex: none; margin-top: 2px; padding: 1px 9px; border: 1px solid rgba(255, 180, 186, .46); border-radius: 999px; background: rgba(229, 87, 98, .2); color: #ffd5d8; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; }
+.archive-notice strong { color: #fff0d0; font-weight: 600; }
+.archive-notice a { color: #ffe4a8; text-decoration: underline; text-underline-offset: 3px; }
+.archive-notice a:hover { color: #fff; }
+.archive-notice .sorry { color: #ffccd0; white-space: nowrap; }
+
 /* ---------- 通用布局 ---------- */
 .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
 .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
@@ -302,6 +311,9 @@ tr:last-child td { border-bottom: 0; }
   .letter { padding: 34px 22px 28px; }
   .footer-grid { flex-direction: column; }
   .scroll-cue { display: none; }
+  .archive-notice .wrap { display: block; padding: 10px 0 11px; font-size: 12.5px; line-height: 1.8; }
+  .archive-notice .seal { display: inline-block; margin: 0 0 4px; }
+  .archive-notice .sorry { white-space: normal; }
 }
 @media (max-width: 430px) {
   .dl-meta, .req-grid { grid-template-columns: 1fr; }

@@ -23,6 +23,12 @@
 
 [README English](./README.en.md) · [官网 / 下载](https://jerry9335.github.io/SpellCardHomework/) · [Releases](https://github.com/Jerry9335/SpellCardHomework/releases) · [隐私政策](./PRIVACY.md)
 
+> [!IMPORTANT]
+> **Gitee 停更说明（自符卡 Codex 2.0 起）**  
+> 由于符卡 Codex 的统一安装包约 **348.6 MB**，超过了 Gitee 发行版 **单个附件 100 MB** 的上限，无法在 Gitee Releases 完整提供新版本的安装包与校验文件，**Gitee 仓库将从旧的符卡作业簿 1.2.3 版本停更**，不再跟进 Codex 2.0 及之后的源码、文档、安装包与更新。  
+> **Codex 2.0 起，GitHub 是唯一持续更新与正式下载渠道**；Gitee 上旧版符卡作业簿 1.2.3 及更早的 Releases 会作为历史归档保留。请前往 [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) 下载新版、查看 [GitHub 仓库](https://github.com/Jerry9335/SpellCardHomework) 与提交反馈。  
+> **对于因此给 Gitee 用户带来的不便，我们深表歉意。** 谢谢你们一直以来的理解与陪伴。
+
 ![符卡 Codex 启动图](docs/assets/img/codex-splash.jpg)
 
 **符卡 Codex 是一个面向 Windows 10 / 11 的东方 Project 非商业同人桌面套件。** 它不是一个把功能全部揉在一起的大窗口，而是一座统一的书库：`符卡作业簿`仍是第一卷，`符卡单词簿`是第二卷，主程序负责把两册书好好收在一起。
@@ -90,19 +96,19 @@
 - **统一托盘与小窗**：系统托盘统一归 Codex；大厅可见时也能从托盘唤回。88×88 小窗可拖动、悬停展开胶囊；左键回到最后停留的界面，右键直接选择大厅、作业簿、单词簿、设置、关于或退出。多显示器拔插后也会回到可见工作区。
 - **统一设置中心**：顶部可切换「符卡 Codex / 符卡作业簿 / 符卡单词簿」，两册书的原生设置面板嵌入同一容器。Codex 自己的开机自启、小窗、后台提醒、主题、更新设置采用草稿：点「记入卷宗」才保存生效，关闭前确认，不留下半保存状态。
 - **书页归架**：返回大厅后两册书默认正常退出并收好状态；可分别允许某册书留在后台待命。退出 Codex 会先请所有托管中的书保存退出，超时才强制结束，不会留下需手动二次关闭的窗口。
-- **统一更新**：由 Codex 检查整套发行版，不再让两册书各查各的。默认每小时自动检查一次，优先 GitHub，失败再走 Gitee；发现新版本会打开更新窗口并提示。
+- **统一更新**：由 Codex 检查整套发行版，不再让两册书各查各的。默认每小时自动检查一次，从 GitHub Releases 获取新版本（自 Codex 2.0 起 Gitee 已停更，不再作为新版本来源）；发现新版本会打开更新窗口并提示。
 - **升级后的信**：更新到新版本后第一次启动，Codex 会把随包内置的版本更新说明置于所有窗口最上层。它不抢键盘焦点，也不挡着不让关；你亲手合上之前，它都会保持置顶。
 - **关于与致谢**：关于程序、关于作者、感谢同行三页已在 Codex 中重写；两册书的使用者、贡献者与陪伴者都被认真记住。
 
 ### 更新是怎么工作的
 
-1. **自动检查**：默认开启，首次启动后及之后按间隔检查 GitHub Releases / Gitee Releases（或用户配置的 HTTPS 清单）。只读取版本信息与发布说明，不自动下载安装。
+1. **自动检查**：默认开启，首次启动后及之后按间隔检查 GitHub Releases（或用户配置的 HTTPS 清单）。只读取版本信息与发布说明，不自动下载安装。Gitee 上只有停在 1.2.3 的旧版作业簿，不再产生 Codex 新版本。
 2. **你决定取回**：更新窗口显示版本、发布时间、更新说明、预计大小；点「取回新刊并更新」后开始下载。
 3. **多线程与续传**：支持 HTTP Range 分片并发，默认 8 线程，可设 1–32；服务器不支持 Range 自动回退单线程。中断可在配置不变时续传未完成分片。
 4. **SHA256 校验**：清单必须带合法 SHA256；下载完成先校验，校验失败不会执行。发布页同时提供 `SpellCardCodex-Setup-2.0.0.exe.sha256` 供你手动核对。
 5. **确认后安装**：校验通过后按钮变为「封好行李，退出并安装」。这是半自动更新——**下载与安装都需要你点一次**，不是后台静默强装。安装助手会等 Codex 退出、以 Inno Setup 覆盖安装整套软件，再重新启动 Codex；新版本首次启动便展示更新说明。
 
-> 请从本仓库 Releases（GitHub 或 Gitee）获取正式安装包。不要从来路不明的第三方网盘运行管理员安装程序。
+> 请从本仓库的 [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) 获取 Codex 正式安装包与校验文件。Gitee 上只有旧版作业簿 1.2.3 的历史归档；不要从来路不明的第三方网盘运行管理员安装程序。
 
 ## 符卡作业簿 · 第一卷
 
@@ -127,7 +133,7 @@
 
 ### 使用安装包（推荐）
 
-从 [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) 或 [Gitee Releases](https://gitee.com/jerry6663/SpellCardHomework/releases) 下载：
+从 **[GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases)** 下载（Codex 仅在 GitHub 发布；Gitee 停更于旧版作业簿 1.2.3）：
 
 - `SpellCardCodex-Setup-2.0.0.exe` — 统一安装程序（Inno Setup）；
 - `SpellCardCodex-Setup-2.0.0.exe.sha256` — 对应校验文件，格式为 `SHA256  文件名`。
@@ -149,11 +155,12 @@
 
 ```powershell
 git clone https://github.com/Jerry9335/SpellCardHomework.git
-# 或：git clone https://gitee.com/jerry6663/SpellCardHomework.git
 cd SpellCardHomework
 python -m pip install pillow winotify
 python codex.pyw
 ```
+
+> Gitee 仓库停更于旧版符卡作业簿 1.2.3，不再同步 Codex 源码；请从 GitHub 克隆 Codex 2.0 及之后的版本。旧版源码如需回看，可在 [Gitee 旧仓库](https://gitee.com/jerry6663/SpellCardHomework) 的历史版本中查阅 v1.2.3。
 
 也可直接运行单册：`python books\homework\app.pyw`（需其运行依赖并完成独立授权）或 `python books\lexicon\app.pyw`。源码开发模式不会改写真实登录自启；注册表/设置测试请按 `tests/` 与 `PRIVACY.md` 的隔离说明使用临时目录。
 
@@ -161,7 +168,7 @@ python codex.pyw
 
 - Codex 自身不设账号、不接广告 / 统计 / 崩溃上报 SDK，也不把配置、账本或学习进度上传到作者服务器。
 - API Key 由 Windows DPAPI 加密，绑定当前 Windows 用户；模型请求会按你的配置发送题目文本/截图到所选模型服务商。
-- 自动更新仅访问配置的发布渠道（GitHub / Gitee）。官网为静态页，不含第三方统计；背景音乐状态只在当前标签页 `sessionStorage`。
+- 自动更新访问配置的发布渠道；Codex 2.0 起持续发布渠道只有 GitHub Releases，Gitee 仅保留停更的旧作业簿 1.2.3 归档。官网为静态页，不含第三方统计；背景音乐状态只在当前标签页 `sessionStorage`。
 - 完整的数据清单、网络场景、保留/删除方式、未成年人提示与联系方式见 **[PRIVACY.md](./PRIVACY.md)**（中英双语）。
 
 ## 从源码构建
@@ -200,7 +207,7 @@ SpellCardHomework/                 ← 仓库沿用既有名字，内容为符�
 ├─ tests/                         Codex 壳、更新、生命周期与超星回归
 ├─ tools/                         三册构建、轻量启动器、更新清单生成
 ├─ installer/                     统一 Inno Setup 脚本、EULA、版本信息
-├─ docs/                          官网静态站（GitHub Pages / Gitee Pages 可发布）
+├─ docs/                          官网静态站（GitHub Pages 持续更新；Gitee Pages 随旧版停更）
 ├─ README.md / README.en.md       中英文说明
 ├─ PRIVACY.md                     中英文隐私政策
 └─ LICENSE                        MIT（美术素材不适用 MIT，详见许可）
@@ -216,7 +223,7 @@ SpellCardHomework/                 ← 仓库沿用既有名字，内容为符�
 ## 联系
 
 - GitHub Issues：<https://github.com/Jerry9335/SpellCardHomework/issues>
-- Gitee Issues：<https://gitee.com/jerry6663/SpellCardHomework/issues>
+- Gitee 仓库（旧版 1.2.3 归档，停止更新）：<https://gitee.com/jerry6663/SpellCardHomework>；Codex 的问题反馈请使用上面的 GitHub Issues，Gitee Issues 不保证继续处理。
 - 作者邮箱见 [PRIVACY.md](./PRIVACY.md) 与安装 EULA。
 
 **两册秘典，一页一页翻开。欢迎回到符卡 Codex。**
