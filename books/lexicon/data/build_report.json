@@ -1,0 +1,158 @@
+{
+  "elapsed_seconds": 87.24,
+  "source_root": "D:\\zack\\Desktop\\Develop\\English-main",
+  "db_path": "D:\\zack\\Desktop\\Develop\\SpellCardLexicon\\data\\lexicon.db",
+  "counts": {
+    "main_books": 10,
+    "source_books": 398,
+    "story_books": 100,
+    "words": 55700,
+    "definitions": 51887,
+    "entries": 1707297,
+    "missing_definition_rows": 13650,
+    "empty_word_rows": 0,
+    "fixed_none_rows": 12
+  },
+  "per_exam": {
+    "ZHK": {
+      "label": "中考",
+      "spell_name": "慧符「寺子屋启明」",
+      "main_words": 4214,
+      "source_books": 9,
+      "story_books": 0
+    },
+    "GZK": {
+      "label": "高考",
+      "spell_name": "月符「月都登科」",
+      "main_words": 14297,
+      "source_books": 47,
+      "story_books": 0
+    },
+    "CET4": {
+      "label": "四级",
+      "spell_name": "红符「红魔星火」",
+      "main_words": 11682,
+      "source_books": 30,
+      "story_books": 0
+    },
+    "CET6": {
+      "label": "六级",
+      "spell_name": "魔符「雾雨流光」",
+      "main_words": 13777,
+      "source_books": 38,
+      "story_books": 0
+    },
+    "TEM4": {
+      "label": "专四",
+      "spell_name": "竹符「永远亭竹影」",
+      "main_words": 11772,
+      "source_books": 17,
+      "story_books": 0
+    },
+    "TEM8": {
+      "label": "专八",
+      "spell_name": "境符「八云境界」",
+      "main_words": 14092,
+      "source_books": 12,
+      "story_books": 0
+    },
+    "KYS": {
+      "label": "考研",
+      "spell_name": "灵符「博丽求道」",
+      "main_words": 25494,
+      "source_books": 190,
+      "story_books": 0
+    },
+    "KBS": {
+      "label": "考博",
+      "spell_name": "史符「白泽万识」",
+      "main_words": 13464,
+      "source_books": 6,
+      "story_books": 0
+    },
+    "TOEFL": {
+      "label": "托福",
+      "spell_name": "通符「香霖万国」",
+      "main_words": 21658,
+      "source_books": 21,
+      "story_books": 0
+    },
+    "IELTS": {
+      "label": "雅思",
+      "spell_name": "渡符「星莲远渡」",
+      "main_words": 23334,
+      "source_books": 28,
+      "story_books": 100
+    }
+  },
+  "errors": [],
+  "story_files": 100,
+  "naming": {
+    "main_volumes": [
+      {
+        "code": "ZHK",
+        "label": "中考",
+        "spell_name": "慧符「寺子屋启明」",
+        "folder": "2.中考"
+      },
+      {
+        "code": "GZK",
+        "label": "高考",
+        "spell_name": "月符「月都登科」",
+        "folder": "2.高考"
+      },
+      {
+        "code": "CET4",
+        "label": "四级",
+        "spell_name": "红符「红魔星火」",
+        "folder": "3.四级"
+      },
+      {
+        "code": "CET6",
+        "label": "六级",
+        "spell_name": "魔符「雾雨流光」",
+        "folder": "4.六级"
+      },
+      {
+        "code": "TEM4",
+        "label": "专四",
+        "spell_name": "竹符「永远亭竹影」",
+        "folder": "3.专四"
+      },
+      {
+        "code": "TEM8",
+        "label": "专八",
+        "spell_name": "境符「八云境界」",
+        "folder": "4.专八"
+      },
+      {
+        "code": "KYS",
+        "label": "考研",
+        "spell_name": "灵符「博丽求道」",
+        "folder": "5.考研"
+      },
+      {
+        "code": "KBS",
+        "label": "考博",
+        "spell_name": "史符「白泽万识」",
+        "folder": "6.考博"
+      },
+      {
+        "code": "TOEFL",
+        "label": "托福",
+        "spell_name": "通符「香霖万国」",
+        "folder": "7.托福"
+      },
+      {
+        "code": "IELTS",
+        "label": "雅思",
+        "spell_name": "渡符「星莲远渡」",
+        "folder": "7.雅思"
+      }
+    ],
+    "source_suffix_rules": {
+      "4.专八\\21天突破英语专4核心词汇.xlsx": "TEM4",
+      "4.专八\\星火全新专4词汇周计划.xlsx": "TEM4"
+    }
+  }
+}

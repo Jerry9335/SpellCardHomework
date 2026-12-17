@@ -1,5 +1,5 @@
-﻿符卡作业簿 · 最终用户许可协议
-SpellCardHomework End User License Agreement
+﻿符卡 Codex · 最终用户许可协议
+SpellCardCodex End User License Agreement
 ==================================================
 
 一、软件性质
@@ -8,17 +8,23 @@ SpellCardHomework End User License Agreement
 3. 界面中的角色立绘、启动图、横幅和图标为 AI 生成的二次创作；
    东方 Project 角色版权归 ZUN / 上海爱丽丝幻乐团所有。
 4. 程序代码以 MIT 协议开源；图片素材不在 MIT 授权范围内，请勿商用。
+5. 本安装包包含符卡 Codex 与符卡作业簿、符卡单词簿的升级内容；
+   各册书的使用规则同样适用。
 
-二、授权与使用限制
-1. 本软件采用“一机一码”，激活码只对申请时提交的机器有效。
-2. 禁止转售、出租、破解或修改授权逻辑，也禁止把激活码
-   分享给他人或用于其他机器。
-3. 卸载本软件会清除本机的授权与试用记录（保留设置与 API Key）。
+二、授权、升级与数据
+1. 符卡作业簿的既有激活码只对申请时提交的机器有效。禁止转售、出租、
+   破解或修改授权逻辑，也禁止把激活码分享给他人或用于其他机器。
+2. 从符卡作业簿升级会保留原有配置、API Key、授权与试用记录。
+   卸载符卡 Codex 默认保留全部用户数据；只有在卸载界面明确选择清理时，
+   才会删除两册书与 Codex 的配置、授权、学习进度和提醒状态。
+3. 统一更新默认开启自动检查，可随时在符卡 Codex 设置中关闭或封笔。
+   更新包从项目发布页（GitHub / Gitee）下载，并在安装前校验 SHA256。
 
 三、数据与隐私
 1. API Key 使用 Windows DPAPI 加密后保存在本机。
 2. 用量记录（模型、tokens、耗时、费用估算）仅保存在本机。
-3. 本软件不会把上述数据上传到作者服务器。
+3. 本软件不会把上述数据上传到作者服务器；自动更新只访问发布渠道，
+   用于读取版本信息与下载安装包。
 
 四、免责声明
 1. 本软件按“现状”提供，不附带任何明示或暗示的担保。
@@ -35,38 +41,27 @@ SpellCardHomework End User License Agreement
   Fastrof   3530209532@qq.com
 
 ==================================================
+English summary (the Chinese text above prevails)
 
-1. Nature of the software
-   This is a non-commercial Touhou Project fan work for personal study
-   and communication. It is not affiliated with, or endorsed by,
-   ZUN / Team Shanghai Alice.
-   Character art, splash, banner and icon are AI-generated fan art;
-   Touhou Project characters are (c) ZUN / Team Shanghai Alice.
-   The source code is MIT-licensed; the artwork is NOT - do not use it
+1. This is a non-commercial Touhou Project fan work for personal study and
+   exchange. It is not affiliated with, or endorsed by, ZUN / Team Shanghai
+   Alice. Character art, splash, banner and icons are AI-generated fan art;
+   Touhou Project characters are (c) ZUN / Team Shanghai Alice. The source
+   code is MIT-licensed; the artwork is NOT licensed under MIT—do not use it
    commercially.
-
-2. Licensing
-   One machine, one activation code. Codes are bound to the machine they
-   were issued for. Reselling, renting, cracking or modifying the license
-   logic is prohibited, as is sharing codes with other people or machines.
-   Uninstalling removes the local license and trial records
-   (settings and API key are kept).
-
-3. Data and privacy
-   API keys are encrypted locally with Windows DPAPI.
-   Usage records (model, tokens, duration, estimated cost) stay on this
-   machine. Nothing is uploaded to the authors' servers.
-
-4. Disclaimer
-   This software is provided "as is", without any express or implied
+2. Activation codes for SpellCard Homework are bound to the machine for
+   which they were issued. Reselling, renting, cracking, modifying license
+   logic or sharing codes with other people or machines is prohibited.
+3. Upgrading from SpellCard Homework preserves settings, API keys, license
+   and trial records. Uninstalling SpellCard Codex keeps user data by
+   default; data is removed only when explicitly selected during uninstall.
+4. API keys are encrypted locally with Windows DPAPI. Usage records stay on
+   this machine. The software does not upload them to the authors' servers.
+   Automatic updates only contact the release channels (GitHub / Gitee) to
+   read version information and download installers.
+5. The software is provided "as is", without any express or implied
    warranty. You are responsible for complying with your school's rules,
-   the platform's terms of service and local laws. The authors are not
-   liable for any consequences or damages arising from the use of this
-   software.
-
-5. Continuing the installation means you accept these terms.
-   If you do not agree, click "I do not accept" to exit the installer.
-
-Contact:
-  Shinichi  1651452812@qq.com
-  Fastrof   3530209532@qq.com
+   platform terms and local laws. The authors are not liable for
+   consequences arising from use of this software.
+6. Continuing installation means you accept these terms. If you do not
+   agree, click "I do not accept" to exit.

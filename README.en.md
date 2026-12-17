@@ -1,336 +1,156 @@
-# SpellCardHomework · 符卡作业簿
+# SpellCard Codex · 符卡 Codex
 
-> ~ Draw · Exterminate · Collect ~
+> Two grimoires, one page at a time.
 
-<p align="center">
-  <a href="https://github.com/Jerry9335/SpellCardHomework"><img src="https://img.shields.io/badge/github-12100E.svg?&amp;logo=github&amp;logoColor=white" alt="GitHub" /></a>
-  <img src="https://img.shields.io/badge/windows-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11" />
-  <img src="https://img.shields.io/badge/Python-14354C.svg?logo=python&amp;logoColor=white" alt="Python 3.10+" />
-  <img src="https://img.shields.io/badge/License-MIT-e8c46a.svg" alt="MIT License" />
-  <img src="https://img.shields.io/badge/version-1.2.3-c8323c.svg" alt="v1.2.3" />
-  <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c.svg" alt="Touhou Project fan work" />
-  <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
-  <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
-  <br />
-  <img src="https://count.getloli.com/@SpellCardHomework?theme=booru-lewd&amp;padding=7&amp;offset=0&amp;align=top&amp;scale=1&amp;pixelated=1&amp;darkmode=auto" alt="访问计数 / visitor counter" />
-</p>
+[![GitHub](https://img.shields.io/badge/GitHub-SpellCardHomework-12100E?logo=github&logoColor=white)](https://github.com/Jerry9335/SpellCardHomework)
+[![Gitee](https://img.shields.io/badge/Gitee-SpellCardHomework-C71D23?logo=gitee&logoColor=white)](https://gitee.com/jerry6663/SpellCardHomework)
+![Windows](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?logo=windows&logoColor=white)
+![Version](https://img.shields.io/badge/Codex-v2.0-e8c37c)
+[![License](https://img.shields.io/badge/Code-MIT-e8c46a)](./LICENSE)
 
-A small Windows desktop tool: **screenshot → OCR → translate → AI answer → fully automatic web answering**.
+[中文说明](./README.md) · [Website / Download](https://jerry9335.github.io/SpellCardHomework/) · [Releases](https://github.com/Jerry9335/SpellCardHomework/releases) · [Privacy Policy](./PRIVACY.md)
 
-[中文](./README.md) · [Build guide](./installer/README.md) · [Licensing guide](./docs/author_licensing.md)
+![SpellCard Codex splash](docs/assets/img/codex-splash.jpg)
 
-![Main window](docs/main.png?v=1.2.3-4)
+**SpellCard Codex is a non-commercial Touhou Project fan-made desktop suite for Windows 10 / 11.** It is not one oversized window. It is a library that keeps two books together: **SpellCard Homework** remains Volume I, and **SpellCard Lexicon** is Volume II. The Codex shell is the shared entrance, tray, mini capsule, settings center and updater.
 
-![Chenwuxiao main window](docs/theme_main.png?v=1.2.3-4)
+> **Upgrading from SpellCard Homework?** Your existing install location, settings, API key, licence/trial state and study progress are preserved. You do not need to buy another licence. SpellCard Homework has not gone away — it simply lives inside a larger library now.
 
-## Features
+## The two books
 
-- 🖼 **Screenshot OCR (F8)**: full screen / window / region, Windows OCR or vision model
-- 🧮 **Formula rendering**: LaTeX → √, x², ≤, ∑, matrices
-- 🌐 **English translation**: English questions are translated to Chinese automatically
-- 🤖 **AI answering**: DeepSeek / OpenAI / Zhipu / Qwen / OpenRouter / local Ollama; separate models for answering and vision
-- ⚡ **Fully automatic web answering**: drives Edge/Chrome via CDP
-  - radio / multi-select / checkbox
-  - fill-in-the-blank (fractions, roots, infinity)
-  - dropdowns (including Pearson's xlFillinItem)
-  - multi-part questions (Part 1 of N)
-  - retries with feedback on wrong answers (up to 2)
-- 💰 **Usage ledger**: tokens, duration and estimated cost per call, 30-day chart, CSV export
-- 🔍 **Balance check**: DeepSeek / OpenRouter / SiliconFlow account balance
-- 🪟 **Chenwuxiao true glass**: 0–60% real panel transparency; text stays opaque; preview is transient until saved
-- ✿ **Thanks to companions**: developers, code contributor and shrine visitors in a circular avatar wall
-- 🏯 **Two-row dashboard**: 8 × 2 default wall, 2×2 gallery, Sakuya on the balance tile, no empty cells
-- 🔐 **One machine, one code**: Ed25519 signatures, 3-day trial on first launch
-- 🌸 **Touhou Project fan-art UI** (AI-generated)
-- 🧿 **Tray + floating window**: when hidden, the main window becomes an 88×88 tile; hover for live status, answer summary and six quick actions; the tray restores it any time
-- 🎬 **Dynamic splash**: a gold-line progress bar and real stage text under both the classic and Chenwuxiao splash; license/first-run handoff and a 1.5 s minimum before fading out
-- ❄️ **Snow View**: automatic snow from Dec 1 to late Feb, 1–100 amount, saver/time-sync protection, separate classic and Chenwuxiao canvases
-- ⏰ **Run at login**: HKCU Run entry, goes straight to the floating window, no admin rights needed
-- 🔔 **Custom notification sounds**: 12 original wa-ei / shrine-bell cues; Toasts are silent and play our WAV instead
-- 📰 **Update notice**: checks once per launch and only shows a prompt; open the download page or copy the link, never auto-installs
-
-## Screenshots
-
-| Splash | Download window |
+| Volume I · SpellCard Homework | Volume II · SpellCard Lexicon |
 | --- | --- |
-| ![Splash](docs/splash_123.png?v=1.2.3-6) | ![Download](docs/download_window_123.png?v=1.2.3-6) |
+| Screenshot OCR, formulas and translation, model answers, Pearson / Chaoxing web assistance, usage ledger and balance checks. | 10 main word books, 398 original lists, 100 IELTS story vocabulary sets; unsealing, memory corridor, inscription and Spell Card trials. |
+| Book version **1.2.3**; licensing and study data remain independent. | Book version **0.2.0**; progress stays on this computer and the book is free to use. |
 
-| Update found | Settings |
-| --- | --- |
-| ![Update](docs/update_dialog_123.png?v=1.2.3-6) | ![Settings](docs/settings_123.png?v=1.2.3-6) |
+See the [website features page](https://jerry9335.github.io/SpellCardHomework/features.html) for details and the boundaries of each feature.
 
-| Floating capsule | Notification sounds |
-| --- | --- |
-| ![Floating capsule](docs/float_capsule.png?v=1.2.3-4) | ![Notification sounds](docs/settings_sounds.png?v=1.2.3-4) |
+## What is new in SpellCard Codex 2.0
 
-| Snow View | Dashboard |
-| --- | --- |
-| ![Snow View](docs/snow_123.png?v=1.2.3-6) | ![Dashboard](docs/dashboard.png?v=1.2.3-4) |
+- **One entrance**: a new splash opens the Codex hall. Both books can be opened from their hall cards, the tray or the floating capsule.
+- **Unified tray and mini capsule**: one tray icon for the suite. The 88×88 capsule is draggable and expands a six-action menu on hover. Left click returns to the last view; right click jumps to Hall, Homework, Lexicon, Settings, About or Exit. Multi-monitor changes are kept inside a visible work area.
+- **Unified settings center**: switch the target between **Codex / Homework / Lexicon** at the top; each book's native settings panel is embedded in the same container. Codex settings are a draft until **Save**: closing with unsaved edits asks first.
+- **Books return to the shelf**: going back to the hall lets the books quit normally and flush state; each book can instead be allowed to stay in the background. Exiting Codex asks managed books to save and quit before any forced cleanup.
+- **Unified updates**: Codex checks the release channel for the complete suite. It checks hourly by default, tries GitHub first and falls back to Gitee. A newer release opens the update window and raises a notification.
+- **A letter after upgrading**: on the first launch after an update, the bundled release notes for that version are shown in a window pinned above all other windows. They do not steal keyboard focus and can be dismissed normally.
+- **About and thanks**: the About Program / About Authors / Thanks pages were rewritten for Codex, including users, contributors and companions of both books.
 
-| 1.2.3 release notes (2 pages) | Usage ledger |
-| --- | --- |
-| ![Release notes](docs/update_notes_123.png?v=1.2.3-6) | ![Usage](docs/usage.png?v=1.2.3-4) |
+### How updates work
 
-> More screenshots on the [features page](https://jerry9335.github.io/SpellCardHomework/features.html).
+1. **Automatic check** — enabled by default on first launch and at the configured interval. It reads release metadata from GitHub Releases, Gitee Releases or a user-supplied HTTPS manifest. Metadata only: nothing is installed automatically.
+2. **You choose to fetch** — the update window shows version, date, notes and estimated size. Click **Fetch the new issue and update** to download.
+3. **Parallel Range download** — 8 threads by default, configurable 1–32; servers without Range support fall back to a single stream. Incomplete part files may resume when the target and configuration are unchanged.
+4. **SHA256 required** — the manifest must provide a valid SHA256; the downloaded installer is verified before it can run. The release page also ships `SpellCardCodex-Setup-2.0.0.exe.sha256` for manual verification.
+5. **You confirm installation** — after verification the button becomes **Seal the luggage, exit and install**. Updates are deliberately semi-automatic: download and installation each require your click, never a silent forced install. The helper waits for Codex to exit, runs the unified Inno Setup installer, then relaunches Codex. The first launch of the new version displays its release notes on top.
 
-## Requirements
+> Download official builds only from this repository's GitHub or Gitee Releases. Every installer must carry a matching SHA256.
 
-- Windows 10 / 11 (x64)
-- Installer build: no Python needed
-- From source: Python 3.10+, `Pillow`
-- Web automation: Edge or Chrome (Edge recommended)
+## SpellCard Homework · Volume I
 
-## Install
+- **Screenshot OCR**: F8 full screen / window / region with local Windows OCR or your configured vision model.
+- **Model answers**: DeepSeek, OpenAI, SiliconFlow, OpenRouter, Alibaba Cloud Bailian, Zhipu, Kimi, Volcano Ark, Tencent Hunyuan and local Ollama / LM Studio / compatible endpoints. Answer and vision models are configured separately.
+- **Reading aids**: formula layout, automatic translation of English questions, optional auto watch, clipboard image watch (off by default), answer history and follow-up questions.
+- **Web modes**: an isolated browser profile and local debugging port drive Edge / Chrome. Pearson keeps its existing auto-answer workflow.
+- **Chaoxing / 学习通 (laboratory feature)**: dedicated profile, default port 9223, manual login; the app does not save platform passwords or read cookies from your personal browser. In the main **Start Extermination** entry, an ordinary chapter runs in combined mode: play the current video at normal 1.0×, fill and read back ordinary knowledge tests with the configured model, submit only when the whole page passes checks, then advance to the next section when all task points are complete. Existing answers are preserved and never auto-submitted. Unexpected dialogs, unknown task types, explicit exams or timed pages stop the run. The page is labelled experimental because platforms change; use it only where you are permitted to do so.
+- **Usage ledger and balance**: local tokens, duration and estimated cost per call; optional balance checks for supported providers; CSV export.
+- **Per-machine licence**: offline Ed25519 signatures, 3-day first-run trial. Codes bind to a machine; moving computers or reinstalling Windows requires a new code. Codex itself is free and never issues or edits licence files.
+- **Art and atmosphere**: morning/noon/night themes, true glass, Snow View, seasonal touches, ringing tones and the shrine offering box live inside the book. The standalone book no longer plays the old splash or old full-screen onboarding; Codex provides the new shell.
 
-### Option 1: Installer (recommended)
+## SpellCard Lexicon · Volume II
 
-Download from [Releases](../../releases):
+- **Vocabulary**: read-only SQLite dictionary covering 10 main books, 398 original lists and 100 IELTS story sets — about 55.7k headwords and 1.7M book associations.
+- **Spell Card trials**: move with WASD / arrow keys, cast with X; danmaku pauses during questions. Unsealing asks English → Chinese recognition; the corridor offers three confidence choices; inscription checks spelling. Correct answers build combo and spirit power. Shields are a safety net rather than a punishment; ranks are S/A/B/C.
+- **Scheduling**: SM-2-style spaced repetition. Consecutive successes and intervals decide Sealed / Resonant / Familiar / True Name. Retention and seven-day forecasts are estimates and never alter scheduled due dates. Legacy `mastered` entries migrate to long-interval reviews.
+- **Coins and shop**: ancient coins buy cosmetic card frames only — never answers, skips or shortcuts.
+- **Windows reminders**: review toasts are checked after 20:00 while the app is running, with quiet hours, interval and daily cap. Twelve original wa-ei cues are available. The optional Codex background reminder worker is off unless explicitly enabled; it stops itself when Codex exits or its heartbeat disappears.
 
-| File | Description |
-| --- | --- |
-| `SpellCardHomework-Setup-1.2.3.exe` | Standard installer (Inno Setup) |
+## Install and upgrade
 
-> SHA256 (1.2.3 installer): `852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164`
+### Installer (recommended)
 
-### Option 2: Run from source
+Download from [GitHub Releases](https://github.com/Jerry9335/SpellCardHomework/releases) or [Gitee Releases](https://gitee.com/jerry6663/SpellCardHomework/releases):
 
-```bash
-git clone https://github.com/<your-name>/SpellCardHomework.git
+- `SpellCardCodex-Setup-2.0.0.exe` — unified installer (Inno Setup);
+- `SpellCardCodex-Setup-2.0.0.exe.sha256` — checksum in `SHA256  filename` format.
+
+Windows 10/11 x64 is required. The installer installs for the current user by default and does not require administrator rights. Codex, Homework and Lexicon are all bundled; no Python installation is needed.
+
+**Upgrading from Homework 1.2.3 or older:** the installer detects and reuses the old install directory where possible; backs up Codex / Homework / Lexicon data and old licence registry before replacing files, then restores them. Existing settings, API keys, Ed25519 licences, trial and progress stay intact. Old shortcuts are replaced by **SpellCard Codex** and update preferences are migrated. Uninstall keeps user data unless you explicitly opt in to cleaning it; that cleanup cannot be undone.
+
+Please fully exit any running old copy from the tray / capsule first; closing only the window may merely hide it. The installer checks all three processes and asks you to exit them before continuing.
+
+### Run from source
+
+Windows 10/11 x64 and Python 3.10+ (built and tested here on Python 3.12).
+
+```powershell
+git clone https://github.com/Jerry9335/SpellCardHomework.git
+# or: git clone https://gitee.com/jerry6663/SpellCardHomework.git
 cd SpellCardHomework
-pip install pillow
-python app.pyw
+python -m pip install pillow winotify
+python codex.pyw
 ```
 
-## First launch & licensing
+You can also run one book directly: `python books\homework\app.pyw` (with its own runtime dependencies and licence) or `python books\lexicon\app.pyw`. Source mode does not modify your real login autostart. Registry and settings tests should use temporary directories as described in `tests/` and `PRIVACY.md`.
 
-1. On first launch the activation window appears
-2. Click **"先试用 3 天进入"** to start a 3-day trial
-3. After the trial you must activate:
-   - copy the **machine code** shown in the window
-   - **click either email in the window to copy it**, then email that author
-   - paste the **activation code** you receive and click activate
-4. Codes are bound to the machine; a new PC or a Windows reinstall needs a new code
+## Data and privacy
 
-> Code format: `XXXX-XXXX-XXXX-XXXX-XXXXXXXX-<signature>`, about 130 characters — paste the whole string.
-
-## Settings glossary (Touhou terms → real meaning)
-
-| In the UI | Meaning |
-| --- | --- |
-| 结界来源 | Model provider |
-| 术式坐标 | Base URL |
-| 通行密钥 | API Key (DPAPI-encrypted locally) |
-| 退治式神 | Answering model |
-| 读图式神 / 读图坐标 / 读图密钥 | Vision model / endpoint / key |
-| 灵力强度 | Reasoning effort |
-| 读符方式 | OCR mode (auto / vision / local) |
-| 附加咒文 | Extra JSON body |
-| 香火钱 | API balance |
-| 抽符方式 | Capture method |
-| 结界遮蔽 | Hide this window while capturing |
-| 自动监视 | Auto-watch interval / settle / threshold |
-| 剪贴符纸 | Clipboard OCR (Win+Shift+S) |
-| 结界范围 | Auto-watch browser foreground only |
-| 结界入口 | DevTools port / launcher |
-| 入口坐标 | URL opened by "open browser" |
-| 神社登记 | License status and machine code |
-
-## Usage ledger
-
-- Every API call records: model, prompt/completion tokens, duration, estimated cost
-- Stored in `%APPDATA%\SpellCardHomework\usage.jsonl`
-- The ledger shows today/total, a 30-day chart, per-model usage and recent calls
-- CSV export supported
-- Costs are **estimates**; prices live in `PRICES` in `modules/usage.py`
+- Codex has no account system, ads, analytics or crash-reporting SDK and does not upload your settings, ledger or progress to an author-operated server.
+- API keys are encrypted locally with Windows DPAPI bound to the current Windows user. Model requests send question text or screenshots only to the provider you configure.
+- Update checks contact only the configured release channel (GitHub / Gitee). The website is static with no third-party analytics; background-music state lives only in this tab's `sessionStorage`.
+- Read **[PRIVACY.md](./PRIVACY.md)** (Chinese and English) for the complete data inventory, network scenarios, retention/deletion instructions, minors notice and contact details.
 
 ## Build from source
 
-```bat
-:: 1. Bundle the app (icon + version info)
-python -m PyInstaller --noconfirm --clean --windowed --name "SpellCardHomework" ^
-  --icon "assets/icon.ico" --version-file "installer/version_info.txt" ^
-  --add-data "assets;assets" --add-data "tools/ocr_ps.ps1;tools" ^
-  --add-data "启动答题浏览器.bat;." app.pyw
-
-:: 2. Installer (Inno Setup 7)
-"D:\Program Files\Inno Setup 7\ISCC.exe" installer\SpellCardHomework.iss
-
-:: 3. MSIX (optional, local build only, not published with releases)
-powershell -ExecutionPolicy Bypass -File installer\build_msix.ps1
-```
-
-## Project layout
-
-```
-app.pyw                main GUI and pipelines
-modules/               capture, OCR, LLM, CDP web, licensing, usage, prompts
-assets/                UI images, character art, icons
-tools/                 dev and test scripts
-installer/             Inno Setup script, MSIX manifest, version info
-docs/                  screenshots and docs
-```
-
-## Changelog
-
-> Versions published on GitHub / Gitee Releases are listed here; the 1.2.3 installer is built and its Release will follow.
-
-### v1.2.3 (2026-12-13, Golden-line Departure)
-
-- **Dynamic splash**: the classic and Chenwuxiao splash screens now carry a gold-line progress bar and real stage text: waking the spellbook, loading config, checking the license, unrolling the scroll, and building the shrine UI.
-- **Real stages**: while the main UI is built the bar holds at the current stage and the text stays visible; it never fakes 100%. Minimum 1.5 s, then a 220 ms fade.
-- **License / first-run handoff**: activation or first-run setup fades the splash into the license window; it is not counted as completed. Clicking or pressing a key only starts the real stages earlier.
-- **Two update-note pages**: only the current 1.2.3 — “Golden-line Departure” and “Snow View”; the three 1.2.2 pages no longer enter the in-app wizard and remain only in README / `docs/release_notes_*.md`. The onboarding stays at six stops and only gained copy in existing stops.
-- **Snow View**: snow from Dec 1 to late Feb; off-season is sealed; 1–100 amount; 60 fps foreground / 25 fps background; 12 rotation phases; Snow View saver and Windows power-saver integration.
-- **Upgrade settings preserved**: the 1.2.3 installer backs up `%APPDATA%\SpellCardHomework` and `%LOCALAPPDATA%\SpellCardHomework` before the old uninstaller runs, then restores them after installation. The new uninstaller keeps user data by default.
-- **Version and copyright**: app, installer, classic splash and file versions are 1.2.3; copyright years are 2025-2026.
-- **Installer**: `SpellCardHomework-Setup-1.2.3.exe`; SHA256 in the Install section.
-- **Full notes**: [docs/release_notes_v1.2.3.en.md](docs/release_notes_v1.2.3.en.md).
-
-### v1.2.2 (2026-12-07, desktop hotfix / true glass)
-
-- **Real panel transparency**: the three Chenwuxiao theme panels now use layered glass. 0% is solid; 60% reveals the full background art while text stays opaque and readable.
-- **Preview only**: transparency and other settings persist only after clicking Save; closing without saving restores the previous values.
-- **Balance in the stats row**: the remaining API balance is now the fifth stat card in the usage ledger, next to today/picked/total/calls.
-- **Refresh button**: the balance refresh button moved to the filter row and updates the balance card directly.
-- **Circular Aya avatar**: the update-note portrait for Aya Shameimaru is now circular, matching the other character avatars. Only her portrait changed.
-- **GitHub first**: automatic update checks ask GitHub first. Only if GitHub does not answer within 10 seconds (or fails) does the app fall back to Gitee. A successful GitHub response is used directly; versions are not compared across sources.
-- **Three pages for 1.2.2**: that release's update-note wizard showed only 1.2.2, split into glass/ledger/rules pages; older notes live in `docs/release_notes_*.md`.
-- **Thanks to companions**: developers, code contributor and shrine visitors in a circular avatar wall.
-- **Two-row dashboard**: 8 × 2 default wall, 2×2 gallery, Sakuya on the balance tile, no empty cells.
-- **Clipboard off by default**: fresh installs and upgrades start with clipboard monitoring unchecked. The migration runs once; later manual choices are preserved.
-- **Mutually exclusive retreat rules**: choose “return to unfinished questions” or “respect manual navigation”; the default is “respect manual navigation”. Unfinished questions are still recorded but no longer force the user back.
-- **Shrine offering balance**: the usage ledger and dashboard now show API account balance for DeepSeek / OpenRouter / SiliconFlow; local models report “local shikigami spend no offerings”.
-- **Markdown release dialog**: headings, lists, bold, inline code, code blocks, and clickable links are rendered.
-- **Rendering fix**: the Chenwuxiao theme no longer sets WS_EX_LAYERED on every child control.
-- **Check marks**: settings and the main window now use a gold “√” instead of a misleading “×”.
-- **Version**: app, installer, classic splash, file/MSIX versions, and docs are 1.2.2. Auto-answer logic is unchanged.
-
-### v1.2.1 (2026-12-06, license hotfix)
-
-- **Fixed license loss after reboot/upgrade**: the old fingerprint included a single network-adapter MAC (`uuid.getnode()`). After a reboot the adapter order could change, and virtual or randomized MACs made the same PC compute a different machine code, so an existing activation was rejected as “not this machine”.
-- **Stable fingerprint**: new licenses bind only to the Windows MachineGuid + C: volume serial number, independent of network adapters.
-- **Automatic recovery of old licenses**: verification now tries every local adapter MAC candidate; a matching old code is restored as licensed without reissuing.
-- **DPAPI-encrypted migration**: on the first successful legacy match the app stores a Windows DPAPI-encrypted local record. It survives adapter removal or later MAC changes, and cannot be decrypted on another PC.
-- **Version**: app, installer, classic splash, file/MSIX versions are now 1.2.1. Auto-answer logic is unchanged.
-- **Overwrite upgrade**: installing 1.2.1 over the old version preserves the activated license and old settings.
-
-### v1.2.0 (2026-12-06, stable)
-
-- **Tray + floating window**: X/minimize collapses the main window into an 88×88 spell-card tile; click/double-click restores, drag position is saved; hover opens a live capsule with today's draws/cost/pending, web progress, current model and a concise answer.
-- **Six floating actions**: open/close the barrier, start/stop auto-answering, stop, settings, dashboard, restore. The first five work while the main window is hidden.
-- **Tray**: click/double-click restores; right-click menu restores, opens the dashboard or exits; re-adds itself after Explorer restarts.
-- **Run at login**: HKCU Run value, default on; login goes straight to the floating window; can be disabled in Settings → Appearance.
-- **Custom Toast sounds**: 12 original wa-ei / shrine-bell cues; the Toast XML is silent and plays our WAV; only missing files/playback failures fall back to the system notification sound; toggle and preview in Settings.
-- **Panels and dashboard**: hide source/translation panels independently, renumber visible panels; square spell-card tiles auto-fit 4–8 columns with resize/span, drag-reorder and saved layout.
-- **Update channel**: defaults to Auto (Gitee first); one-time migration from the old GitHub-only setting; overwrite upgrades keep the completed state; release notes show once per version.
-- **Version marker**: app, installer, classic splash, file/MSIX versions and docs are unified at 1.2.0; auto-answer logic is unchanged and old settings are preserved.
-- **License survives overwrite upgrades**: the installer no longer inherits the “clear license” task, silent updates pass `/TASKS=""`, and the manual installer starts the app as the original user. Uninstall-reinstall still clears the license by design.
-
-### v1.1.7-hotfix (2026-11-28, hotfix)
-
-- **Upgrade no longer resets onboarding**: the installer writes a one-shot `onboarding_request.json` only when the old exe is absent; overwrite upgrades preserve `done`.
-- **Trial anti-reset**: After the trial expires, uninstalling and reinstalling will no longer grant a new trial.
-- **Persistence fix**: `onboarding_reinstall`, `onboarding_tour_skipped` and `whats_new_seen_version` are now in the settings whitelist.
-- **Update UI**: direct download, release page, later and snooze entries are restored; startup check plus hourly runtime check are back.
-- **Q4/Q5 fix**: image questions now fall back to a question-region screenshot for the vision model when the text answer is empty; choice-then-fill questions refresh the part, re-pick options lost to a redraw, and explicitly commit field input/change/blur events.
-
-### v1.1.7 (2026-11-28, stable)
-
-- **Auto-answer fixes**: finish every sub-question before leaving a question; stay on the current question after a failure; include the full question context from Part 2; keep the original fraction when simplification is forbidden; insert the real ∞ via the math palette; fall back to a single non-stream request when multi-stream sampling is truncated; B6-Chapter 11.1 verified at 20/20 and 100% homework score
-- **Settings center**: redesigned as “Hakurei Shrine · Boundary Settings” with six sections, Eastern names + plain subtitles, save feedback and validation
-- **Main window / ledger**: wider main window; usage ledger with filters, sorting, details, export, bar/line chart and growth animation; Aya avatar fix for the newspaper status line
-- **First install / single instance**: full-screen contract and onboarding, single-instance focus, 3-day trial; “return to the human world” no longer exits by accident
-- **What's new**: new and reinstalled users see the current release notes after the contract and onboarding; reinstall clears the old seen marker
-- **Update check**: skipped on the first launch, runs on the next launch; both new-version and no-new-version results show a Toast
-- **License and key safety**: the contract page never echoes the old API key and offers “clear saved key”; uninstall removes local config, keys, ledger and logs
-
-### v1.0.6-rc.04 (2026-11-24, preview)
-
-- **Update flow**: no check on the very first install/launch; one check per later launch
-- **Notice only**: new versions open a prompt with “Go to download page”, “Copy link” and “Later”
-- **Later means next launch**: closing the prompt does not suppress the next startup notice
-- **Simpler settings**: removed interval, auto-check toggle, snooze and download-thread controls
-- **First-run fixes**: setup is no longer hidden behind the main window; the provider list scrolls and keeps footer buttons visible
-- **Assets/font fixes**: avatars load from Start-menu launches and non-install directories; title font is consistent; the third author avatar now matches the circular gold-ring style
-- **Reinstall fix**: an install-directory anchor resets the first-run flow after uninstall/reinstall while keeping API keys, models and ledger
-- **Version marker**: app, installer, splash and docs unified at v1.0.6-rc.04
-
-### v1.0.6-Beta (2026-11-23, preview)
-
-- **Safer full auto**: field-level snapshots, Dojo player state, unique Check validation, banked skips and precise “leave unchecked” warnings
-- **Multi-candidate solving**: 3 independent samples, voting, escalation, cross-review, local substitution checks and R1 re-check
-- **Choice matching**: `B`, `B. 90%`, exact option text; ambiguous or duplicate options are rejected instead of guessed
-- **Formula palette and matrices**: More page support, matrix/vector/piecewise insertion with verification
-- **Manual start**: no auto-start on launch; barrier and auto-answer toasts
-- **Fixes**: Incorrect counted as correct, skipped questions pulled back, false “session finished” after manual stop, submitting with too few blanks, `CHOICE B` parsing, prerelease version comparison, trial reset loophole, ledger font crash, minimised-window monitor shutdown
-- **Version marker**: this is the Beta preview of v1.0.6; the next stable release is v1.1.7
-
-### v1.0.5 (2026-11-22, stable)
-
-- **True translucent UI**: full-window artwork with semi-transparent panels; no large black title plate
-- **Extra download**: multi-thread installer download with 1–32 threads, pause/resume and resume support
-- **SHA256 verification**; auto-install is disabled if the checksum is missing or wrong
-- **Silent overwrite install** with a restart prompt
-- **Download-complete window** with drag-to-folder support and a directory picker fallback
-- **Version bump**: app, installer, splash and file metadata are now v1.0.5
-
-### v1.0.1 (2026-11-20, stable)
-
-- **Licensing upgraded** to Ed25519 asymmetric signatures; only the public key ships, so publishing the source cannot forge codes
-- **First launch** shows the activation window first, with “start 5-day trial” or an activation code
-- **Boot log**: every launch writes `access=licensed/trial/fresh/expired` to `%APPDATA%\SpellCardHomework\boot.log`
-- **Second check**: access is re-verified right before the main window is shown
-- **Uninstall cleanup**: removes `license.json`, `trial.json`, the local trial backup and the registry entry (settings and API key are kept)
-- **Installer**: adds the End User License Agreement page and an optional “clear local license” task
-- **UI fixes**: settings window is scrollable with a fixed footer; About / Authors dialogs size themselves to their content
-- **Identity**: the installed exe now has the “符卡作业簿” file description and the Reimu icon; splash version is v1.0.1
-
-## FAQ
-
-**Q: Do settings and the license survive upgrades/reinstalls?**
-Since 1.2.3 the installer backs up `%APPDATA%\SpellCardHomework` and `%LOCALAPPDATA%\SpellCardHomework` before upgrading and restores them afterwards; overwrite upgrades keep settings and the license. The 1.2.3 uninstaller keeps user data by default. To clear everything, use the installer’s “clear local license and trial” task or delete the data manually:
+Build requirements: Windows PowerShell, [PyInstaller](https://pyinstaller.org/) and [Inno Setup 7](https://jrsoftware.org/isinfo.php) (6 compatible). Verified with Python 3.12.9, Pillow 13.0.0 and PyInstaller 6.22.3; use an environment with the books' runtime dependencies installed.
 
 ```powershell
-Remove-Item "$env:APPDATA\SpellCardHomework\license.json","$env:APPDATA\SpellCardHomework\trial.json" -Force -ErrorAction SilentlyContinue
-Remove-Item "$env:LOCALAPPDATA\SpellCardHomework\.spellcard_trial" -Force -ErrorAction SilentlyContinue
-Remove-ItemProperty "HKCU:\Software\Shinichi\SpellCardHomework" -Name trial -ErrorAction SilentlyContinue
+python -m pip install pillow winotify pyinstaller
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build_codex.ps1 -Clean
 ```
 
-**Q: The first launch went straight to the main window.**
-Check that About shows **v1.2.3**, then look at the `access=` lines in `%APPDATA%\SpellCardHomework\boot.log`.
+The script builds `SpellCardHomework.exe`, `SpellCardLexicon.exe`, the unified `dist\SpellCardCodex\SpellCardCodex.exe` and a light root launcher, then calls `ISCC.exe` to generate `installer\Output\SpellCardCodex-Setup-<version>.exe` and its `.sha256`. `-SkipBookBuild`, `-SkipInstaller` and `-RequireInstaller` control individual stages. See [installer/README.md](./installer/README.md).
 
-**Q: The activation code is very long.**
-v1.2.3 codes are about 130 characters — paste the whole string.
+Run tests:
 
-## License and assets
+```powershell
+python -m unittest discover -s tests -v
+Push-Location books\lexicon; python -m unittest discover -s tests -v; Pop-Location
+```
 
-- **Code**: MIT, see [LICENSE](./LICENSE)
-- **Images**: not covered by MIT
-  - Character art, splash, banner and icon are **AI-generated Touhou Project fan works**
-  - Touhou Project characters © ZUN / Team Shanghai Alice
-  - This is a **non-commercial fan project**, not affiliated with the official team
-  - Do not use the art commercially; credit the source when sharing
+For read-only / non-disruptive tests, point `APPDATA` and `LOCALAPPDATA` at a temporary directory and use isolation variables such as `SPELLCARD_CODEX_HOME` and `SPELLCARD_CODEX_LOCAL_HOME`.
 
-## Disclaimer
+## Repository layout
 
-For learning and personal use only. Users are responsible for complying with their school's rules, platform terms of service and local laws. The authors are not liable for any consequences of using this tool.
+```text
+SpellCardHomework/                 ← existing repository name, now SpellCard Codex 2.0
+├─ codex.pyw                      Codex entry point
+├─ codex/                         hall, splash, tray, capsule, settings, updater, read-only licence bridge
+├─ assets/codex/                  new brand icon, splash, about art and bundled release notes
+├─ books/
+│  ├─ homework.json / lexicon.json  book manifests
+│  ├─ homework/                   SpellCard Homework source, runtime assets and build spec
+│  └─ lexicon/                    SpellCard Lexicon source, assets, dictionary and tests
+├─ tests/                         Codex shell, updater, lifecycle and Chaoxing regressions
+├─ tools/                         build scripts, launcher source and update-manifest generator
+├─ installer/                     unified Inno Setup script, EULA and version metadata
+├─ docs/                          static website (ready for GitHub Pages / Gitee Pages)
+├─ README.md / README.en.md       Chinese and English documentation
+├─ PRIVACY.md                     bilingual privacy policy
+└─ LICENSE                        MIT for code; art assets are excluded
+```
+
+## Licence, assets and thanks
+
+- Code is released under the [MIT License](./LICENSE). Touhou character art, avatars, splash art, screenshots and sounds under `assets/` are **not** MIT-licensed; they are for this non-commercial fan work only and must not be resold or repackaged as an asset bundle.
+- Touhou Project and its characters belong to ZUN / Team Shanghai Alice. This project is unofficial and not endorsed by them. Many illustrations are AI-generated fan art.
+- The Chaoxing obfuscated-font reference table and approach are based on OCSJS (MIT, Copyright © 2022 enncy); its licence is kept with the bundle. Other dependencies follow their own licences.
+- Above all, thank **every user**: those who stayed since the earliest SpellCard Homework builds, those who joined through SpellCard Lexicon, and everyone who asked a question, reported a bug, suggested an improvement or quietly opened and closed a page. You are the reason this library has a light on.
 
 ## Contact
 
-- **Shinichi** — core app / OCR / automation · 1651452812@qq.com
-- **Fastrof** — UI art / testing / assets · 3530209532@qq.com
-- **会哈气の祥** — formula palette / matrix input / bug fixes · https://github.com/lic402514-gif
+- GitHub Issues: <https://github.com/Jerry9335/SpellCardHomework/issues>
+- Gitee Issues: <https://gitee.com/jerry6663/SpellCardHomework/issues>
+- Author email: see [PRIVACY.md](./PRIVACY.md) and the installer EULA.
 
-## Star History
-
-> **退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。**
->
-> [Put a ⭐ into the donation box on GitHub](https://github.com/Jerry9335/SpellCardHomework/stargazers)
-
-<a href="https://www.star-history.com/?repos=jerry9335%2Fspellcardhomework&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
- </picture>
-</a>
+**Two grimoires, one page at a time. Welcome back to SpellCard Codex.**

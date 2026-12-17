@@ -1,332 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <script>
-document.documentElement.classList.add("js");
-(function () {
-  var ua = navigator.userAgent || "";
-  if (/MicroMessenger|wxwork/i.test(ua)) document.documentElement.classList.add("is-wechat");
-})();
-</script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>下载 · 符卡作业簿</title>
-  <meta name="description" content="符卡作业簿下载：新版发布后不推荐再下载旧版本，建议尝试新版本。含校验和、系统要求与授权说明。" />
-  <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>下载 · 符卡 Codex 2.0</title>
+  <meta name="description" content="下载符卡 Codex 2.0 统一安装包：Codex、符卡作业簿与符卡单词簿一次装好；旧版作业簿设置、授权与进度保留。" />
+  <meta name="theme-color" content="#070912" />
+  <link rel="icon" type="image/png" href="assets/img/icon.png" />
+  <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body>
-  <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
-  <div class="wechat-guard" id="wechatGuard" role="alertdialog" aria-modal="true"
-       aria-labelledby="wechatGuardTitle" aria-describedby="wechatGuardDesc">
-    <div class="wechat-card">
-      <div class="wechat-seal" aria-hidden="true">微</div>
-      <p class="wechat-kicker">结界提示 · 微信内置浏览器</p>
-      <h2 id="wechatGuardTitle">请用系统浏览器打开</h2>
-      <p class="wechat-desc" id="wechatGuardDesc">
-        微信内置浏览器会限制本站的样式与下载功能，页面可能显示不全。
-        复制网址后，用手机或电脑的浏览器打开即可正常访问。
-      </p>
-      <ol class="wechat-steps">
-        <li><b>iPhone</b><span>点右上角「···」→「在默认浏览器打开」</span></li>
-        <li><b>Android</b><span>点右上角「···」→「在浏览器打开」</span></li>
-        <li><b>电脑微信</b><span>点右上角「···」→「在浏览器中打开」</span></li>
-      </ol>
-      <div class="wechat-url-row">
-        <input class="wechat-url" id="wechatUrl" type="text" readonly
-               value="https://jerry9335.github.io/SpellCardHomework/" aria-label="本站网址" />
-        <button class="btn btn-primary wechat-copy" id="wechatCopy" type="button">复制本站链接</button>
-      </div>
-      <p class="wechat-status" id="wechatStatus" aria-live="polite">复制后粘贴到系统浏览器的地址栏。</p>
-      <p class="wechat-foot">本站不会要求你在微信内登录或下载任何文件。请勿在微信内置浏览器中继续操作。</p>
-    </div>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="符卡 Codex 首页"><img src="assets/img/icon.png" alt="" width="40" height="40" /><span><strong>符卡 Codex</strong><small>SpellCard Codex</small></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">菜单</button>
+    <nav class="nav" id="site-nav" aria-label="主导航"><a href="index.html">首页</a><a href="features.html">两册书</a><a class="active" href="download.html">下载</a><a href="privacy.html">隐私</a><a class="nav-cta" href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a></nav>
   </div>
+</header>
 
-  <canvas id="snow" aria-hidden="true"></canvas>
-
-  <header class="site-header">
-    <div class="container nav">
-      <a class="brand" href="index.html">
-        <span class="torii" aria-hidden="true">⛩</span>
-        <span><b>符卡作业簿</b><small>～ 幻想郷 · 宿題退治 ～</small></span>
-      </a>
-      <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false">☰</button>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="index.html">首页</a>
-        <a href="features.html">功能</a>
-        <a href="download.html">下载</a>
-        <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="index.html#whats-next">新版预告</a>
-      </nav>
+<main id="main">
+  <section class="dl-hero">
+    <div class="wrap">
+      <span class="eyebrow">Download · v2.0.0</span>
+      <h1>把整座<em class="grad-text">书库</em>带回去</h1>
+      <p class="lead">一个安装包，收齐符卡 Codex、符卡作业簿与符卡单词簿。安装包只从本项目官方仓库发布，每个文件都配有 SHA256。</p>
     </div>
-  </header>
+  </section>
 
-  <div class="legacy-banner" role="note">
-    <div class="container">
-      <span class="legacy-tag">旧版提示</span>
-      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
-      <a class="legacy-link" href="index.html#whats-next">查看新版预告</a>
+  <section class="section" style="padding-top:36px">
+    <div class="wrap">
+      <div class="dl-card reveal">
+        <div class="dl-head">
+          <img class="icon" src="assets/img/icon.png" alt="符卡 Codex 图标" width="88" height="88" />
+          <div class="dl-title">
+            <h2>符卡 Codex <span class="gold">2.0.0</span></h2>
+            <p class="sub">SpellCard Codex · Windows 10 / 11 x64 统一安装包（Inno Setup）</p>
+            <span class="dl-badge">● 正式发行 · 2026-12-17</span>
+          </div>
+        </div>
+        <div class="dl-actions">
+          <a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest/download/SpellCardCodex-Setup-2.0.0.exe">从 GitHub 下载安装包 <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases">从 Gitee Releases 下载</a>
+          <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest/download/SpellCardCodex-Setup-2.0.0.exe.sha256">下载 .sha256 文件</a>
+        </div>
+        <div class="dl-meta">
+          <div><span>文件名</span><b>SpellCardCodex-Setup-2.0.0.exe</b></div>
+          <div><span>大小</span><b>348.6 MB（348,609,289 字节）</b></div>
+          <div><span>平台</span><b>Windows 10 / 11 x64</b></div>
+          <div><span>内含</span><b>Codex 2.0 + 作业簿 1.2.3 + 单词簿 0.2.0</b></div>
+        </div>
+        <p class="muted" style="margin-top:26px;font-size:13px">安装包 SHA256（点击右侧复制后与本地文件核对）：</p>
+        <div class="hash">
+          <code id="installer-sha256">a8eaf4ebf88222eca94e852953aa4319dfcd4a773545f16ea3aef287235df034</code>
+          <button class="copy-btn" type="button" data-copy="a8eaf4ebf88222eca94e852953aa4319dfcd4a773545f16ea3aef287235df034">复制 SHA256</button>
+        </div>
+      </div>
+      <p class="muted reveal" style="text-align:center;margin-top:18px;font-size:13px">校验值同样随 Release 附带。下载后可在 PowerShell 运行：<code>Get-FileHash .\SpellCardCodex-Setup-2.0.0.exe -Algorithm SHA256</code></p>
     </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Before installing</span>
+        <h2>先确认这几件<em>小事</em></h2>
+      </div>
+      <div class="req-grid">
+        <div class="req reveal"><b>Windows 10 / 11 x64</b><span>桌面版仅支持 64 位 Windows；不支持 Windows 7/8、ARM 或手机端。</span></div>
+        <div class="req reveal"><b>无需管理员权限</b><span>默认按当前用户安装到本机应用目录，无需另装 Python。</span></div>
+        <div class="req reveal"><b>先彻底退出旧程序</b><span>从托盘/小窗退出旧版作业簿；仅点窗口 × 可能只是隐藏到后台。</span></div>
+        <div class="req reveal"><b>旧数据自动保留</b><span>设置、API Key、授权/试用、账本、学习进度与旧安装目录尽量沿用。</span></div>
+      </div>
+      <div class="callout warn reveal" style="margin-top:24px"><div class="mark">!</div><p><strong>关于 Windows SmartScreen：</strong>这是个人非商业同人作品，安装包没有购买商业代码签名证书，首次运行可能显示“未知发布者”。请先用上方 SHA256 核对下载文件，并只从本项目官方 GitHub / Gitee Releases 获取安装包；若校验不符或来源不明，请勿运行。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Upgrade guide</span>
+        <h2>从符卡作业簿<em>升到 Codex</em></h2>
+        <p>不用卸载旧版作业簿，也不用先清除数据。安装器会把旧书页一起搬进新书库。</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>退出旧版</h3><p>从托盘或小窗完全退出符卡作业簿及其托盘进程，确认任务管理器里没有旧实例。</p></div>
+        <div class="step reveal"><h3>核对并运行安装包</h3><p>确认 SHA256 与发布页一致。运行 <code>SpellCardCodex-Setup-2.0.0.exe</code>，按向导继续。</p></div>
+        <div class="step reveal"><h3>自动备份与沿用</h3><p>安装器识别旧安装目录，先备份三套程序的用户数据与授权，再安装新版本并恢复。</p></div>
+        <div class="step reveal"><h3>从 Codex 启程</h3><p>旧快捷方式替换为符卡 Codex。第一次打开会看到升级说明，两册书都已在大厅。</p></div>
+      </div>
+      <div class="grid-2" style="margin-top:30px">
+        <article class="feature reveal"><div class="ico">📦</div><h3>升级会保留什么</h3><p>作业簿的安装位置、设置、DPAPI 加密的 API Key、Ed25519 授权与试用记录、香火钱账本、待人工清单与历史；单词簿的设置与进度；旧更新渠道、间隔、通知、封笔与线程偏好迁入 Codex。</p></article>
+        <article class="feature reveal"><div class="ico">🧹</div><h3>卸载与清理</h3><p>卸载默认保留用户数据；只有你在卸载界面明确勾选清理时才删除，删除不可恢复。已存 API Key、激活码或重要账本，请先自行备份。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">From source</span>
+        <h2>想自己翻开源码？</h2>
+        <p>仓库沿用 <code>SpellCardHomework</code> 的名字，现在装的是符卡 Codex 2.0 全部必要源码、两册书资源、测试、官网与构建脚本。</p>
+      </div>
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>用途</th><th>地址</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>GitHub 仓库</td><td><a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">Jerry9335/SpellCardHomework</a></td><td>Releases、Issues、源码、官网 Pages</td></tr>
+            <tr><td>Gitee 仓库</td><td><a href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">jerry6663/SpellCardHomework</a></td><td>国内访问与备用下载、Issues</td></tr>
+            <tr><td>最新发布</td><td><a href="https://github.com/Jerry9335/SpellCardHomework/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> · <a href="https://gitee.com/jerry6663/SpellCardHomework/releases" target="_blank" rel="noopener">Gitee Releases</a></td><td>安装包、SHA256、更新说明与校验</td></tr>
+            <tr><td>从源码运行</td><td><a href="https://github.com/Jerry9335/SpellCardHomework#从源码运行" target="_blank" rel="noopener">README · 源码运行与构建</a></td><td><code>python codex.pyw</code>；需 Python 3.10+ 与 Pillow、winotify</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted reveal" style="margin-top:18px;font-size:13px">源码运行不会自动改写真实开机自启；测试请使用隔离的用户目录。旧版符卡作业簿的曾经发布仍保留在 Releases 历史中，但不建议与统一版同时常驻。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand"><img src="assets/img/icon.png" alt="" /><div><strong>符卡 Codex</strong><p>两册秘典，一页一页翻开。<br />非商业东方 Project 同人作品。</p></div></div>
+      <nav class="footer-links" aria-label="页脚导航"><a href="index.html">首页</a><a href="features.html">两册书</a><a href="privacy.html">隐私政策</a><a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a><a href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">Gitee</a><a href="https://github.com/Jerry9335/SpellCardHomework/issues" target="_blank" rel="noopener">Issues</a></nav>
+    </div>
+    <div class="footer-bottom"><span>© <span data-year>2026</span> Shinichi, Fastrof &amp; 会哈气の祥 · Code MIT · 美术素材不适用 MIT · 东方 Project 角色归 ZUN / 上海爱丽丝幻乐团</span><span class="heart">谢谢每一位翻开它的人。</span></div>
   </div>
-
-  <main>
-    <section class="download-hero">
-      <div class="container">
-        <h1>下载</h1>
-        <p class="download-state">新版即将发布 · 当前页面展示的是旧版 v1.2.3；新版发布后，不推荐用户再下载旧版本，建议尝试新版本。</p>
-        <div class="countdown download-countdown" data-countdown role="timer"
-             aria-live="off" aria-label="新版发布倒计时">
-          <div class="countdown-cell"><b data-cd="days">00</b><span>天</span></div>
-          <div class="countdown-cell"><b data-cd="hours">00</b><span>小时</span></div>
-          <div class="countdown-cell"><b data-cd="minutes">00</b><span>分</span></div>
-          <div class="countdown-cell"><b data-cd="seconds">00</b><span>秒</span></div>
-        </div>
-        <p class="countdown-caption" data-countdown-caption>距新版发布</p>
-        <p class="countdown-eta" data-release-eta>预计 12 月 17 日 23:00（北京时间）</p>
-      </div>
-    </section>
-
-    <section class="section" style="padding-top:10px">
-      <div class="container">
-        <div class="dl-grid">
-          <!-- 新版发布后：把这张卡片的占位信息换成正式版本 / 文件名 / SHA256 / 两个下载地址。 -->
-          <article class="dl-card dl-card-new reveal">
-            <span class="badge badge-coming">NEW · 即将开放</span>
-            <h3>新版安装包</h3>
-            <div class="meta">版本号、文件大小、SHA256 与下载通道将在发布时公布</div>
-            <div class="hash hash-pending">SHA256 · 待公布</div>
-            <div class="actions">
-              <button class="btn btn-primary" type="button" disabled>GitHub 下载 · 即将开放</button>
-              <button class="btn btn-gitee" type="button" disabled>Gitee 下载 · 即将开放</button>
-            </div>
-            <p class="dl-note">新版细节暂未公开。发布后，本卡片会更新为正式下载入口。</p>
-          </article>
-
-          <article class="dl-card dl-card-legacy reveal">
-            <span class="badge badge-legacy">旧版 · 不推荐下载</span>
-            <h3>旧版安装包 · v1.2.3</h3>
-            <div class="meta">SpellCardHomework-Setup-1.2.3.exe · 约 61.0 MiB · 2026-12-13</div>
-            <p class="legacy-warning">
-              新版发布后，不推荐用户再下载旧版本，建议尝试新版本。已安装旧版的用户可继续使用。
-            </p>
-            <details class="legacy-details">
-              <summary>仍要下载旧版</summary>
-              <div class="hash">SHA256 852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164
-                <div style="margin-top:8px">
-                  <button class="copy-btn" data-copy="852C329277C66DADF72F278A32C4FF6782F6AEEFB648B258FD1D3E924CCD3164">复制校验和</button>
-                </div>
-              </div>
-              <div class="actions">
-                <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">GitHub 下载旧版</a>
-                <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/download/v1.2.3/SpellCardHomework-Setup-1.2.3.exe">Gitee 下载旧版<span class="mini">国内推荐</span></a>
-              </div>
-              <div class="actions">
-                <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/releases/latest" target="_blank" rel="noopener">GitHub 发布页</a>
-                <a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/releases/tag/v1.2.3" target="_blank" rel="noopener">Gitee 发布页</a>
-              </div>
-              <p class="dl-note">两个渠道提供同一个安装包，SHA256 一致；若某个渠道暂时打不开，请换另一个。</p>
-            </details>
-          </article>
-        </div>
-
-        <div class="notice reveal">
-          安装包会先显示《最终用户许可协议》，需要选择「我同意」才能继续。
-          <b>1.2.3 起覆盖升级会先备份设置与授权，安装后自动还原</b>；旧版卸载器仍会清数据，但安装器会还原。新卸载器默认保留数据，只有全新安装才进入契约与新手引导。
-          新机/干净 Windows 用户仍可试用 3 天；试用防重置标记会跨卸载保留。
-        </div>
-        <div class="notice reveal" style="margin-top:12px;border-color:rgba(232,196,106,.55)">
-          <b>旧版说明：</b>下方安装步骤、授权、系统要求与更新说明仍对应当前 v1.2.3 旧版；
-          新版发布后，本页会更新为新的版本信息、校验和与安装说明。
-        </div>
-      </div>
-    </section>
-
-        <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">景</span>
-          <h2>1.2.3 · 金线启程</h2>
-          <p class="sub">动态启动画面与 2 页更新说明</p>
-        </div>
-        <div class="grid grid-2">
-          <figure class="shot" style="margin:0"><img src="assets/img/splash.png?v=1.2.3-5" alt="1.2.3 动态启动画面：正在搭建神社主界面，56% 金线进度" loading="lazy" /></figure>
-          <figure class="shot" style="margin:0"><img src="assets/img/update_notes_123.png?v=1.2.3-6" alt="1.2.3 更新说明第 2/2 页：雪见" loading="lazy" /></figure>
-        </div>
-      </div>
-    </section>
-
-<section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">报</span>
-          <h2>号外与更新</h2>
-          <p class="sub">启动时打听一次；新版本只提示，不自动下载安装</p>
-        </div>
-        <div class="update-note reveal">
-          <span class="update-tag">更新方式</span>
-          <p><strong>首次安装、首次启动不检查更新。</strong>之后每次启动会检查一次新版本；发现更新只弹窗提示，由你选择是否前往下载。</p>
-          <p>程序不会自动下载、不会自动安装、也不会强制退出。下载安装包后，请亲自运行安装程序完成更新。</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">式</span>
-          <h2>安装与首次启动</h2>
-          <p class="sub">四步进入结界</p>
-        </div>
-        <div class="grid grid-2">
-          <div class="spell-card reveal" data-seal="一" style="padding:12px 26px 22px">
-            <ol class="steps">
-              <li><b>运行安装包</b><br />双击 Setup，选择「仅为我安装」即可，不需要管理员权限。</li>
-              <li><b>同意许可协议</b><br />阅读后选「我同意此协议」，下一步继续。</li>
-              <li><b>首次启动</b><br />会先弹出「博麗神社 · 结界许可」。</li>
-            </ol>
-          </div>
-          <div class="spell-card reveal" data-seal="二" style="padding:12px 26px 22px">
-            <ol class="steps" start="4" style="counter-reset: step 3">
-              <li><b>试用或激活</b><br />点「先试用 3 天进入」直接进入；或复制本机灵符申请激活码。</li>
-              <li><b>填写接口</b><br />在设置里填 Base URL 与通行密钥（API Key），点「刷新」拉模型列表。</li>
-              <li><b>开始退治</b><br />按 F8 截屏识别，或打开浏览器用「张开结界 + 开始退治」。</li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section tight" id="activate">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">許</span>
-          <h2>授权与试用</h2>
-          <p class="sub">一机一码 · 首次可试用 3 天</p>
-        </div>
-        <div class="grid grid-2">
-          <div class="spell-card reveal" data-seal="灵">
-            <h3>怎么拿激活码</h3>
-            <p>首次启动的授权窗口里，金色大字就是「本机灵符」（机器码），点旁边的「收下灵符」即可复制。</p>
-            <p>把机器码发邮件给下面任意一位，收到「许可咒文」（激活码）后粘贴、点「解开结界」。</p>
-            <p style="margin-top:14px">
-              <a class="btn btn-ghost" href="mailto:1651452812@qq.com">博麗灵梦 · Shinichi</a>
-              <button class="copy-btn" data-copy="1651452812@qq.com">复制邮箱</button>
-            </p>
-            <p>
-              <a class="btn btn-ghost" href="mailto:3530209532@qq.com">八云紫 · Fastrof</a>
-              <button class="copy-btn" data-copy="3530209532@qq.com">复制邮箱</button>
-            </p>
-          </div>
-          <div class="spell-card reveal" data-seal="紫">
-            <h3>试用与到期</h3>
-            <p>第一次点「先试用 3 天进入」才开始计时，三天到期后必须激活才能进入主界面。</p>
-            <ul style="color:var(--muted);font-size:14px;padding-left:20px">
-              <li>激活码绑定机器码，换电脑或重装系统需要重新申请</li>
-              <li>覆盖升级保留授权；卸载重装会清除本机授权记录</li>
-              <li>试用防重置标记跨卸载保留，用过试用后不会重新发放</li>
-              <li>1.0.1 之前的旧短码已作废</li>
-              <li>把系统时间往回调会被判为异常，试用直接作废</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">要</span>
-          <h2>系统要求</h2>
-        </div>
-        <div class="grid grid-3">
-          <article class="spell-card reveal" data-seal="一">
-            <h3>系统</h3>
-            <p>Windows 10 / 11（x64）。安装包自带运行环境，不需要安装 Python。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="二">
-            <h3>接口</h3>
-            <p>任意 OpenAI 兼容接口：DeepSeek / OpenAI / 智谱 / 通义 / OpenRouter / 本地 Ollama。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="三">
-            <h3>浏览器</h3>
-            <p>全自动网页答题需要 Edge 或 Chrome，推荐 Edge。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">問</span>
-          <h2>常见问题</h2>
-        </div>
-        <div class="reveal">
-          <details class="faq">
-            <summary>Windows 提示「已保护你的电脑」怎么办？</summary>
-            <p>安装包没有购买代码签名证书，SmartScreen 会提示。点「更多信息 → 仍要运行」即可。校验和可以在上方复制核对。</p>
-          </details>
-          <details class="faq">
-            <summary>首次启动直接进了主界面？</summary>
-            <p>先确认「关于程序」里版本是 v1.2.3，再看 <code>%APPDATA%\SpellCardHomework\boot.log</code> 里的 <code>access=</code> 记录，能看出它读到了什么授权状态。</p>
-          </details>
-          <details class="faq">
-            <summary>换电脑了怎么办？</summary>
-            <p>机器码会变，需要把新的「本机灵符」发邮件重新申请激活码。旧码只对旧机器有效。</p>
-          </details>
-          <details class="faq">
-            <summary>会自动上传我的数据吗？</summary>
-            <p>不会。API Key 用 Windows DPAPI 加密保存在本机，用量记录也只写在本机文件里，不会上传到作者服务器。</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container" style="text-align:center">
-        <a class="btn btn-primary reveal" href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">前往 GitHub 仓库</a>
-        <a class="btn btn-ghost reveal" href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">前往 Gitee 仓库</a>
-      </div>
-    </section>
-    <section class="section">
-      <div class="container" style="text-align:center">
-        <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
-        <a class="btn btn-ghost reveal" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <h4>符卡作业簿</h4>
-          <p>～ 抽符 · 退治 · 收卡 ～</p>
-          <p>东方 Project 风格的非商业同人工具，仅供个人学习与交流使用。</p>
-        </div>
-        <div>
-          <h4>导航</h4>
-          <a href="index.html">首页</a>
-          <a href="features.html">功能介绍</a>
-          <a href="download.html">下载</a>
-          <a href="download.html#activate">授权与试用</a>
-        </div>
-        <div>
-          <h4>联系</h4>
-          <a href="mailto:1651452812@qq.com">Shinichi · 1651452812@qq.com</a>
-          <a href="mailto:3530209532@qq.com">Fastrof · 3530209532@qq.com</a>
-          <a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub 仓库</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2025-2026 Shinichi &amp; Fastrof · 代码 MIT 协议</span>
-        <span>东方 Project 角色版权归 ZUN / 上海爱丽丝幻乐团所有，本项目为非商业二次创作。</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="assets/js/site-config.js?v=20261216event1"></script>
-  <script src="assets/js/main.js?v=20261216event1"></script>
-  <script src="assets/js/wechat-guard.js?v=20261124a"></script>
+</footer>
+<script src="assets/js/app.js"></script>
 </body>
 </html>

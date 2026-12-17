@@ -1,384 +1,204 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <script>
-document.documentElement.classList.add("js");
-(function () {
-  var ua = navigator.userAgent || "";
-  if (/MicroMessenger|wxwork/i.test(ua)) document.documentElement.classList.add("is-wechat");
-})();
-</script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>符卡作业簿 · SpellCardHomework</title>
-  <meta name="description" content="东方 Project 风格的 Windows 截屏识题 + AI 作答 + 全自动网页答题工具。" />
-  <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>符卡 Codex · 两册秘典，一页一页翻开</title>
+  <meta name="description" content="符卡 Codex 2.0 是面向 Windows 的东方 Project 同人桌面书库，收录符卡作业簿与符卡单词簿，统一大厅、设置、托盘、小窗与更新。" />
+  <meta name="theme-color" content="#070912" />
+  <meta property="og:title" content="符卡 Codex 2.0 · 两册秘典，一页一页翻开" />
+  <meta property="og:description" content="从一张作业纸，到一座亮着灯的书库。符卡作业簿与符卡单词簿，在 Codex 相聚。" />
+  <meta property="og:image" content="assets/img/codex-splash.jpg" />
+  <link rel="icon" type="image/png" href="assets/img/icon.png" />
+  <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body>
-  <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
-  <div class="wechat-guard" id="wechatGuard" role="alertdialog" aria-modal="true"
-       aria-labelledby="wechatGuardTitle" aria-describedby="wechatGuardDesc">
-    <div class="wechat-card">
-      <div class="wechat-seal" aria-hidden="true">微</div>
-      <p class="wechat-kicker">结界提示 · 微信内置浏览器</p>
-      <h2 id="wechatGuardTitle">请用系统浏览器打开</h2>
-      <p class="wechat-desc" id="wechatGuardDesc">
-        微信内置浏览器会限制本站的样式与下载功能，页面可能显示不全。
-        复制网址后，用手机或电脑的浏览器打开即可正常访问。
-      </p>
-      <ol class="wechat-steps">
-        <li><b>iPhone</b><span>点右上角「···」→「在默认浏览器打开」</span></li>
-        <li><b>Android</b><span>点右上角「···」→「在浏览器打开」</span></li>
-        <li><b>电脑微信</b><span>点右上角「···」→「在浏览器中打开」</span></li>
-      </ol>
-      <div class="wechat-url-row">
-        <input class="wechat-url" id="wechatUrl" type="text" readonly
-               value="https://jerry9335.github.io/SpellCardHomework/" aria-label="本站网址" />
-        <button class="btn btn-primary wechat-copy" id="wechatCopy" type="button">复制本站链接</button>
-      </div>
-      <p class="wechat-status" id="wechatStatus" aria-live="polite">复制后粘贴到系统浏览器的地址栏。</p>
-      <p class="wechat-foot">本站不会要求你在微信内登录或下载任何文件。请勿在微信内置浏览器中继续操作。</p>
-    </div>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="符卡 Codex 首页">
+      <img src="assets/img/icon.png" alt="" width="40" height="40" />
+      <span><strong>符卡 Codex</strong><small>SpellCard Codex</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">菜单</button>
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a class="active" href="index.html">首页</a>
+      <a href="features.html">两册书</a>
+      <a href="download.html">下载</a>
+      <a href="privacy.html">隐私</a>
+      <a class="nav-cta" href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </div>
+</header>
 
-  <canvas id="snow" aria-hidden="true"></canvas>
+<main id="main">
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-inner">
+      <span class="eyebrow">Touhou Project Fan Work · v2.0</span>
+      <h1><small>SpellCard Codex</small><span class="grad-text">符卡 Codex</span></h1>
+      <p class="hero-tag">两册秘典，一页一页翻开。</p>
+      <p class="hero-desc">从一张作业纸，到一座亮着灯的书库。符卡作业簿仍是第一卷，符卡单词簿是第二卷——现在，它们住进了同一个大厅。</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="download.html">翻开符卡 Codex <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#letter">读升级后的第一封信</a>
+      </div>
+      <div class="hero-meta">
+        <span class="pill"><i></i>Windows 10 / 11 x64</span>
+        <span class="pill">统一安装 · 旧数据保留</span>
+        <span class="pill">v2.0 · 2026.12</span>
+      </div>
+      <p class="hero-note">从符卡作业簿升级：原来的安装位置、设置、API Key、授权与进度都会保留，不需要重新购买授权。</p>
+    </div>
+    <div class="scroll-cue" aria-hidden="true">SCROLL</div>
+  </section>
 
-  <header class="site-header">
-    <div class="container nav">
-      <a class="brand" href="index.html">
-        <span class="torii" aria-hidden="true">⛩</span>
-        <span><b>符卡作业簿</b><small>～ 幻想郷 · 宿題退治 ～</small></span>
-      </a>
-      <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false">☰</button>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="index.html">首页</a>
-        <a href="features.html">功能</a>
-        <a href="download.html">下载</a>
-        <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="#whats-next">新版预告</a>
+  <section class="section" id="letter">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">A letter after upgrading</span>
+        <h2>写给每一位<em>翻开书库的人</em></h2>
+      </div>
+      <article class="letter reveal">
+        <p class="salute">亲爱的旅人：</p>
+        <p>谢谢你在符卡作业簿陪伴的日子里，一次次截下题目、写下答案，也把那些容易忘记的单词留到了今天。没有你的使用、反馈与等待，就没有这次真正的启程。</p>
+        <p>今天，符卡作业簿长大了一点。它没有消失，而是成为了 <strong>符卡 Codex</strong> 的第一卷；新来的 <strong>符卡单词簿</strong> 是第二卷。从此，两册秘典收进同一座书库。</p>
+        <ul class="changes">
+          <li><b>一座大厅</b>：启动画面之后，Codex 成为每天翻开两册书的入口。</li>
+          <li><b>统一设置</b>：模型、界面、更新与后台提醒，在 Codex 设置中心管理。</li>
+          <li><b>统一更新</b>：以后由 Codex 检查、下载并安装整套更新，两册书不用各自操心版本。</li>
+          <li><b>更安静的陪伴</b>：托盘、小窗与书页归架都由 Codex 统一照看。</li>
+        </ul>
+        <p>你原来的东西都在。旧版作业簿的安装位置、设置、API Key、授权或试用状态都会被保留；升级不会要求你重新购买授权，也不会把学习记录清零。</p>
+        <p>谢谢从第一个版本就陪伴我们的老朋友，谢谢最近才推门进来的新朋友，也谢谢每一位认真做题、认真记词、认真提出一句“这里能不能更好”的你。你们每一次打开、每一次反馈，都让这座书库更像它该有的样子。</p>
+        <p class="sign">符卡 Codex 2.0 已展开大门。欢迎回来。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">The two volumes</span>
+        <h2>一座书库，<em>两册不同的书</em></h2>
+        <p>一册陪你退治课堂与作业，一册陪你把单词留得更久。它们各自完整，也彼此照应。</p>
+      </div>
+      <div class="books">
+        <article class="book-card reveal">
+          <div class="volume">Volume I · 第一卷</div>
+          <h3>符卡作业簿</h3>
+          <div class="en">SpellCard Homework</div>
+          <p>把题目从屏幕里请出来：截屏识题、公式与翻译、模型作答、网页辅助、香火钱账本。它还是你熟悉的那个退治助手，只是回到了书库的第一格。</p>
+          <div class="tags"><span class="tag">截屏识题</span><span class="tag">AI 作答</span><span class="tag">Pearson</span><span class="tag">超星学习通 · 实验室</span><span class="tag">香火钱账本</span><span class="tag">Ed25519 授权</span></div>
+          <div class="book-foot"><span>书册版本 1.2.3</span><a class="more" href="features.html#homework">翻开第一卷 →</a></div>
+        </article>
+        <article class="book-card rose reveal">
+          <div class="volume">Volume II · 第二卷</div>
+          <h3>符卡单词簿</h3>
+          <div class="en">SpellCard Lexicon</div>
+          <p>把生词收进自己的符卡：10 本主词书、398 份词表、100 份故事词汇。启封、回廊、铭刻，把记忆一页一页留到更久之后。</p>
+          <div class="tags"><span class="tag">5.57 万词头</span><span class="tag">符卡试炼</span><span class="tag">间隔复习</span><span class="tag">弹幕与连击</span><span class="tag">本地进度</span><span class="tag">免费使用</span></div>
+          <div class="book-foot"><span>书册版本 0.2.0</span><a class="more" href="features.html#lexicon">翻开第二卷 →</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">The Codex shell</span>
+        <h2>不只是入口，也是<em>照看书页的人</em></h2>
+        <p>Codex 自己很小，却把两册书最难统一的部分都接了过来。</p>
+      </div>
+      <div class="grid-3">
+        <article class="feature reveal"><div class="ico">🏯</div><h3>一座大厅</h3><p>新启动画面之后，两册书以书卡陈列。点开哪一册，由当天的你决定。</p></article>
+        <article class="feature reveal"><div class="ico">⚙</div><h3>统一设置中心</h3><p>顶部切换 Codex / 作业簿 / 单词簿，原生面板嵌入同一容器；未保存的草稿会先问过你。</p></article>
+        <article class="feature reveal"><div class="ico">🪄</div><h3>托盘与小窗</h3><p>一个托盘图标、一枚可拖动小窗。悬停展开六项操作，拔掉显示器也会回到可见工作区。</p></article>
+        <article class="feature rose reveal"><div class="ico">📬</div><h3>统一更新</h3><p>整套软件一次检查、一次下载、一次校验与安装。自动检查默认开启，取回和安装仍由你点头。</p></article>
+        <article class="feature reveal"><div class="ico">📜</div><h3>更新后的信，置顶等你看</h3><p>新版本第一次启动时，随包更新说明会置于所有窗口之上，不抢键盘焦点，但不会被主程序盖住。</p></article>
+        <article class="feature reveal"><div class="ico">🕯</div><h3>书页归架</h3><p>回大厅时可让书正常保存退出，也可逐册允许后台待命；退出 Codex 前先请书们收笔。</p></article>
+      </div>
+      <figure class="shot wide reveal">
+        <img src="assets/img/codex-splash.jpg" alt="符卡 Codex 启动图：夜色神社中摊开的金色灯火之书与飘落樱花" loading="lazy" />
+        <figcaption><b>金色的灯火，从书页里升起来</b><span>符卡 Codex 2.0 启动画面</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">A look inside</span>
+        <h2>把书翻开，<em>里面是这样的</em></h2>
+      </div>
+      <div class="gallery">
+        <figure class="shot tall reveal">
+          <img src="assets/img/settings-codex.png" alt="符卡 Codex 统一设置中心：可切换 Codex、符卡作业簿与符卡单词簿" loading="lazy" />
+          <figcaption><b>统一设置中心</b><span>Codex · 作业簿 · 单词簿</span></figcaption>
+        </figure>
+        <div class="stack">
+          <figure class="shot mini reveal">
+            <img src="assets/img/mini-capsule.png" alt="桌面小窗悬停展开的胶囊菜单：大厅、作业簿、单词簿、设置、关于、退出" loading="lazy" />
+            <figcaption><b>悬浮小窗与展开胶囊</b><span>六项快捷操作</span></figcaption>
+          </figure>
+          <figure class="shot reveal">
+            <img src="assets/img/about-thanks.png" alt="符卡 Codex 关于页的感谢同行：开发者、代码贡献者与神社访客" loading="lazy" />
+            <figcaption><b>感谢同行</b><span>每一份使用与陪伴都被记住</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">Updates, in your hands</span>
+        <h2>更新这件事，<em>交给我们，最后一键留给你</em></h2>
+        <p>自动检查、清楚告知、SHA256 校验，以及一个由你确认的安装时刻。</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>自动打听</h3><p>启动后及按间隔检查 GitHub，失败回退 Gitee。只读版本信息。</p></div>
+        <div class="step reveal"><h3>新刊进窗</h3><p>发现新版本即打开更新窗口：版本、日期、更新说明与预计大小。</p></div>
+        <div class="step reveal"><h3>取回分片</h3><p>你点「取回新刊并更新」后开始下载；支持多线程 Range 与续传。</p></div>
+        <div class="step reveal"><h3>校验封好</h3><p>下载完成核对 SHA256。对不上，就不执行。</p></div>
+        <div class="step reveal"><h3>退出安装</h3><p>你确认后，助手等 Codex 退出、静默安装、重启新版并展示更新说明。</p></div>
+      </div>
+      <div class="callout reveal"><div class="mark">i</div><p><strong>不是后台静默强装。</strong> 默认每小时自动检查，下载与安装都需要你亲手点一次；所有正式安装包与 SHA256 只发布在本仓库的 GitHub / Gitee Releases。</p></div>
+      <div class="btn-row" style="justify-content:center"><a class="btn btn-red" href="download.html">前往下载页</a><a class="btn btn-ghost" href="features.html">看看两册书能做什么</a></div>
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">With all our thanks</span>
+        <h2>最要感谢的，是<em>每一位使用者</em></h2>
+        <p>谢谢从最早版本一路陪伴的人，谢谢最近才推门进来的人，也谢谢每一位提出问题、写下建议、默默打开每一页的人。</p>
+      </div>
+      <div class="callout reveal" style="max-width:820px;margin-inline:auto"><div class="mark">✦</div><p>这座书库不是一个人建起来的。开发者、代码贡献者、神社访客，以及屏幕前正在读这句话的你，都是它的一部分。<strong>谢谢你们真的把它翻开。</strong></p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand"><img src="assets/img/icon.png" alt="" /><div><strong>符卡 Codex</strong><p>两册秘典，一页一页翻开。<br />非商业东方 Project 同人作品。</p></div></div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="features.html">两册书</a><a href="download.html">下载</a><a href="privacy.html">隐私政策</a>
+        <a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">Gitee</a>
+        <a href="https://github.com/Jerry9335/SpellCardHomework/issues" target="_blank" rel="noopener">Issues</a>
       </nav>
     </div>
-  </header>
-
-  <div class="legacy-banner" role="note">
-    <div class="container">
-      <span class="legacy-tag">旧版提示</span>
-      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
-      <a class="legacy-link" href="#whats-next">查看新版预告</a>
+    <div class="footer-bottom">
+      <span>© <span data-year>2026</span> Shinichi, Fastrof &amp; 会哈气の祥 · Code MIT · 美术素材不适用 MIT · 东方 Project 角色归 ZUN / 上海爱丽丝幻乐团</span>
+      <span class="heart">谢谢每一位翻开它的人。</span>
     </div>
   </div>
-
-  <main>
-    <!-- Hero 轮播：第一页固定为 WHAT IS NEXT 预告，第二页是当前版本 -->
-    <section class="hero hero-carousel" id="whats-next" role="region"
-             aria-roledescription="carousel" aria-label="符卡作业簿首页轮播">
-      <div class="hero-track" id="hero-track">
-        <article class="hero-slide hero-next is-active" data-slide="0"
-                 role="group" aria-roledescription="slide"
-                 aria-label="第 1 页，WHAT IS THE NEXT，新版发布预告" aria-hidden="false">
-          <div class="hero-bg" aria-hidden="true"></div>
-          <div class="container">
-            <div class="hero-inner next-inner">
-              <span class="hero-kicker">TOUHOU PROJECT FAN WORK · PREVIEW</span>
-              <h1 class="next-title">WHAT IS THE <span>NEXT</span></h1>
-              <div class="jp">下一卷，尚未揭封</div>
-              <p class="lead">
-                有些书页，还在墨迹未干的时候。等时间走到那一刻，再一起翻开它的扉页。
-              </p>
-              <div class="countdown" data-countdown role="timer" aria-live="off"
-                   aria-label="新版发布倒计时">
-                <div class="countdown-cell"><b data-cd="days">00</b><span>天</span></div>
-                <div class="countdown-cell"><b data-cd="hours">00</b><span>小时</span></div>
-                <div class="countdown-cell"><b data-cd="minutes">00</b><span>分</span></div>
-                <div class="countdown-cell"><b data-cd="seconds">00</b><span>秒</span></div>
-              </div>
-              <p class="countdown-caption" data-countdown-caption>距新版发布</p>
-              <p class="countdown-eta" data-release-eta>预计 12 月 17 日 23:00（北京时间）</p>
-              <div class="hero-actions">
-                <button class="btn btn-primary" type="button" data-hero-goto="1">先看旧版</button>
-                <a class="btn btn-ghost" href="download.html">旧版下载说明</a>
-              </div>
-              <p class="next-note">新版细节暂未公开</p>
-            </div>
-          </div>
-          <svg class="torii-silhouette" viewBox="0 0 600 200" aria-hidden="true">
-            <g fill="#e5484d">
-              <rect x="52" y="26" width="496" height="18" rx="6" />
-              <rect x="30" y="58" width="540" height="12" rx="5" />
-              <rect x="118" y="46" width="22" height="150" />
-              <rect x="460" y="46" width="22" height="150" />
-              <rect x="270" y="70" width="60" height="110" />
-              <rect x="150" y="120" width="300" height="10" rx="4" />
-            </g>
-          </svg>
-        </article>
-
-        <article class="hero-slide hero-current" data-slide="1"
-                 role="group" aria-roledescription="slide"
-                 aria-label="第 2 页，当前版本" aria-hidden="true" inert>
-          <div class="hero-bg" aria-hidden="true"></div>
-          <div class="container">
-            <div class="hero-inner">
-              <span class="hero-kicker">TOUHOU PROJECT FAN WORK · v1.2.3</span>
-              <h1>符卡作业簿</h1>
-              <div class="jp">～ 抽符 · 退治 · 收卡 ～</div>
-              <p class="lead">
-                截下屏幕上的题目，交给博麗神社的式神们：魔理沙替你读题，慧音替你翻译，
-                灵梦替你作答。英文题、公式、网页作业，一并退治。
-              </p>
-              <p class="lead" style="margin-top:10px">
-                1.2.3 起：启动图金线进度与真实阶段、雪见冬之结界；更新说明只保留当前版本。
-              </p>
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="download.html">旧版下载说明</a>
-                <a class="btn btn-ghost" href="features.html">查看功能</a>
-              </div>
-              <div class="hero-meta">
-                <span>版本 <b>v1.2.3</b></span>
-                <span>平台 <b>Windows 10 / 11</b></span>
-                <span>授权 <b>一机一码</b></span>
-                <span>协议 <b>MIT</b></span>
-              </div>
-            </div>
-          </div>
-          <svg class="torii-silhouette" viewBox="0 0 600 200" aria-hidden="true">
-            <g fill="#e5484d">
-              <rect x="52" y="26" width="496" height="18" rx="6" />
-              <rect x="30" y="58" width="540" height="12" rx="5" />
-              <rect x="118" y="46" width="22" height="150" />
-              <rect x="460" y="46" width="22" height="150" />
-              <rect x="270" y="70" width="60" height="110" />
-              <rect x="150" y="120" width="300" height="10" rx="4" />
-            </g>
-          </svg>
-        </article>
-      </div>
-
-      <div class="hero-controls" role="group" aria-label="首页轮播控制">
-        <button class="hero-arrow" type="button" data-hero-prev aria-label="上一页">‹</button>
-        <div class="hero-dots" role="group" aria-label="选择页面">
-          <button class="hero-dot is-active" type="button" data-hero-dot="0"
-                  aria-label="第 1 页：WHAT IS NEXT" aria-current="true"></button>
-          <button class="hero-dot" type="button" data-hero-dot="1"
-                  aria-label="第 2 页：当前版本"></button>
-        </div>
-        <span class="hero-count" data-hero-count aria-hidden="true">01 / 02</span>
-        <button class="hero-arrow" type="button" data-hero-next aria-label="下一页">›</button>
-        <button class="hero-pause" type="button" data-hero-pause
-                aria-label="暂停自动切换" aria-pressed="false">⏸</button>
-      </div>
-    </section>
-
-    <!-- 三道境界 -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">符</span>
-          <h2>三道境界</h2>
-          <p class="sub">抽符 · 退治 · 收卡 —— 一道符，三道手续</p>
-        </div>
-        <div class="grid grid-3">
-          <article class="spell-card reveal" data-seal="抽">
-            <div class="icon"><img class="avatar" src="assets/img/marisa.png" alt="魔理沙" /></div>
-            <h3>抽符 · 识题</h3>
-            <p>按 F8 截下题目，魔理沙会把文字、公式、选项一起抄进摘录。英文题自动交给慧音翻译。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="退">
-            <div class="icon"><img class="avatar" src="assets/img/reimu.png" alt="灵梦" /></div>
-            <h3>退治 · 作答</h3>
-            <p>灵梦带着你的模型出场：选择题、填空题、下拉框、多小问，逐题给出答案。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="收">
-            <div class="icon"><img class="avatar" src="assets/img/yukari.png" alt="紫" /></div>
-            <h3>收卡 · 收尾</h3>
-            <p>答案收进灵梦的答案栏，一键誊抄；网页作业还能自动填、自动交、自动翻页。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 符卡一览 -->
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">札</span>
-          <h2>符卡一览</h2>
-          <p class="sub">六张常用符卡，覆盖从识题到交卷的全流程</p>
-        </div>
-        <div class="grid grid-3">
-          <article class="spell-card reveal" data-seal="一">
-            <h3>截屏识别</h3>
-            <p>全屏、窗口、框选三种抽符方式，本地 OCR 与视觉模型双保险。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="二">
-            <h3>公式渲染</h3>
-            <p>LaTeX 自动转成 √、x²、≤、∑、矩阵等可读符号，不再看天书。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="三">
-            <h3>英文翻译</h3>
-            <p>识别到英文题目时，慧音会先译成中文，再交给式神作答。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="四">
-            <h3>全自动网页答题</h3>
-            <p>CDP 接管 Edge / Chrome，单选、多选、填空、下拉、多小问全都能填。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="五">
-            <h3>香火钱账本</h3>
-            <p>每次调用的 tokens、耗时、费用估算都记在账上，30 天柱状图一目了然。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="六">
-            <h3>一机一码</h3>
-            <p>Ed25519 签名授权，首次启动可试用三天；激活码绑定本机灵符。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 1.2.3 金线启程 -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">启</span>
-          <h2>1.2.3 · 金线启程</h2>
-          <p class="sub">经典与晨午宵启动图底部加入金线进度，真实阶段文字，授权/首启交接</p>
-        </div>
-        <div class="grid grid-2">
-          <article class="spell-card reveal" data-seal="线">
-            <h3>金线启动</h3>
-            <p>经典与晨午宵启动图底部加入金线进度条；唤醒符卡簿、读取配置、校验授权、铺开绘卷、搭建神社主界面都写在画面上。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="真">
-            <h3>真实阶段</h3>
-            <p>进度按真实启动阶段推进；主界面构建时停在本阶段、文字先落屏，不伪造 100%。最短 1.5 秒，完成后 220ms 淡出。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="接">
-            <h3>授权与首启交接</h3>
-            <p>遇到授权或首次契约，启动画面淡出交给授权窗，不把流程算成完成；点击/按键只提前开始真实阶段。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="雪">
-            <h3>雪见</h3>
-            <p>12 月 1 日到次年 2 月末自动落雪；非冬季封印，雪量 1–100。前台 60fps、后台 25fps，12 个旋转相位；支持雪见省电与 Windows 省电联动。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="升">
-            <h3>升级保留</h3>
-            <p>安装器在旧卸载器执行前备份设置与授权，安装后还原；覆盖升级不再重置，新卸载器默认保留数据。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="两">
-            <h3>更新说明 2 页</h3>
-            <p>更新说明只保留当前 1.2.3：金线启程、雪见。</p>
-          </article>
-        </div>
-        <figure class="shot" style="margin:24px 0 0"><img src="assets/img/splash.png?v=1.2.3-5" alt="1.2.3 动态启动画面：正在搭建神社主界面，56% 金线进度" loading="lazy" /></figure>
-        <figure class="shot" style="margin:16px 0 0"><img src="assets/img/update_notes_123.png?v=1.2.3-6" alt="1.2.3 更新说明第 2/2 页：雪见" loading="lazy" /></figure>
-      </div>
-    </section>
-
-    <!-- 截图 -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">景</span>
-          <h2>结界之内</h2>
-          <p class="sub">主界面与香火钱账本</p>
-        </div>
-        <div class="grid grid-2">
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/main.png?v=1.2.3-4" alt="符卡作业簿主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
-          </figure>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/usage.png?v=1.2.3-4" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- 晨午宵绘卷 -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">景</span>
-          <h2>晨午宵绘卷</h2>
-          <p class="sub">同一座神社，从清晨到深夜；输入符卡序列即可解锁</p>
-        </div>
-        <div class="grid grid-3">
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/theme_morning.png?v=1.2.3-4" alt="晨午宵绘卷早上主题：神社清晨与樱花" loading="lazy" />
-          </figure>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/theme_afternoon.png?v=1.2.3-4" alt="晨午宵绘卷下午主题：神社午后与光柱" loading="lazy" />
-          </figure>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/theme_night.png?v=1.2.3-4" alt="晨午宵绘卷晚上主题：神社月夜与灯笼" loading="lazy" />
-          </figure>
-          <figure class="shot reveal" style="margin:0;grid-column:1/-1">
-            <img src="assets/img/theme_main.png?v=1.2.3-4" alt="晨午宵主界面：60% 通透度透出绘卷" loading="lazy" />
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- 数据 -->
-    <section class="section tight">
-      <div class="container">
-        <div class="stats reveal">
-          <div class="stat"><b>6</b><span>大功能</span></div>
-          <div class="stat"><b>30 天</b><span>用量图表</span></div>
-          <div class="stat"><b>3 天</b><span>免费试用</span></div>
-          <div class="stat"><b>1 机 1 码</b><span>授权方式</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 发布前 CTA -->
-    <section class="section">
-      <div class="container">
-        <div class="spell-card reveal" style="padding:46px;text-align:center" data-seal="召">
-          <h3 style="font-size:30px;margin-bottom:8px">下一卷，正在装订。</h3>
-          <p style="max-width:560px;margin:0 auto 26px">
-            新版发布后，不推荐用户再下载旧版本，建议尝试新版本。
-            新版细节会在发布时刻揭晓。
-          </p>
-          <a class="btn btn-primary" href="#whats-next">查看新版预告</a>
-          <a class="btn btn-ghost" href="download.html">旧版下载说明</a>
-          <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
-          <a class="btn btn-ghost" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <h4>符卡作业簿</h4>
-          <p>～ 抽符 · 退治 · 收卡 ～</p>
-          <p>东方 Project 风格的非商业同人工具，仅供个人学习与交流使用。</p>
-        </div>
-        <div>
-          <h4>导航</h4>
-          <a href="index.html">首页</a>
-          <a href="features.html">功能介绍</a>
-          <a href="download.html">下载说明</a>
-          <a href="download.html#activate">授权与试用</a>
-        </div>
-        <div>
-          <h4>联系</h4>
-          <a href="mailto:1651452812@qq.com">Shinichi · 1651452812@qq.com</a>
-          <a href="mailto:3530209532@qq.com">Fastrof · 3530209532@qq.com</a>
-          <a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub 仓库</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2025-2026 Shinichi &amp; Fastrof · 代码 MIT 协议</span>
-        <span>东方 Project 角色版权归 ZUN / 上海爱丽丝幻乐团所有，本项目为非商业二次创作。</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="assets/js/site-config.js?v=20261216event1"></script>
-  <script src="assets/js/main.js?v=20261216event1"></script>
-  <script src="assets/js/wechat-guard.js?v=20261124a"></script>
+</footer>
+<script src="assets/js/app.js"></script>
 </body>
 </html>

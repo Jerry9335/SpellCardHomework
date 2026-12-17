@@ -2,51 +2,30 @@
 __pycache__/
 *.py[cod]
 *.pyo
+.venv/
+venv/
+.pytest_cache/
 
-# 构建产物
+# Build outputs (regenerate with tools/build_codex.ps1)
 build/
 dist/
-*.spec
-!SpellCardHomework.spec
 installer/Output/
-installer/msix/build/
+*.exe
+*.msi
+*.msix
+*.pck
+*.pdb
 
-# 本地测试与临时文件
-tools/_*
-tools/shots/
-tools/.test_config/
-tools/_t.log
+# Local runtime / logs / temporary test captures
 *.log
+*.tmp
+.preview/
+tmp/
+tests/*_check.png
 
-# 配置与授权（绝不能上传）
-license.json
-license_private.key
-config.json
-.env
-
-# 编辑器
+# Editors / OS
 .vscode/
 .idea/
-.DS_Store
 Thumbs.db
-
-# 授权私钥与备份（绝不能上传）
-license_private.key
-backup_license_*/
-backup_appdata_*/
-assets_candidates/
-发码工具.pyw
-Pictures/
-符卡作业簿.exe
-
-# 大压缩包/备份
-*.7z
-*.zip
-Exercise-Tools.7z
-
-# 临时探针、生成报告与下载残片
-.tmp-sch/
-tools/palette_smoke_report.json
-tools/.test_config_bugfixes/
-*.part
-*.part.json
+Desktop.ini
+.DS_Store

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>隐私政策 · 符卡 Codex</title>
+  <meta name="description" content="符卡 Codex 2.0 隐私政策摘要：本地优先、无账号无统计无广告；API Key DPAPI 加密；模型、网页、更新与官网的数据边界。" />
+  <meta name="theme-color" content="#070912" />
+  <link rel="icon" type="image/png" href="assets/img/icon.png" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="符卡 Codex 首页"><img src="assets/img/icon.png" alt="" width="40" height="40" /><span><strong>符卡 Codex</strong><small>SpellCard Codex</small></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">菜单</button>
+    <nav class="nav" id="site-nav" aria-label="主导航"><a href="index.html">首页</a><a href="features.html">两册书</a><a href="download.html">下载</a><a class="active" href="privacy.html">隐私</a><a class="nav-cta" href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a></nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="dl-hero">
+    <div class="wrap">
+      <span class="eyebrow">Privacy · 隐私政策</span>
+      <h1>你的书页，<em class="grad-text">留在你的书桌上</em></h1>
+      <p class="lead">符卡 Codex 以本地运行为主：没有账号系统、广告、统计或崩溃上报，也不会把配置、账本、授权、题目或学习进度自动交给作者。</p>
+      <div class="btn-row" style="justify-content:center"><a class="btn btn-primary" href="https://github.com/Jerry9335/SpellCardHomework/blob/main/PRIVACY.md" target="_blank" rel="noopener">阅读完整中英双语政策 ↗</a><a class="btn btn-ghost" href="https://gitee.com/jerry6663/SpellCardHomework/blob/main/PRIVACY.md" target="_blank" rel="noopener">Gitee 镜像版</a></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:34px">
+    <div class="wrap prose reveal">
+      <p class="muted">适用：符卡 Codex 2.0（含符卡作业簿 1.2.3、符卡单词簿 0.2.0）及安装器、官网 · 生效日期：2026-12-17</p>
+      <div class="toc" style="margin-top:26px"><a href="#local">本地数据</a><a href="#network">联网场景</a><a href="#delete">保留与删除</a><a href="#security">安全</a><a href="#minors">未成年人</a><a href="#contact">联系</a></div>
+
+      <h2 id="local">1. 本地保存什么</h2>
+      <p>数据位于当前 Windows 用户目录，用于让软件按你的偏好工作：</p>
+      <ul>
+        <li><strong>Codex</strong>：<code>%APPDATA%\SpellCardCodex\codex.json</code> 保存大厅、小窗、后台提醒、主题与更新渠道；<code>%LOCALAPPDATA%\SpellCardCodex\</code> 保存运行时标记、心跳、安装/恢复标记与更新辅助脚本/日志。</li>
+        <li><strong>符卡作业簿</strong>：<code>%APPDATA%\SpellCardHomework\</code> 下的配置、授权/试用、用量账本、待人工清单、日志与最近答题数量摘要；<code>%LOCALAPPDATA%\SpellCardHomework\</code> 下的更新缓存与独立浏览器资料目录。</li>
+        <li><strong>符卡单词簿</strong>：<code>%APPDATA%\SpellCardLexicon\</code> 下的设置、学习进度数据库与提醒状态。</li>
+        <li><strong>Windows 本机记录</strong>：试用/旧版兼容注册表项、你启用的 HKCU 自启项、快捷方式与通知记录；<code>%TEMP%</code> 可能有 OCR、公式、截图或安装临时文件。</li>
+      </ul>
+      <p><strong>API Key</strong> 使用 Windows DPAPI 加密并绑定当前用户；同一 Windows 账户仍可能通过程序或系统工具解密，请保护你的账户。截屏、剪贴板图片监听（默认关闭）和网页自动化仅在触发或开启时工作；独立浏览器资料中的登录态与 Cookie 由浏览器管理并留在本机。</p>
+
+      <h2 id="network">2. 什么时候联网、会发送什么</h2>
+      <h3>你配置的模型服务</h3>
+      <p>只有你使用 AI 功能时，才向你选择的接口发送完成任务所需的题目文本、截图/OCR、上下文、提示词与对应 API Key。服务商可能按其政策记录请求；本地 Ollama / LM Studio 不离开本机（除非你指向远程主机）。请不要把机密材料发给不可信的模型服务。</p>
+      <h3>网页模式与平台</h3>
+      <p>启动 Pearson、超星或其他网页模式时，程序通过独立浏览器访问目标页面、在本机读取题面并写回/提交答案。目标平台会收到你提交的答案、表单操作与正常浏览器请求；发送给模型的题面可能包含题目、材料和平台用户名。请只在你被允许并遵守学校/平台规则的范围内使用。程序不绕过验证码、监考或平台规则。</p>
+      <h3>检查更新、下载与安装</h3>
+      <p>Codex 默认每小时访问配置的更新源：GitHub Releases API（<code>Jerry9335/SpellCardHomework</code>），失败后回退 Gitee（<code>jerry6663/SpellCardHomework</code>），或自定义 HTTPS 清单。请求只含常规网络信息，不含题目、答案、截图、API Key、授权、账本或学习进度。下载和安装需你确认；安装包先校验 SHA256，不匹配不执行。</p>
+      <h3>授权、外链与邮件</h3>
+      <p>授权验签离线完成，机器码不自动上传；只有你主动发给作者换码时才会被收到。点击 GitHub、Gitee、邮箱等链接会进入第三方网站或邮件客户端，它们只收到常规访问或被你主动发送的内容。Issue 公开可见，请勿贴密钥、Cookie、激活码或隐私截图。</p>
+
+      <h2>3. 本站官网</h2>
+      <div class="box"><p>本站是纯静态页面：没有账号、评论、表单、广告、第三方统计/分析、Cookie 或 localStorage，也不发起第三方请求。脚本只做导航菜单、滚动显现、年份与复制 SHA256。样式、脚本、图片均来自本站。点击下载或仓库链接会前往 GitHub / Gitee，其访问日志由托管方处理；作者没有访客统计后台，无法读取个人访问记录。</p></div>
+
+      <h2 id="delete">4. 保留、导出与删除</h2>
+      <ul>
+        <li>本地数据默认保留到你主动清理。先从托盘/小窗完全退出 Codex 与两册书；需要备份账本/进度请先导出。</li>
+        <li>删除 <code>%APPDATA%\SpellCardCodex</code>、<code>%LOCALAPPDATA%\SpellCardCodex</code>、<code>%APPDATA%\SpellCardHomework</code>、<code>%LOCALAPPDATA%\SpellCardHomework</code>、<code>%APPDATA%\SpellCardLexicon</code> 即可清除对应本地数据。</li>
+        <li>如需清除试用/旧版记录，只检查并删除 <code>HKCU\Software\Shinichi\SpellCardHomework*</code> 等作者创建项；不要动系统或无关项。</li>
+        <li>清理 Windows 启动项/临时文件/独立浏览器资料；模型服务商与平台侧的数据需向其申请删除。</li>
+        <li>安装器升级前先备份用户数据，安装后恢复；卸载默认保留用户数据，只有明确勾选清理才删除。删除不可恢复。</li>
+      </ul>
+
+      <h2 id="security">5. 安全</h2>
+      <p>API Key 采用 Windows DPAPI 加密；更新清单要求 SHA256，校验失败不执行；网页模式使用独立 profile 与本机调试端口，请勿将其暴露到公网。没有任何方法保证绝对安全，请保持 Windows 更新、保护账户，不分享 API Key、激活码或含登录态的截图。模型服务商、平台、GitHub/Gitee 与浏览器各自的安全性由运营方负责。</p>
+
+      <h2 id="minors">6. 未成年人</h2>
+      <p>本套件不是面向 14 岁以下儿童的社交或内容平台。未成年人应在监护人指导和同意下使用；监护人应了解模型调用会发送题面/截图、网页模式会操作学习平台，并遵守学校与当地法律。请勿用于规避考试、监考或校规。</p>
+
+      <h2>7. 政策变更</h2>
+      <p>政策随功能更新，最新完整版本始终位于仓库的 <a href="https://github.com/Jerry9335/SpellCardHomework/blob/main/PRIVACY.md" target="_blank" rel="noopener">PRIVACY.md</a>；重大变化会在 README 或更新说明中提示。继续使用新版本即表示你知悉更新后的政策；不同意请停止使用并删除本地数据。</p>
+
+      <h2 id="contact">8. 联系作者</h2>
+      <p>一般问题请发仓库 Issues；涉及隐私或安全、不宜公开时可用 EULA 中公开的作者邮箱私信。请勿在公开 Issue 中粘贴 API Key、Cookie、激活码或私密截图。</p>
+      <ul>
+        <li>GitHub Issues：<a href="https://github.com/Jerry9335/SpellCardHomework/issues" target="_blank" rel="noopener">Jerry9335/SpellCardHomework/issues</a></li>
+        <li>Gitee Issues：<a href="https://gitee.com/jerry6663/SpellCardHomework/issues" target="_blank" rel="noopener">jerry6663/SpellCardHomework/issues</a></li>
+        <li>作者：Shinichi · Fastrof · 会哈气の祥</li>
+      </ul>
+      <p class="muted" style="margin-top:26px;font-size:13px">本页为便于阅读的中文摘要，不替代仓库中完整的中英双语《隐私政策》；若摘要与完整政策有差异，以完整政策为准。</p>
+      <div class="btn-row"><a class="btn btn-primary" href="download.html">前往下载</a><a class="btn btn-ghost" href="features.html">了解两册书</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand"><img src="assets/img/icon.png" alt="" /><div><strong>符卡 Codex</strong><p>两册秘典，一页一页翻开。<br />非商业东方 Project 同人作品。</p></div></div>
+      <nav class="footer-links" aria-label="页脚导航"><a href="index.html">首页</a><a href="features.html">两册书</a><a href="download.html">下载</a><a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a><a href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">Gitee</a><a href="https://github.com/Jerry9335/SpellCardHomework/issues" target="_blank" rel="noopener">Issues</a></nav>
+    </div>
+    <div class="footer-bottom"><span>© <span data-year>2026</span> Shinichi, Fastrof &amp; 会哈气の祥 · Code MIT · 美术素材不适用 MIT · 东方 Project 角色归 ZUN / 上海爱丽丝幻乐团</span><span class="heart">谢谢每一位翻开它的人。</span></div>
+  </div>
+</footer>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

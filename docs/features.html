@@ -1,344 +1,147 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <script>
-document.documentElement.classList.add("js");
-(function () {
-  var ua = navigator.userAgent || "";
-  if (/MicroMessenger|wxwork/i.test(ua)) document.documentElement.classList.add("is-wechat");
-})();
-</script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>功能介绍 · 符卡作业簿</title>
-  <meta name="description" content="符卡作业簿的功能介绍：截屏识别、公式渲染、AI 作答、全自动网页答题、香火钱账本与一机一码授权。" />
-  <link rel="icon" href="assets/img/favicon.png" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261216event1" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>两册书 · 符卡 Codex</title>
+  <meta name="description" content="符卡 Codex 两册书详解：符卡作业簿的识题、AI 作答、Pearson 与超星联合模式、香火钱账本；符卡单词簿的词库、符卡试炼与记忆调度。" />
+  <meta name="theme-color" content="#070912" />
+  <link rel="icon" type="image/png" href="assets/img/icon.png" />
+  <link rel="stylesheet" href="assets/css/style.css" />
 </head>
 <body>
-  <!-- 微信内置浏览器硬拦截：JS 只负责复制链接，不提供继续浏览按钮 -->
-  <div class="wechat-guard" id="wechatGuard" role="alertdialog" aria-modal="true"
-       aria-labelledby="wechatGuardTitle" aria-describedby="wechatGuardDesc">
-    <div class="wechat-card">
-      <div class="wechat-seal" aria-hidden="true">微</div>
-      <p class="wechat-kicker">结界提示 · 微信内置浏览器</p>
-      <h2 id="wechatGuardTitle">请用系统浏览器打开</h2>
-      <p class="wechat-desc" id="wechatGuardDesc">
-        微信内置浏览器会限制本站的样式与下载功能，页面可能显示不全。
-        复制网址后，用手机或电脑的浏览器打开即可正常访问。
-      </p>
-      <ol class="wechat-steps">
-        <li><b>iPhone</b><span>点右上角「···」→「在默认浏览器打开」</span></li>
-        <li><b>Android</b><span>点右上角「···」→「在浏览器打开」</span></li>
-        <li><b>电脑微信</b><span>点右上角「···」→「在浏览器中打开」</span></li>
-      </ol>
-      <div class="wechat-url-row">
-        <input class="wechat-url" id="wechatUrl" type="text" readonly
-               value="https://jerry9335.github.io/SpellCardHomework/" aria-label="本站网址" />
-        <button class="btn btn-primary wechat-copy" id="wechatCopy" type="button">复制本站链接</button>
-      </div>
-      <p class="wechat-status" id="wechatStatus" aria-live="polite">复制后粘贴到系统浏览器的地址栏。</p>
-      <p class="wechat-foot">本站不会要求你在微信内登录或下载任何文件。请勿在微信内置浏览器中继续操作。</p>
-    </div>
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="符卡 Codex 首页"><img src="assets/img/icon.png" alt="" width="40" height="40" /><span><strong>符卡 Codex</strong><small>SpellCard Codex</small></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">菜单</button>
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a href="index.html">首页</a><a class="active" href="features.html">两册书</a><a href="download.html">下载</a><a href="privacy.html">隐私</a>
+      <a class="nav-cta" href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </div>
+</header>
 
-  <canvas id="snow" aria-hidden="true"></canvas>
-
-  <header class="site-header">
-    <div class="container nav">
-      <a class="brand" href="index.html">
-        <span class="torii" aria-hidden="true">⛩</span>
-        <span><b>符卡作业簿</b><small>～ 幻想郷 · 宿題退治 ～</small></span>
-      </a>
-      <button class="nav-toggle" aria-label="打开菜单" aria-expanded="false">☰</button>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="index.html">首页</a>
-        <a href="features.html">功能</a>
-        <a href="download.html">下载</a>
-        <a href="download.html#activate">授权</a>
-        <a class="nav-cta" href="index.html#whats-next">新版预告</a>
-      </nav>
+<main id="main">
+  <section class="dl-hero">
+    <div class="wrap">
+      <span class="eyebrow">The two volumes</span>
+      <h1>一册退治，一册<em class="grad-text">记忆</em></h1>
+      <p class="lead">符卡 Codex 不替两册书做决定，只负责让它们各自把最擅长的事做好，再一起回到你的桌面。</p>
+      <div class="toc" style="justify-content:center;margin-top:26px"><a href="#homework">卷一 · 符卡作业簿</a><a href="#lexicon">卷二 · 符卡单词簿</a><a href="#shell">Codex 外壳</a><a href="#boundaries">边界与诚实说明</a></div>
     </div>
-  </header>
+  </section>
 
-  <div class="legacy-banner" role="note">
-    <div class="container">
-      <span class="legacy-tag">旧版提示</span>
-      <span class="legacy-text">新版发布后，不推荐用户再下载旧版本，<b>建议尝试新版本</b>。</span>
-      <a class="legacy-link" href="index.html#whats-next">查看新版预告</a>
+  <section class="section" id="homework" style="padding-top:42px">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Volume I · v1.2.3</span>
+        <h2>符卡作业簿 · <em>把题目请到桌面上</em></h2>
+        <p>从截屏识题到模型作答，从一题一题核对到香火钱账本。它仍然完整地属于你；Codex 没有把它拆成几个按钮，而是给它的窗口、托盘与设置找了个更稳妥的家。</p>
+      </div>
+      <div class="grid-3">
+        <article class="feature reveal"><div class="ico">🖼</div><h3>截屏识题（F8）</h3><p>全屏、窗口或框选。可用本地 Windows OCR，也可交给你的视觉模型读图；识别结果会进入左侧可编辑摘录。</p></article>
+        <article class="feature reveal"><div class="ico">🧮</div><h3>公式与英文翻译</h3><p>LaTeX 自动排成更易读的根号、分数、上下标与矩阵；识别到英文题目时可按设置翻译成中文。</p></article>
+        <article class="feature reveal"><div class="ico">🤖</div><h3>你选的模型，答你的题</h3><p>DeepSeek、OpenAI、SiliconFlow、OpenRouter、阿里云百炼、智谱、Kimi、火山方舟、腾讯混元，以及本地 Ollama / LM Studio 等兼容接口。答题与读图模型可分开。</p></article>
+        <article class="feature reveal"><div class="ico">🔎</div><h3>答案有依据可回看</h3><p>回答区保留思路与答案，支持追问。历史记录与模型用量写在本地，供你复盘，而不是替你保存到云端。</p></article>
+        <article class="feature reveal"><div class="ico">🖱</div><h3>不是只有快捷键</h3><p>自动监听、剪贴板图片监听（默认关闭）、截屏目标选择与区域微调都在设置中；只有你开启或触发时才会截屏。</p></article>
+        <article class="feature reveal"><div class="ico">🎨</div><h3>东方同人气的界面</h3><p>晨午宵主题、真薄幕、雪见、原创和风铃声与神社访客致谢。它们随书保留，不因住进 Codex 而消失。</p></article>
+      </div>
+
+      <div class="section-head reveal" style="margin-top:72px">
+        <span class="eyebrow">Web assistance</span>
+        <h2>网页模式：<em>从读题到翻页</em></h2>
+        <p>通过独立浏览器资料目录与本机调试端口，程序辅助你读取页面、把模型答案填回去。两个平台的成熟度不同，我们照实写。</p>
+      </div>
+      <div class="grid-2">
+        <article class="feature reveal">
+          <div class="ico">📘</div><h3>Pearson 全自动答题</h3>
+          <p>延续符卡作业簿的原有流程：单选、多选、复选框、填空、下拉框、多小问逐问处理；答错带提示重算，最多按设置重试。涉及验证或页面异常时按程序策略停下并提示。</p>
+        </article>
+        <article class="feature rose reveal">
+          <div class="ico">🧪</div><h3>超星学习通 · 章节联合（实验室项目）</h3>
+          <p>独立 profile 与默认端口 9223，由你手动登录，不保存平台密码、不读取日常浏览器 Cookie。主入口「开始退治」对普通章节：<strong>1.0× 播放当前视频，同时模型逐题填写并回读普通知识测试；整页条件满足才提交确认，任务点齐全后再校验并自动进入下一节。</strong></p>
+        </article>
+      </div>
+      <div class="callout reveal" style="margin-top:20px"><div class="mark">!</div><p><strong>超星模式的边界：</strong>它是实验室功能，平台前端的微小改动都可能影响识别。已有作答会保留且不代交；出现未知任务类型、JS 对话框、验证、明确的考试/限时页面时会停手或等待人工。界面会按真实行为说明「联合自动填写并提交普通知识测试」，不再声称只填不交，也从未承诺绕过监考或平台规则。请只用于你被允许的使用场景。</p></div>
+
+      <div class="section-head reveal" style="margin-top:72px">
+        <span class="eyebrow">Ledger & licence</span>
+        <h2>每一笔香火钱，<em>都记在本地账本</em></h2>
+      </div>
+      <div class="grid-2">
+        <article class="feature reveal"><div class="ico">💰</div><h3>香火钱账本与余额</h3><p>每次模型调用记录模型名、token、耗时与估算费用；30 天用量图、可导出表格。可选查询 DeepSeek / OpenRouter / SiliconFlow 余额，本地模型不花赛钱。账本保存在本机。</p></article>
+        <article class="feature reveal"><div class="ico">🔐</div><h3>一机一码的离线授权</h3><p>Ed25519 签名，本机验签；首次可试用 3 天。激活码绑定机器，换机或重装系统需重新申请。Codex 自身免费，也不会修改或签发授权；升级不要求重新购买。</p></article>
+      </div>
     </div>
+  </section>
+
+  <section class="section alt" id="lexicon">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Volume II · v0.2.0</span>
+        <h2>符卡单词簿 · <em>把难记的词，收成自己的符卡</em></h2>
+        <p>它不是把词表换一张皮，而是把「见到词 → 想起义 → 拼出来」拆成三段可练习、可复习、可看见成长的旅程。</p>
+      </div>
+      <div class="grid-3">
+        <article class="feature rose reveal"><div class="ico">📚</div><h3>一座扎实的小词库</h3><p>10 本主词书、398 份原始词表、100 份雅思故事词汇表；约 5.57 万词头、170 万条词书关联。只读 SQLite 随包，离线可用。</p></article>
+        <article class="feature rose reveal"><div class="ico">✦</div><h3>启封 · 回廊 · 铭刻</h3><p>先看英文认出中文，进入回廊对记忆做三档诚实评分，再用拼写把词铭刻下来。每一步都有对应的界面与反馈。</p></article>
+        <article class="feature rose reveal"><div class="ico">🎮</div><h3>符卡试炼的弹幕</h3><p>道中可用方向键 / WASD 移动、X 施放灵符；问答时弹幕暂停，不拿你的注意力开玩笑。答对累积连击与灵力，护盾是容错，不是新的学业惩罚。</p></article>
+        <article class="feature rose reveal"><div class="ico">🧠</div><h3>SM-2 风格记忆调度</h3><p>连续成功与复习间隔共同决定启封 / 共鸣 / 熟练 / 真名。保留率与未来七天曲线是展示估算，不会偷偷改动你的复习时间。</p></article>
+        <article class="feature rose reveal"><div class="ico">🗃</div><h3>旧进度会迁移</h3><p>旧版标记为「熟练」的词会迁移成长间隔复习，不因升级丢失已付出的记忆。进度数据库一直在你的用户目录。</p></article>
+        <article class="feature rose reveal"><div class="ico">🪙</div><h3>古钱与香霖堂</h3><p>古钱只兑换符卡外观边框——不卖答案，不卖跳词，也不出售任何学习捷径。好看是好看，记住词还是得靠自己。</p></article>
+      </div>
+      <div class="grid-2" style="margin-top:22px">
+        <figure class="shot tall reveal"><img src="assets/img/settings-homework.png" alt="Codex 统一设置中心内嵌的符卡作业簿设置面板" loading="lazy" /><figcaption><b>目标：符卡作业簿</b><span>原生设置嵌入同一容器</span></figcaption></figure>
+        <figure class="shot tall reveal"><img src="assets/img/settings-lexicon.png" alt="Codex 统一设置中心内嵌的符卡单词簿设置面板" loading="lazy" /><figcaption><b>目标：符卡单词簿</b><span>提醒、拼写、弹幕与牌背</span></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="shell">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="eyebrow">Under one roof</span>
+        <h2>Codex 外壳：<em>让两册书像本来就住在一起</em></h2>
+      </div>
+      <div class="grid-2">
+        <article class="feature reveal"><div class="ico">🏮</div><h3>启动、灯亮、进大厅</h3><p>新绘制启动画面与金色灯火；真实阶段进度后进入 Codex 大厅，两册书以卡片陈列。还支持启动直达、后台待在托盘/小窗，以及多显示器布局适配。</p></article>
+        <article class="feature reveal"><div class="ico">🪟</div><h3>小窗与托盘不是两套重复功能</h3><p>大厅与两册书都不在前台时，只剩 88×88 小窗；悬停展开胶囊，左键回最后界面，右键直达任意一册书、设置、关于或退出。大厅可见时也能从托盘唤回，不会两套托盘打架。</p></article>
+        <article class="feature reveal"><div class="ico">📖</div><h3>嵌入的是原生设置，不是截图</h3><p>设置中心顶部选择目标；两册书使用自己的真实设置面板和保存逻辑，Codex 自己的首页则采用草稿：点「记入卷宗」才生效，有修改直接关闭会先确认。</p></article>
+        <article class="feature reveal"><div class="ico">💓</div><h3>心跳与归架</h3><p>Codex 负责托管心跳；若外壳意外离开，两册书能恢复自己的窗口与托盘，不会一起失联。正常退出时先请书保存退出，超时才清理。</p></article>
+        <article class="feature reveal"><div class="ico">⬆</div><h3>统一更新有据可查</h3><p>默认每小时检查，GitHub 优先、Gitee 回退；清单要求 SHA256，安装前核对。更新说明随新版本内置，首次启动置顶展示——它不会盖住 Codex，也不会被 Codex 盖住。</p></article>
+        <article class="feature reveal"><div class="ico">🛡</div><h3>本地优先</h3><p>Codex 不设账号、不接广告/统计/崩溃上报；API Key 由 DPAPI 加密。所有设置、授权、账本、单词进度和学习记录默认只存在这台电脑。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="boundaries">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">Honest boundaries</span>
+        <h2>我们更愿意把<em>不能做的事</em>也写清楚</h2>
+      </div>
+      <div class="faq reveal">
+        <details open><summary>超星学习通模式能保证每次都全自动完成吗？</summary><div class="answer"><p>不能这样承诺。它是实验室项目：普通章节的常见视频 + 普通知识测试已实测可联合运行，包括模型逐题填写/回读、提交确认、任务点更新、自动下一节与 1.0× 连续播放进度；但平台前端变化、验证码、弹题、限时或考试页面、未知任务都会使它停下或等待人工。已有作答不会代交，程序不绕过验证与监考。</p></div></details>
+        <details><summary>模型给出的答案一定正确吗？</summary><div class="answer"><p>不一定。模型可能出错、费用估算也是估算。请把 AI 当作辅助，而不是把成绩、合同或考试全部交给它；重要提交前请自行核对。</p></div></details>
+        <details><summary>更新是后台悄悄装上吗？</summary><div class="answer"><p>不是。自动检查与提示是默认的；下载安装包和运行安装器都需要你确认。安装包以 SHA256 校验，不匹配不执行。当前不支持无感强制升级，也不会在你不知情时重启。</p></div></details>
+        <details><summary>官网会收集我的数据吗？</summary><div class="answer"><p>不会。本站是纯静态页面，没有第三方统计、广告、Cookie、表单或 localStorage；脚本只做菜单、滚动显现、年份和复制校验值。完整清单见 <a href="privacy.html">隐私政策</a>。</p></div></details>
+        <details><summary>旧版符卡作业簿还能单独用吗？</summary><div class="answer"><p>源码仍可单独运行，1.2.3 旧安装也还能继续使用；但统一的更新、关于、托盘与小窗体验由符卡 Codex 2.0 提供。升级安装会保留旧设置与授权；建议从新 Releases 安装统一版本，避免两套程序同时抢托盘或更新。</p></div></details>
+      </div>
+      <div class="btn-row"><a class="btn btn-primary" href="download.html">获取符卡 Codex 2.0</a><a class="btn btn-ghost" href="privacy.html">阅读隐私政策</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand"><img src="assets/img/icon.png" alt="" /><div><strong>符卡 Codex</strong><p>两册秘典，一页一页翻开。<br />非商业东方 Project 同人作品。</p></div></div>
+      <nav class="footer-links" aria-label="页脚导航"><a href="index.html">首页</a><a href="download.html">下载</a><a href="privacy.html">隐私政策</a><a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub</a><a href="https://gitee.com/jerry6663/SpellCardHomework" target="_blank" rel="noopener">Gitee</a><a href="https://github.com/Jerry9335/SpellCardHomework/issues" target="_blank" rel="noopener">Issues</a></nav>
+    </div>
+    <div class="footer-bottom"><span>© <span data-year>2026</span> Shinichi, Fastrof &amp; 会哈气の祥 · Code MIT · 美术素材不适用 MIT · 东方 Project 角色归 ZUN / 上海爱丽丝幻乐团</span><span class="heart">谢谢每一位翻开它的人。</span></div>
   </div>
-
-  <main>
-    <section class="page-hero">
-      <div class="container">
-        <h1>术式一览</h1>
-        <p>～ 抽符 · 退治 · 收卡 ～</p>
-      </div>
-    </section>
-
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">启</span>
-          <h2>1.2.3 · 金线启程</h2>
-          <p class="sub">启动图金线、真实阶段、授权/首启交接，更新说明收成 2 页</p>
-        </div>
-        <div class="grid grid-2">
-          <article class="spell-card reveal" data-seal="线">
-            <h3>金线启动</h3>
-            <p>经典与晨午宵启动图底部加入金线进度条；唤醒符卡簿、读取配置、校验授权、铺开绘卷、搭建神社主界面都写在画面上。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="真">
-            <h3>真实阶段</h3>
-            <p>进度按真实启动阶段推进；主界面构建时停在本阶段、文字先落屏，不伪造 100%。最短 1.5 秒，完成后 220ms 淡出。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="接">
-            <h3>授权与首启交接</h3>
-            <p>遇到授权或首次契约，启动画面淡出交给授权窗，不把流程算成完成；点击/按键只提前开始真实阶段。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="雪">
-            <h3>雪见</h3>
-            <p>12 月 1 日到次年 2 月末自动落雪；非冬季封印，雪量 1–100。前台 60fps、后台 25fps，12 个旋转相位；支持雪见省电与 Windows 省电联动。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="升">
-            <h3>升级保留</h3>
-            <p>安装器在旧卸载器执行前备份设置与授权，安装后还原；覆盖升级不再重置，新卸载器默认保留数据。</p>
-          </article>
-          <article class="spell-card reveal" data-seal="两">
-            <h3>更新说明 2 页</h3>
-            <p>更新说明只保留当前 1.2.3：金线启程、雪见。</p>
-          </article>
-        </div>
-        <figure class="shot" style="margin:24px 0 0"><img src="assets/img/splash.png?v=1.2.3-5" alt="1.2.3 动态启动画面：正在搭建神社主界面，56% 金线进度" loading="lazy" /></figure>
-        <figure class="shot" style="margin:16px 0 0"><img src="assets/img/update_notes_123.png?v=1.2.3-6" alt="1.2.3 更新说明第 2/2 页：雪见" loading="lazy" /></figure>
-      </div>
-    </section>
-
-    <section class="section" style="padding-top:24px">
-      <div class="container">
-
-        <div class="feature-row reveal">
-          <div class="text">
-            <div class="en">Capture · 抽符</div>
-            <h3>截屏识别</h3>
-            <p>按 F8，或者点左上角的「抽符 · 识别」。全屏、指定窗口、框选一块区域，灵梦都会把题目抽成文字。</p>
-            <ul>
-              <li>Windows 自带 OCR 与视觉模型双通道，自动选择更可靠的那个</li>
-              <li>识别结果直接可编辑，改完按 F9 重新作答</li>
-              <li>也支持剪贴板截图（Win+Shift+S）自动识别</li>
-            </ul>
-          </div>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/main.png?v=1.2.3-4" alt="主界面：左侧摘录、中间翻译、右侧答案" loading="lazy" />
-          </figure>
-        </div>
-
-        <div class="feature-row reverse reveal">
-          <div class="text">
-            <div class="en">Answer · 退治</div>
-            <h3>多模型作答</h3>
-            <p>DeepSeek、OpenAI、智谱、通义、OpenRouter、本地 Ollama 都能接。答题模型和识图模型可以分开配置。</p>
-            <ul>
-              <li>支持推理强度调节（灵力强度）</li>
-              <li>选择题、填空题、下拉框、矩阵题分别处理</li>
-              <li>公式会自动转成编辑器认识的符号，粘贴不丢格式</li>
-            </ul>
-          </div>
-          <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings.png?v=1.2.3-4" alt="设置界面：接口、模型、OCR 与退治方式" loading="lazy" />
-          </figure>
-        </div>
-
-        <div class="feature-row reveal">
-          <div class="text">
-            <div class="en">Automation · 结界</div>
-            <h3>全自动网页答题</h3>
-            <p>张开结界后，程序通过 CDP 接管 Edge / Chrome，读题、填答案、交卷、翻页一条龙。</p>
-            <ul>
-              <li>单选、多选、复选框、下拉框（含 Pearson 的 xlFillinItem）</li>
-              <li>多小问（Part 1 of N）逐问作答，全部填完才翻页</li>
-              <li>答错会读取提示重算，最多重试两次</li>
-              <li>「答错也继续下一题」「开程序就自动退治」可开关</li>
-            </ul>
-          </div>
-          <div class="grid grid-2 reveal" style="align-content:start">
-            <article class="spell-card" data-seal="选"><h3>单选 / 多选</h3><p>按选项字母与位置双重匹配，没字母的选项也能选对。</p></article>
-            <article class="spell-card" data-seal="填"><h3>填空 / 公式</h3><p>分数、根号、无穷等符号用 Unicode 粘贴，不会被编辑器吞掉。</p></article>
-            <article class="spell-card" data-seal="问"><h3>多小问</h3><p>按 Part 序号逐问作答，没填完不会提前翻页。</p></article>
-            <article class="spell-card" data-seal="错"><h3>答错重试</h3><p>读取反馈提示重新计算，同一答案不会重复提交。</p></article>
-          </div>
-        </div>
-
-        <div class="feature-row reverse reveal">
-          <div class="text">
-            <div class="en">Ledger · 香火钱</div>
-            <h3>香火钱账本</h3>
-            <p>每次调用都记账：模型、输入/输出 tokens、耗时、费用估算，一个都不少。</p>
-            <ul>
-              <li>今日 / 累计消费、30 天柱状图</li>
-              <li>按式神（模型）拆分消耗</li>
-              <li>最近调用明细，可导出 CSV</li>
-              <li>单价表可改，实际以平台账单为准</li>
-            </ul>
-          </div>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/usage.png?v=1.2.3-4" alt="香火钱账本：用量统计与最近调用记录" loading="lazy" />
-          </figure>
-        </div>
-
-        <div class="feature-row reveal">
-          <div class="text">
-            <div class="en">License · 结界许可</div>
-            <h3>一机一码与试用</h3>
-            <p>首次启动先弹「博麗神社 · 结界许可」：可以点「先试用 3 天进入」，也可以拿激活码来解开结界。</p>
-            <ul>
-              <li>机器码叫作「本机灵符」，绑定本机</li>
-              <li>1.2.1 起只绑定 MachineGuid + C 盘卷序列号，不再受网卡/网络状态影响</li>
-              <li>旧激活码会自动尝试本机网卡候选；命中后恢复授权并写入 DPAPI 加密记录</li>
-              <li>Ed25519 签名，源码公开也无法伪造激活码</li>
-              <li>卸载会清除授权记录，重装需要重新试用或激活</li>
-            </ul>
-          </div>
-          <figure class="shot reveal" style="margin:0">
-            <img src="assets/img/activation.png?v=1.2.3-4" alt="首次启动的结界许可窗口" loading="lazy" />
-          </figure>
-        </div>
-
-        <div class="feature-row reverse reveal">
-          <div class="text">
-            <div class="en">Interface · 结界</div>
-            <h3>东方风界面</h3>
-            <p>红白神社配色、角色头像、启动图与横幅，全部是 AI 生成的东方二次创作。</p>
-            <ul>
-              <li>面板头像：魔理沙的摘录 / 慧音的翻译 / 灵梦的答案</li>
-              <li>状态栏由紫来播报结界里的消息</li>
-              <li>关于程序里保留版本号、MIT 协议与素材声明</li>
-            </ul>
-          </div>
-          <figure class="shot contain reveal" style="margin:0">
-            <img src="assets/img/settings_panels.png?v=1.2.3-4" alt="绘卷外观设置：面板开关、开机自启与通知铃声" loading="lazy" />
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <section class="section tight">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="seal">語</span>
-          <h2>东方话术对照</h2>
-          <p class="sub">界面里的词，其实都是这个意思</p>
-        </div>
-        <div class="spell-card reveal" style="padding:10px 22px">
-          <table class="glossary">
-            <thead>
-              <tr><th>界面上的词</th><th>实际含义</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>结界来源</td><td>模型平台（DeepSeek / OpenAI / 智谱 / 通义…）</td></tr>
-              <tr><td>术式坐标</td><td>Base URL，接口地址</td></tr>
-              <tr><td>通行密钥</td><td>API Key，用 Windows DPAPI 加密保存在本机</td></tr>
-              <tr><td>退治式神</td><td>答题用的模型</td></tr>
-              <tr><td>读图式神 / 读图坐标 / 读图密钥</td><td>识图用的视觉模型 / 接口 / Key</td></tr>
-              <tr><td>灵力强度</td><td>推理强度（越高越慢、越稳）</td></tr>
-              <tr><td>读符方式</td><td>OCR 方式：自动 / 视觉模型 / 本地 OCR</td></tr>
-              <tr><td>附加咒文</td><td>JSON 自定义参数</td></tr>
-              <tr><td>香火钱</td><td>API 余额查询</td></tr>
-              <tr><td>抽符方式</td><td>屏幕抓取方式</td></tr>
-              <tr><td>结界遮蔽</td><td>截图时本窗口自动让位</td></tr>
-              <tr><td>自动监视</td><td>自动监听间隔 / 静置 / 阈值</td></tr>
-              <tr><td>剪贴符纸</td><td>剪贴板自动识别（Win+Shift+S）</td></tr>
-              <tr><td>结界范围</td><td>自动监听只扫浏览器前台</td></tr>
-              <tr><td>结界入口</td><td>网页调试端口 / 启动答题浏览器</td></tr>
-              <tr><td>入口坐标</td><td>点「张开结界」时打开的网址</td></tr>
-              <tr><td>神社登记</td><td>授权状态与本机灵符（机器码）</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-    <div class="feature-row reverse reveal">
-      <div class="text">
-        <div class="en">Theme · 晨午宵</div>
-        <h3>晨午宵绘卷</h3>
-        <p>输入符卡序列解锁的新主题。主界面和启动画面会跟着本地时间变化：早上、下午、晚上各有一张独立的背景。</p>
-        <ul>
-          <li>全窗口背景图 + 真半透明面板</li>
-          <li>06:00 / 12:00 / 18:00 自动换景</li>
-          <li>设置里可随时切回经典主题</li>
-        </ul>
-      </div>
-      <div class="grid grid-3 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_morning.png?v=1.2.3-4" alt="早上主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_afternoon.png?v=1.2.3-4" alt="下午主题" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/theme_night.png?v=1.2.3-4" alt="晚上主题" loading="lazy" /></figure>
-      </div>
-    </div>
-
-    <div class="feature-row reveal">
-      <div class="text">
-        <div class="en">Update · 号外</div>
-        <h3>号外取件与自动张贴</h3>
-        <p>发现新版本后可以点「让文文去取」：多线程下载、断点续传、SHA256 校验，验完自动覆盖安装并提示重启。</p>
-        <ul>
-          <li>设置里可选 1–32 个下载线程</li>
-          <li>下载完成可把安装包拖到桌面或文件夹</li>
-          <li>校验不通过不会安装</li>
-        </ul>
-      </div>
-      <div class="grid grid-2 reveal" style="align-content:start">
-        <figure class="shot" style="margin:0"><img src="assets/img/download_window.png?v=1.2.3-4" alt="号外下载窗口" loading="lazy" /></figure>
-        <figure class="shot" style="margin:0"><img src="assets/img/download_complete.png?v=1.2.3-4" alt="下载完成窗口" loading="lazy" /></figure>
-      </div>
-    </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container" style="text-align:center">
-        <a class="btn btn-primary reveal" href="index.html#whats-next">查看新版预告</a>
-        <a class="btn btn-ghost reveal" href="download.html">旧版下载说明</a>
-        <p class="support-line">退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。</p>
-        <a class="btn btn-ghost reveal" href="https://github.com/Jerry9335/SpellCardHomework/stargazers" target="_blank" rel="noopener">往赛钱箱投一枚 ⭐</a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <div>
-          <h4>符卡作业簿</h4>
-          <p>～ 抽符 · 退治 · 收卡 ～</p>
-          <p>东方 Project 风格的非商业同人工具，仅供个人学习与交流使用。</p>
-        </div>
-        <div>
-          <h4>导航</h4>
-          <a href="index.html">首页</a>
-          <a href="features.html">功能介绍</a>
-          <a href="download.html">下载</a>
-          <a href="download.html#activate">授权与试用</a>
-        </div>
-        <div>
-          <h4>联系</h4>
-          <a href="mailto:1651452812@qq.com">Shinichi · 1651452812@qq.com</a>
-          <a href="mailto:3530209532@qq.com">Fastrof · 3530209532@qq.com</a>
-          <a href="https://github.com/Jerry9335/SpellCardHomework" target="_blank" rel="noopener">GitHub 仓库</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2025-2026 Shinichi &amp; Fastrof · 代码 MIT 协议</span>
-        <span>东方 Project 角色版权归 ZUN / 上海爱丽丝幻乐团所有，本项目为非商业二次创作。</span>
-      </div>
-    </div>
-  </footer>
-
-  <script src="assets/js/site-config.js?v=20261216event1"></script>
-  <script src="assets/js/main.js?v=20261216event1"></script>
-  <script src="assets/js/wechat-guard.js?v=20261124a"></script>
+</footer>
+<script src="assets/js/app.js"></script>
 </body>
 </html>

@@ -1,16 +1,14 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("符卡作业簿")]
-[assembly: System.Reflection.AssemblyDescription("符卡作业簿 · 抽符 · 退治 · 收卡")]
-[assembly: System.Reflection.AssemblyProduct("符卡作业簿")]
-[assembly: System.Reflection.AssemblyCompany("Shinichi & Fastrof")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyTitle("符卡 Codex")]
+[assembly: System.Reflection.AssemblyDescription("符卡 Codex · 两册秘典，一页一页翻开")]
+[assembly: System.Reflection.AssemblyProduct("符卡 Codex")]
+[assembly: System.Reflection.AssemblyCompany("Shinichi, Fastrof & 会哈气の祥")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
 
 class Launcher
 {
@@ -18,17 +16,29 @@ class Launcher
     static void Main()
     {
         string dir = Path.GetDirectoryName(Application.ExecutablePath);
-        // 优先启动打包版，这样任务栏显示的是「符卡作业簿」而不是 Python
-        string bundled = Path.Combine(dir, "SpellCardHomework.exe");
-        if (File.Exists(bundled))
+
+        // 根目录测试启动器优先启动 PyInstaller 打包版。
+        string packaged = Path.Combine(dir, @"dist\SpellCardCodex\SpellCardCodex.exe");
+        if (File.Exists(packaged))
         {
-            try { Process.Start(bundled); return; }
-            catch { }
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo(packaged);
+                info.WorkingDirectory = Path.GetDirectoryName(packaged);
+                info.UseShellExecute = true;
+                Process.Start(info);
+                return;
+            }
+            catch
+            {
+                // 打包版启动失败时退回源码入口。
+            }
         }
-        string app = Path.Combine(dir, "app.pyw");
+
+        string app = Path.Combine(dir, "codex.pyw");
         if (!File.Exists(app))
         {
-            Show("找不到 app.pyw，请把本程序和 app.pyw 放在同一个文件夹里。", "Shinichiの练习小工具");
+            Show("找不到 dist\\SpellCardCodex\\SpellCardCodex.exe 或 codex.pyw。\n\n请把本启动器放在 SpellCard_Codex 项目根目录，并先完成构建。", "符卡 Codex");
             return;
         }
 
@@ -37,7 +47,7 @@ class Launcher
         {
             DialogResult r = MessageBox.Show(
                 "没有找到 Python。\n\n请先安装 Python 3.10 或更高版本（安装时勾选 Add python.exe to PATH），然后重新运行本程序。\n\n要现在打开下载页面吗？",
-                "Shinichiの练习小工具", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                "符卡 Codex", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (r == DialogResult.Yes)
             {
                 try { Process.Start("https://www.python.org/downloads/"); }
@@ -57,7 +67,7 @@ class Launcher
         }
         catch (Exception ex)
         {
-            Show("启动失败：" + ex.Message, "Shinichiの练习小工具");
+            Show("启动失败：" + ex.Message, "符卡 Codex");
         }
     }
 
@@ -102,19 +112,19 @@ class Launcher
         }
 
         string[] roots = new string[] { @"SOFTWARE\Python\PythonCore", @"SOFTWARE\WOW6432Node\Python\PythonCore" };
-        RegistryKey[] hives = new RegistryKey[] { Registry.CurrentUser, Registry.LocalMachine };
-        foreach (RegistryKey hive in hives)
+        Microsoft.Win32.RegistryKey[] hives = new Microsoft.Win32.RegistryKey[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine };
+        foreach (Microsoft.Win32.RegistryKey hive in hives)
         {
             foreach (string r in roots)
             {
                 try
                 {
-                    using (RegistryKey k = hive.OpenSubKey(r))
+                    using (Microsoft.Win32.RegistryKey k = hive.OpenSubKey(r))
                     {
                         if (k == null) continue;
                         foreach (string ver in k.GetSubKeyNames())
                         {
-                            using (RegistryKey ip = k.OpenSubKey(ver + @"\InstallPath"))
+                            using (Microsoft.Win32.RegistryKey ip = k.OpenSubKey(ver + @"\InstallPath"))
                             {
                                 if (ip == null) continue;
                                 string exe = ip.GetValue("ExecutablePath") as string;

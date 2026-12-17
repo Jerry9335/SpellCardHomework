@@ -1,0 +1,71 @@
+# -*- mode: python ; coding: utf-8 -*-
+
+
+a = Analysis(
+    ['app.pyw'],
+    pathex=[],
+    binaries=[],
+    datas=[
+        ('assets', 'assets'),
+        ('Photos', 'Photos'),
+        ('data', 'data'),
+        ('tools/ensure_toast_identity.ps1', 'tools'),
+    ],
+    hiddenimports=[
+        'lexicon.backgrounds',
+        'lexicon.bookshelf',
+        'lexicon.catalog',
+        'lexicon.codex_bridge',
+        'lexicon.config',
+        'lexicon.database',
+        'lexicon.game',
+        'lexicon.greetings',
+        'lexicon.instance',
+        'lexicon.notifications',
+        'lexicon.plan',
+        'lexicon.reminder_worker',
+        'lexicon.scheduler',
+        'lexicon.sound',
+        'lexicon.study',
+        'lexicon.ui.arena',
+        'lexicon.ui.scaled_canvas',
+        'lexicon.ui.settings_panel',
+        'winotify',
+    ],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[],
+    noarchive=False,
+    optimize=0,
+)
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name='SpellCardLexicon',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    version='installer/version_info.txt',
+    icon=['assets/icon.ico'],
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name='SpellCardLexicon',
+)
