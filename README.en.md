@@ -1,12 +1,25 @@
 # SpellCard Codex · 符卡 Codex
 
-> Two grimoires, one page at a time.
+<p align="center">
+  <img src="docs/assets/img/icon.png" width="112" alt="SpellCard Codex icon" />
+</p>
 
-[![GitHub](https://img.shields.io/badge/GitHub-SpellCardHomework-12100E?logo=github&logoColor=white)](https://github.com/Jerry9335/SpellCardHomework)
-[![Gitee](https://img.shields.io/badge/Gitee-SpellCardHomework-C71D23?logo=gitee&logoColor=white)](https://gitee.com/jerry6663/SpellCardHomework)
-![Windows](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?logo=windows&logoColor=white)
-![Version](https://img.shields.io/badge/Codex-v2.0-e8c37c)
-[![License](https://img.shields.io/badge/Code-MIT-e8c46a)](./LICENSE)
+<p align="center"><strong>Two grimoires, one page at a time.</strong><br /><sub>~ SpellCard Codex · The Library of Gensokyo ~</sub></p>
+
+<p align="center">
+  <a href="https://github.com/Jerry9335/SpellCardHomework"><img src="https://img.shields.io/badge/GitHub-SpellCardHomework-12100E?logo=github&amp;logoColor=white" alt="GitHub" /></a>
+  <a href="https://gitee.com/jerry6663/SpellCardHomework"><img src="https://img.shields.io/badge/Gitee-SpellCardHomework-C71D23?logo=gitee&amp;logoColor=white" alt="Gitee" /></a>
+  <a href="https://github.com/Jerry9335/SpellCardHomework/stargazers"><img src="https://img.shields.io/github/stars/Jerry9335/SpellCardHomework?style=flat&amp;logo=github&amp;label=Stars&amp;color=e8c37c" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11 x64" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/License-MIT-e8c46a" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Codex-v2.0.0-c8323c" alt="v2.0.0" />
+  <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c" alt="Touhou Project fan work" />
+  <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
+  <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
+  <br />
+  <img src="https://count.getloli.com/@SpellCardHomework?theme=booru-lewd&amp;padding=7&amp;offset=0&amp;align=top&amp;scale=1&amp;pixelated=1&amp;darkmode=auto" alt="访问计数 / visitor counter" />
+</p>
 
 [中文说明](./README.md) · [Website / Download](https://jerry9335.github.io/SpellCardHomework/) · [Releases](https://github.com/Jerry9335/SpellCardHomework/releases) · [Privacy Policy](./PRIVACY.md)
 
@@ -24,6 +37,52 @@
 | Book version **1.2.3**; licensing and study data remain independent. | Book version **0.2.0**; progress stays on this computer and the book is free to use. |
 
 See the [website features page](https://jerry9335.github.io/SpellCardHomework/features.html) for details and the boundaries of each feature.
+
+## Screenshots
+
+### SpellCard Codex · the library shell
+
+| Unified settings · Codex | Mini capsule · six quick actions |
+| --- | --- |
+| ![Unified settings center: switch between Codex, Homework and Lexicon](docs/assets/img/settings-codex.png) | ![Draggable mini capsule with six quick actions on hover](docs/assets/img/mini-capsule.png) |
+
+| About the program | Thanks to companions |
+| --- | --- |
+| ![About SpellCard Codex 2.0](docs/assets/img/about-program.png) | ![Thanks to every user: developers, code contributors and shrine visitors](docs/assets/img/about-thanks.png) |
+
+| About the authors |
+| --- |
+| ![About the authors: Shinichi, Fastrof and 会哈气の祥](docs/assets/img/about-authors.png) |
+
+### SpellCard Homework · answering and ledger
+
+| Three-column desk · morning | Three-column desk · moonlit night |
+| --- | --- |
+| ![SpellCard Homework: Marisa's excerpt, Eirin's translation and Reimu's answer](docs/assets/img/homework-main.png) | ![SpellCard Homework night theme: moonlit shrine behind the three-column desk](docs/assets/img/homework-theme.png) |
+
+| Boundary dashboard | Offering ledger |
+| --- | --- |
+| ![Boundary dashboard: attempts, usage, balance, unfinished questions and artwork](docs/assets/img/homework-dashboard.png) | ![Offering ledger: usage and cost, 30-day chart and recent calls](docs/assets/img/homework-usage.png) |
+
+| Homework settings panel inside the Codex settings center |
+| --- |
+| ![The native SpellCard Homework settings panel embedded in Codex](docs/assets/img/settings-homework.png) |
+
+### SpellCard Lexicon · today, library and Spell Card trials
+
+| Today's trial | Library |
+| --- | --- |
+| ![SpellCard Lexicon today: Star Library, retention forecast and mastery stages](docs/assets/img/lexicon-home.png) | ![SpellCard Lexicon library: main word books and original lists](docs/assets/img/lexicon-library.png) |
+
+| Unsealing · word-meaning recognition | Memory corridor · confidence review |
+| --- | --- |
+| ![Unsealing: choose the Chinese meaning of an English word and seal a card after three correct answers](docs/assets/img/lexicon-battle.png) | ![Memory corridor: honestly rate memory as forgotten, fuzzy or known](docs/assets/img/lexicon-review.png) |
+
+| Spell Card recovery · result | Lexicon settings panel inside Codex |
+| --- | --- |
+| ![Spell Card recovery: S rank, accuracy, best combo and ancient coins](docs/assets/img/lexicon-result.png) | ![The native SpellCard Lexicon settings panel embedded in Codex](docs/assets/img/settings-lexicon.png) |
+
+> See the [official website](https://jerry9335.github.io/SpellCardHomework/) for the full gallery, live details and the honest boundaries of each feature.
 
 ## What is new in SpellCard Codex 2.0
 
@@ -154,3 +213,17 @@ SpellCardHomework/                 ← existing repository name, now SpellCard C
 - Author email: see [PRIVACY.md](./PRIVACY.md) and the installer EULA.
 
 **Two grimoires, one page at a time. Welcome back to SpellCard Codex.**
+
+## Star History
+
+> **退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。**
+>
+> [Put a ⭐ into the donation box on GitHub](https://github.com/Jerry9335/SpellCardHomework/stargazers)
+
+<a href="https://www.star-history.com/?repos=jerry9335%2Fspellcardhomework&type=date&legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
+  </picture>
+</a>

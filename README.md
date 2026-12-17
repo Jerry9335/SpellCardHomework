@@ -1,12 +1,25 @@
 # 符卡 Codex · SpellCard Codex
 
-> 两册秘典，一页一页翻开。
+<p align="center">
+  <img src="docs/assets/img/icon.png" width="112" alt="符卡 Codex 图标" />
+</p>
 
-[![GitHub](https://img.shields.io/badge/GitHub-SpellCardHomework-12100E?logo=github&logoColor=white)](https://github.com/Jerry9335/SpellCardHomework)
-[![Gitee](https://img.shields.io/badge/Gitee-SpellCardHomework-C71D23?logo=gitee&logoColor=white)](https://gitee.com/jerry6663/SpellCardHomework)
-![Windows](https://img.shields.io/badge/Windows%2010%20%2F%2011-x64-0078D6?logo=windows&logoColor=white)
-![Version](https://img.shields.io/badge/Codex-v2.0-e8c37c)
-[![License](https://img.shields.io/badge/Code-MIT-e8c46a)](./LICENSE)
+<p align="center"><strong>两册秘典，一页一页翻开。</strong><br /><sub>~ SpellCard Codex · 幻想乡的书库 ~</sub></p>
+
+<p align="center">
+  <a href="https://github.com/Jerry9335/SpellCardHomework"><img src="https://img.shields.io/badge/GitHub-SpellCardHomework-12100E?logo=github&amp;logoColor=white" alt="GitHub" /></a>
+  <a href="https://gitee.com/jerry6663/SpellCardHomework"><img src="https://img.shields.io/badge/Gitee-SpellCardHomework-C71D23?logo=gitee&amp;logoColor=white" alt="Gitee" /></a>
+  <a href="https://github.com/Jerry9335/SpellCardHomework/stargazers"><img src="https://img.shields.io/github/stars/Jerry9335/SpellCardHomework?style=flat&amp;logo=github&amp;label=Stars&amp;color=e8c37c" alt="GitHub Stars" /></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?logo=windows&amp;logoColor=white" alt="Windows 10 / 11 x64" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/License-MIT-e8c46a" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Codex-v2.0.0-c8323c" alt="v2.0.0" />
+  <img src="https://img.shields.io/badge/Touhou-Project%20Fan%20Work-c8323c" alt="Touhou Project fan work" />
+  <img src="https://img.shields.io/badge/QQ-EB1923?logo=tencent-qq&amp;logoColor=white" alt="QQ" />
+  <img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&amp;logoColor=white" alt="Gmail" />
+  <br />
+  <img src="https://count.getloli.com/@SpellCardHomework?theme=booru-lewd&amp;padding=7&amp;offset=0&amp;align=top&amp;scale=1&amp;pixelated=1&amp;darkmode=auto" alt="访问计数 / visitor counter" />
+</p>
 
 [README English](./README.en.md) · [官网 / 下载](https://jerry9335.github.io/SpellCardHomework/) · [Releases](https://github.com/Jerry9335/SpellCardHomework/releases) · [隐私政策](./PRIVACY.md)
 
@@ -24,6 +37,52 @@
 | 当前书册版本 **1.2.3**，授权与数据独立。 | 当前书册版本 **0.2.0**，学习进度保存在本机，免费使用。 |
 
 两册书的特色能力、边界与详细说明见 [官网功能页](https://jerry9335.github.io/SpellCardHomework/features.html)。
+
+## 截图
+
+### 符卡 Codex · 书库外壳
+
+| 统一设置中心 · Codex | 悬浮小窗 · 六项快捷操作 |
+| --- | --- |
+| ![统一设置中心：切换 Codex、作业簿、单词簿](docs/assets/img/settings-codex.png) | ![悬浮小窗悬停展开的六项快捷操作](docs/assets/img/mini-capsule.png) |
+
+| 关于程序 | 感谢同行 |
+| --- | --- |
+| ![关于符卡 Codex 2.0](docs/assets/img/about-program.png) | ![感谢每一位使用者：开发者、代码贡献者与神社访客](docs/assets/img/about-thanks.png) |
+
+| 关于作者 |
+| --- |
+| ![关于作者：Shinichi、Fastrof、会哈气の祥](docs/assets/img/about-authors.png) |
+
+### 符卡作业簿 · 退治与账本
+
+| 三栏退治台 · 晨光 | 三栏退治台 · 宵月 |
+| --- | --- |
+| ![符卡作业簿：魔理沙的摘录、慧音的翻译、灵梦的答案](docs/assets/img/homework-main.png) | ![符卡作业簿夜间主题：月下神社与三栏退治台](docs/assets/img/homework-theme.png) |
+
+| 境界看板 · 符卡墙 | 香火钱账本 |
+| --- | --- |
+| ![境界看板：今日抽符、香火钱、赛钱箱存银、残卷与绘卷](docs/assets/img/homework-dashboard.png) | ![香火钱账本：用量与费用、近30天柱状图、最近调用记录](docs/assets/img/homework-usage.png) |
+
+| 作业簿设置面板（Codex 统一设置内） |
+| --- |
+| ![在 Codex 设置中心内嵌打开的符卡作业簿设置面板](docs/assets/img/settings-homework.png) |
+
+### 符卡单词簿 · 今日、书库与符卡试炼
+
+| 今日试炼 | 词书馆 |
+| --- | --- |
+| ![符卡单词簿今日试炼：星辰书库、保留率投影与掌握阶段](docs/assets/img/lexicon-home.png) | ![符卡单词簿词书馆：主词书与原始词册](docs/assets/img/lexicon-library.png) |
+
+| 启封 · 词义辨识 | 记忆回廊 · 共鸣评定 |
+| --- | --- |
+| ![符卡试炼启封：看英文选中文释义，连答三次封入符卡](docs/assets/img/lexicon-battle.png) | ![记忆回廊：诚实选择忘记、模糊或认识](docs/assets/img/lexicon-review.png) |
+
+| 符卡回收 · 成绩 | 单词簿设置面板（Codex 统一设置内） |
+| --- | --- |
+| ![符卡回收：S级评价、正确率、最高连击与古钱](docs/assets/img/lexicon-result.png) | ![在 Codex 设置中心内嵌打开的符卡单词簿设置面板](docs/assets/img/settings-lexicon.png) |
+
+> 更多说明与动态截图展示见 [官网](https://jerry9335.github.io/SpellCardHomework/)；两册书仍各自保留完整细项。
 
 ## 符卡 Codex 2.0 带来了什么
 
@@ -161,3 +220,17 @@ SpellCardHomework/                 ← 仓库沿用既有名字，内容为符�
 - 作者邮箱见 [PRIVACY.md](./PRIVACY.md) 与安装 EULA。
 
 **两册秘典，一页一页翻开。欢迎回到符卡 Codex。**
+
+## Star History
+
+> **退治辛苦了！往赛钱箱里投一枚 ⭐，灵梦下次退治会更快。**
+>
+> [去 GitHub 往赛钱箱投一枚 ⭐](https://github.com/Jerry9335/SpellCardHomework/stargazers)
+
+<a href="https://www.star-history.com/?repos=jerry9335%2Fspellcardhomework&type=date&legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=jerry9335/spellcardhomework&type=date&legend=top-left" />
+  </picture>
+</a>

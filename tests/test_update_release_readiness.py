@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +65,29 @@ class UpdateReleaseReadinessTests(unittest.TestCase):
         self.assertIn("符卡 Codex", notes)
         self.assertIn("符卡单词簿", notes)
         self.assertGreater(len(notes), 600)
+
+    def test_readmes_restore_visitor_counter_github_badges_screenshots_and_star_chart(self):
+        # In the source checkout the published docs are generated from website/;
+        # in the repository checkout they live directly under docs/.
+        published = ROOT / "docs"
+        if not (published / "assets" / "img").is_dir():
+            published = ROOT / "website"
+        self.assertTrue((published / "assets" / "img" / "icon.png").is_file())
+        for name in ("README.md", "README.en.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("count.getloli.com/@SpellCardHomework", text, name)
+            self.assertIn("GitHub-SpellCardHomework", text, name)
+            self.assertIn("img.shields.io/github/stars/Jerry9335/SpellCardHomework", text, name)
+            self.assertIn("## 截图" if name == "README.md" else "## Screenshots", text, name)
+            self.assertIn("api.star-history.com/chart?repos=jerry9335/spellcardhomework", text, name)
+            self.assertIn("jerry9335/spellcardhomework&type=date&theme=dark&legend=top-left", text, name)
+            refs = sorted(set(re.findall(r"docs/assets/img/([A-Za-z0-9_.-]+)", text)))
+            self.assertGreaterEqual(len(refs), 15, f"{name} should show the real shell and both books")
+            for ref in refs:
+                self.assertTrue((published / "assets" / "img" / ref).is_file(), f"{name}: missing docs/assets/img/{ref}")
+            # Counter/star chart must stay at the top and bottom respectively.
+            self.assertLess(text.index("count.getloli.com/@SpellCardHomework"), text.index("## 截图" if name == "README.md" else "## Screenshots"))
+            self.assertGreater(text.index("api.star-history.com/chart"), text.index("## Star History"))
 
 
 if __name__ == "__main__":
